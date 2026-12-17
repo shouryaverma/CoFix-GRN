@@ -1,0 +1,103 @@
+Device: cuda
+L1 checkpoint: /home/verma198/Desktop/GNN-main/work/full/e2e_full/l1_best.pt
+L3 checkpoint: /home/verma198/Desktop/GNN-main/work/full/e2e_full/l3_best.pt
+Pipeline: dedup=fill rescue=False parity_drop=False solver_fallback=False refine_steps=0 global_newton_steps=0
+
+==============================================================================
+  Model A - Reinitz/Manu 1-SCC {Hb,Kr,Gt,Kni}  (refine_steps=0)
+  Genes: ['Hb', 'Kr', 'Gt', 'Kni']
+==============================================================================
+  AP pos   cert  GT Pred count  fp_hd random stab_acc stab_cnt
+  37pct       1   5    7     0  0.200  0.000    0.143        0
+    pred FP1 [stable-node]: ON=['Hb', 'Gt']  x=['6.977', '0.001', '1.461', '0.018']
+    pred FP2 [saddle]: ON=[]  x=['0.499', '0.368', '0.331', '0.619']
+    pred FP3 [stable-node]: ON=['Kr', 'Kni']  x=['0.016', '1.703', '0.013', '1.999']
+    pred FP4 [saddle]: ON=[]  x=['0.564', '0.514', '0.321', '0.544']
+    pred FP5 [saddle]: ON=['Kni']  x=['0.149', '0.718', '0.092', '1.385']
+    pred FP6 [saddle]: ON=['Hb', 'Gt']  x=['1.713', '0.091', '1.190', '0.290']
+    pred FP7 [stable-node]: ON=[]  x=['0.940', '0.138', '0.588', '0.100']
+    GT   FP1 [stable-node]: ON=['Gt', 'Kni']  x=['0.032', '0.005', '2.000', '2.000']
+    GT   FP2 [saddle]: ON=['Gt']  x=['0.389', '0.018', '1.593', '0.537']
+    GT   FP3 [saddle]: ON=[]  x=['0.393', '0.397', '0.400', '0.520']
+    GT   FP4 [saddle]: ON=['Kr']  x=['0.461', '1.638', '0.016', '0.321']
+    GT   FP5 [stable-spiral]: ON=['Hb']  x=['7.497', '0.026', '0.101', '0.020']
+  45pct       1   5    5     1  0.400  0.000    0.400        1
+    pred FP1 [stable-node]: ON=['Gt', 'Kni']  x=['0.012', '0.012', '1.973', '2.473']
+    pred FP2 [saddle]: ON=[]  x=['0.596', '0.358', '0.300', '0.460']
+    pred FP3 [stable-node]: ON=['Hb']  x=['4.847', '0.088', '0.024', '0.031']
+    pred FP4 [saddle]: ON=[]  x=['0.573', '0.513', '0.349', '0.476']
+    pred FP5 [saddle]: ON=['Gt', 'Kni']  x=['0.148', '0.285', '1.095', '1.556']
+    GT   FP1 [stable-node]: ON=['Gt', 'Kni']  x=['0.020', '0.005', '2.000', '2.500']
+    GT   FP2 [saddle]: ON=['Gt']  x=['0.439', '0.018', '1.464', '0.467']
+    GT   FP3 [saddle]: ON=[]  x=['0.444', '0.386', '0.400', '0.453']
+    GT   FP4 [saddle]: ON=['Kr']  x=['0.522', '1.471', '0.015', '0.269']
+    GT   FP5 [stable-spiral]: ON=['Hb']  x=['4.994', '0.029', '0.103', '0.025']
+  55pct       1   5    5     1  0.600  0.000    0.600        1
+    pred FP1 [stable-node]: ON=['Gt', 'Kni']  x=['0.015', '0.006', '2.959', '3.470']
+    pred FP2 [saddle]: ON=[]  x=['0.705', '0.173', '0.458', '0.479']
+    pred FP3 [stable-node]: ON=['Hb']  x=['4.829', '0.059', '0.060', '0.044']
+    pred FP4 [saddle]: ON=[]  x=['0.671', '0.409', '0.441', '0.492']
+    pred FP5 [saddle]: ON=['Hb']  x=['1.172', '0.336', '0.181', '0.253']
+    GT   FP1 [stable-node]: ON=['Gt', 'Kni']  x=['0.020', '0.003', '3.000', '3.500']
+    GT   FP2 [saddle]: ON=['Gt']  x=['0.490', '0.012', '1.994', '0.461']
+    GT   FP3 [saddle]: ON=[]  x=['0.497', '0.453', '0.333', '0.441']
+    GT   FP4 [saddle]: ON=['Kr']  x=['0.545', '1.089', '0.028', '0.326']
+    GT   FP5 [stable-spiral]: ON=['Hb']  x=['4.994', '0.022', '0.155', '0.035']
+
+  Model A: count_exact 0.667  fp_hd 0.400 (random seeds 0.000)  stable_acc 0.381  stable_count_exact 0.667
+
+==============================================================================
+  Model B - Papatsenko-Levine 2-SCC {Hb,Kni}->{Kr,Gt}  (refine_steps=0)
+  Genes: ['Hb', 'Kni', 'Kr', 'Gt']
+==============================================================================
+  AP pos   cert  GT Pred count  fp_hd random stab_acc stab_cnt
+  37pct       1   7    7     1  1.000  0.000    1.000        1
+    pred FP1 [stable-node]: ON=['Kni', 'Kr']  x=['0.028', '2.015', '2.509', '0.024']
+    pred FP2 [stable-node]: ON=['Kni', 'Gt']  x=['0.028', '2.015', '0.028', '2.005']
+    pred FP3 [saddle]: ON=['Kni']  x=['0.028', '2.015', '0.380', '0.442']
+    pred FP4 [stable-node]: ON=['Hb']  x=['7.453', '0.024', '0.026', '0.102']
+    pred FP5 [saddle]: ON=['Kr']  x=['0.422', '0.550', '1.872', '0.020']
+    pred FP6 [saddle]: ON=['Gt']  x=['0.422', '0.550', '0.026', '1.515']
+    pred FP7 [saddle]: ON=[]  x=['0.422', '0.550', '0.354', '0.423']
+    GT   FP1 [stable-node]: ON=['Kni', 'Gt']  x=['0.032', '2.000', '0.026', '2.000']
+    GT   FP2 [saddle]: ON=['Kni']  x=['0.032', '2.000', '0.411', '0.458']
+    GT   FP3 [stable-node]: ON=['Kni', 'Kr']  x=['0.032', '2.000', '2.500', '0.020']
+    GT   FP4 [saddle]: ON=['Gt']  x=['0.389', '0.537', '0.022', '1.593']
+    GT   FP5 [saddle]: ON=[]  x=['0.389', '0.537', '0.388', '0.432']
+    GT   FP6 [saddle]: ON=['Kr']  x=['0.389', '0.537', '1.969', '0.017']
+    GT   FP7 [stable-node]: ON=['Hb']  x=['7.498', '0.020', '0.026', '0.101']
+  45pct       1   7    7     1  1.000  0.000    1.000        1
+    pred FP1 [stable-node]: ON=['Kni', 'Kr']  x=['0.018', '2.521', '2.509', '0.024']
+    pred FP2 [stable-node]: ON=['Kni', 'Gt']  x=['0.018', '2.521', '0.028', '2.006']
+    pred FP3 [saddle]: ON=['Kni']  x=['0.018', '2.521', '0.380', '0.442']
+    pred FP4 [stable-node]: ON=['Hb']  x=['4.970', '0.028', '0.029', '0.105']
+    pred FP5 [saddle]: ON=['Kr']  x=['0.491', '0.484', '1.636', '0.019']
+    pred FP6 [saddle]: ON=[]  x=['0.491', '0.484', '0.344', '0.418']
+    pred FP7 [saddle]: ON=['Gt']  x=['0.491', '0.484', '0.026', '1.334']
+    GT   FP1 [stable-node]: ON=['Kni', 'Gt']  x=['0.020', '2.500', '0.026', '2.000']
+    GT   FP2 [saddle]: ON=['Kni']  x=['0.020', '2.500', '0.411', '0.458']
+    GT   FP3 [stable-node]: ON=['Kni', 'Kr']  x=['0.020', '2.500', '2.500', '0.020']
+    GT   FP4 [saddle]: ON=['Gt']  x=['0.439', '0.467', '0.021', '1.464']
+    GT   FP5 [saddle]: ON=[]  x=['0.439', '0.467', '0.379', '0.423']
+    GT   FP6 [saddle]: ON=['Kr']  x=['0.439', '0.467', '1.802', '0.016']
+    GT   FP7 [stable-node]: ON=['Hb']  x=['4.995', '0.025', '0.029', '0.103']
+  55pct       1   7    7     1  1.000  0.000    1.000        1
+    pred FP1 [stable-node]: ON=['Kni', 'Gt']  x=['0.018', '3.531', '0.022', '3.013']
+    pred FP2 [saddle]: ON=['Kni']  x=['0.018', '3.531', '0.459', '0.393']
+    pred FP3 [stable-node]: ON=['Kni', 'Kr']  x=['0.018', '3.531', '2.007', '0.031']
+    pred FP4 [stable-node]: ON=['Hb']  x=['4.963', '0.038', '0.022', '0.157']
+    pred FP5 [saddle]: ON=['Gt']  x=['0.535', '0.490', '0.015', '1.834']
+    pred FP6 [saddle]: ON=['Kr']  x=['0.535', '0.490', '1.183', '0.029']
+    pred FP7 [saddle]: ON=[]  x=['0.535', '0.490', '0.426', '0.330']
+    GT   FP1 [stable-node]: ON=['Kni', 'Gt']  x=['0.020', '3.500', '0.020', '3.000']
+    GT   FP2 [saddle]: ON=['Kni']  x=['0.020', '3.500', '0.488', '0.402']
+    GT   FP3 [stable-node]: ON=['Kni', 'Kr']  x=['0.020', '3.500', '2.000', '0.032']
+    GT   FP4 [saddle]: ON=['Gt']  x=['0.490', '0.461', '0.014', '1.994']
+    GT   FP5 [saddle]: ON=[]  x=['0.490', '0.461', '0.446', '0.356']
+    GT   FP6 [saddle]: ON=['Kr']  x=['0.490', '0.461', '1.301', '0.026']
+    GT   FP7 [stable-node]: ON=['Hb']  x=['4.994', '0.035', '0.022', '0.155']
+
+  Model B: count_exact 1.000  fp_hd 1.000 (random seeds 0.000)  stable_acc 1.000  stable_count_exact 1.000
+
+Inference calls: L1 6  L3 9  solver fallback 0
+Results saved to /home/verma198/Desktop/GNN-main/logs/full/7_gap_gene_r0.json

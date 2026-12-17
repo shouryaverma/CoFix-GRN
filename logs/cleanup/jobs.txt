@@ -1,0 +1,680 @@
+===== jobs/gen_calibration.sh =====
+#!/bin/bash
+# Calibration sets of the selective count (selective_count.py): cal_<shape> for every test shape,
+# generated exactly like test_<shape> in run_pipeline.sh stage 5 (gen_composition_eval_N, Corpus A
+# test split, n_cross 2, 500 cases) with other seeds, so calibration and test networks are exchangeable.
+#
+#   nohup bash jobs/gen_calibration.sh > logs/select/gen_calibration.out 2>&1 &
+#
+# CPU, one thread per process, all 11 sets in parallel; a finished set has a .done marker.
+
+set -euo pipefail
+REPO=$(cd "$(dirname "$0")/.." && pwd)
+cd "$REPO"
+export PYTHONPATH=$REPO PYTHONUNBUFFERED=1
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+export CA=$REPO/work/full/corpusA/cache
+export COMP=$REPO/work/full/compositions
+export LOG=$REPO/logs/select/gen
+export N_CAL=${N_CAL:-500}
+mkdir -p "$LOG"
+SETS="cal_3p3:3:3:4101 cal_2p4:2:4:4102 cal_4p2:4:2:4103 cal_3p4:3:4:4104 cal_4p3:4:3:4105
+cal_4p4:4:4:4106 cal_3p5:3:5:4107 cal_5p3:5:3:4108 cal_4p5:4:5:4109 cal_5p5:5:5:4110 cal_6p6:6:6:4111"
+
+gen_cal() {
+  local name na nb seed
+  IFS=: read -r name na nb seed <<< "$1"
+  [ -f "$COMP/$name/.done" ] && return 0
+  python exhaust_gen/gen_composition_eval_N.py --corpus_cache "$CA" --out_dir "$COMP/$name" \
+      --split test --na $na --nb $nb --n_cases $N_CAL --n_cross 2 --seed $seed --no_cuda \
+      > "$LOG/$name.log" 2>&1 && touch "$COMP/$name/.done"
+}
+export -f gen_cal
+
+echo "[$(date '+%F %T')] calibration sets, $N_CAL cases each"
+status=0
+printf '%s\n' $SETS | xargs -P 11 -I{} bash -c 'gen_cal "$1"' _ {} || status=$?
+echo "[$(date '+%F %T')] finished, $(ls "$COMP"/cal_*/.done 2>/dev/null | wc -l) of 11 sets, xargs status $status"
+exit $status===== jobs/gen_dag_eval.sh =====
+#!/usr/bin/env bash
+# Test and calibration sets on multi-SCC DAGs (exhaust_gen/gen_dag_eval.py), CPU, one thread per process.
+# Every SCC has 3 or 4 genes (sizes Layer III trained on), so depth and topology are tested apart from size.
+# Outputs work/full/compositions/{test,cal}_dag_<name>, logs and .done markers in logs/dag/.
+set -euo pipefail
+REPO=$(cd "$(dirname "$0")/.." && pwd)
+cd "$REPO"
+export PYTHONPATH=$REPO OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+CACHE=${CORPUS_CACHE:-$REPO/work/full/corpusA/cache}
+OUT=$REPO/work/full/compositions
+LOG=$REPO/logs/dag
+N_CASES=${N_CASES:-500}
+mkdir -p "$OUT" "$LOG"
+
+# name|sizes|edges
+SHAPES=(
+  "chain333|3 3 3|0-1 1-2"
+  "chain444|4 4 4|0-1 1-2"
+  "chain3333|3 3 3 3|0-1 1-2 2-3"
+  "fanout333|3 3 3|0-1 0-2"
+  "fanin333|3 3 3|0-2 1-2"
+  "diamond3333|3 3 3 3|0-1 0-2 1-3 2-3"
+)
+
+i=0
+for spec in "${SHAPES[@]}"; do
+  IFS='|' read -r name sizes edges <<< "$spec"
+  for role in test cal; do
+    if [ "$role" = test ]; then seed=$((5101 + i)); else seed=$((5201 + i)); fi
+    tag=${role}_dag_${name}
+    if [ -f "$LOG/gen_${tag}.done" ]; then
+      continue
+    fi
+    ( python exhaust_gen/gen_dag_eval.py --corpus_cache "$CACHE" --out_dir "$OUT/$tag" --split test \
+        --sizes $sizes --edges $edges --n_cases "$N_CASES" --n_cross 2 --seed "$seed" --no_cuda \
+        > "$LOG/gen_${tag}.log" 2>&1 && touch "$LOG/gen_${tag}.done" ) &
+  done
+  i=$((i + 1))
+done
+wait
+echo "done markers: $(ls "$LOG"/gen_*.done 2>/dev/null | wc -l)/12"===== jobs/gen_whole_corpus.sh =====
+#!/usr/bin/env bash
+# Whole-network corpus for the whole-network baseline, on the CPU (one thread per process).
+#   nohup bash jobs/gen_whole_corpus.sh > logs/whole/gen_whole_corpus.out 2>&1 &
+# Shards 0 .. N_TRAIN-1 are train, the next N_VAL val, the next N_TEST test (build_cache requires
+# all three splits). A finished shard exists as $OUT/shards/shard_XXXX.npz and is skipped, so
+# rerunning resumes. Do not run while time_vs_solver.py is timing on the CPU.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+export PYTHONPATH=$PWD
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+export CORPUS_A=${CORPUS_A:-work/full/corpusA/cache}
+export OUT=${OUT:-work/full/corpusW}
+export N_CASES=${N_CASES:-2000}
+export N_CROSS=${N_CROSS:-2}
+export LOG=logs/whole/gen
+N_TRAIN=${N_TRAIN:-200}
+N_VAL=${N_VAL:-5}
+N_TEST=${N_TEST:-2}
+JOBS=${JOBS:-30}
+mkdir -p "$LOG" "$OUT/shards"
+
+run_shard() {
+    local shard=$1 split=$2 seed=$3 tag
+    tag=$(printf "shard_%04d" "$shard")
+    if [ -f "$OUT/shards/$tag.npz" ]; then
+        return 0
+    fi
+    python exhaust_gen/gen_whole_corpus.py --corpus_cache "$CORPUS_A" --out_dir "$OUT" \
+        --split "$split" --shard "$shard" --n_cases "$N_CASES" --n_cross "$N_CROSS" \
+        --seed "$seed" --no_cuda > "$LOG/$tag.log" 2>&1
+}
+export -f run_shard
+
+shard_list() {
+    local i
+    for ((i = 0; i < N_TRAIN; i++)); do echo "$i train $((70000 + i))"; done
+    for ((i = 0; i < N_VAL; i++)); do echo "$((N_TRAIN + i)) val $((80000 + i))"; done
+    for ((i = 0; i < N_TEST; i++)); do echo "$((N_TRAIN + N_VAL + i)) test $((90000 + i))"; done
+}
+
+echo "start $(date '+%F %T')  shards $((N_TRAIN + N_VAL + N_TEST)) x $N_CASES cases, $JOBS processes"
+status=0
+shard_list | xargs -P "$JOBS" -L 1 bash -c 'run_shard "$@"' _ || status=$?
+n_done=$(find "$OUT/shards" -name 'shard_[0-9][0-9][0-9][0-9].npz' | wc -l)
+echo "end $(date '+%F %T')  shards finished $n_done of $((N_TRAIN + N_VAL + N_TEST))  xargs status $status"
+exit "$status"===== jobs/run_dag_select.sh =====
+#!/bin/bash
+# Evaluation of release v2 (three-seed ensemble) on the DAG test and calibration sets
+# (exhaust_gen/gen_dag_eval.py, jobs/gen_dag_eval.sh) at R = 0 and 15, with the confidence column,
+# into logs/dag_eval/ensemble/ (file names as in logs/select/). paper/results.py reads the test files.
+#
+#   nohup bash jobs/run_dag_select.sh > logs/dag_eval/run.out 2>&1 &
+
+set -euo pipefail
+REPO=$(cd "$(dirname "$0")/.." && pwd)
+export PYTHONPATH=$REPO PYTHONUNBUFFERED=1
+PY=${PY:-python}
+cd "$REPO"
+COMP=$REPO/work/full/compositions
+OUT=$REPO/logs/dag_eval/ensemble
+SHAPES="dag_chain333 dag_chain444 dag_chain3333 dag_fanout333 dag_fanin333 dag_diamond3333"
+L1S="$REPO/release/v2/layer1_seed0.pt $REPO/release/v2/layer1_seed1.pt $REPO/release/v2/layer1_seed2.pt"
+L3S="$REPO/release/v2/layer3_seed0.pt $REPO/release/v2/layer3_seed1.pt $REPO/release/v2/layer3_seed2.pt"
+for f in $L1S $L3S; do [ -f "$f" ] || { echo "missing $f"; exit 1; }; done
+for s in $SHAPES; do
+  for kind in test cal; do
+    [ -f "$REPO/logs/dag/gen_${kind}_${s}.done" ] || { echo "missing data set ${kind}_$s"; exit 1; }
+  done
+done
+mkdir -p "$OUT"
+
+echo "[$(date '+%F %T')] DAG evaluation, release v2"
+for R in 0 15; do
+  for s in $SHAPES; do
+    for kind in test cal; do
+      if [ $kind = test ]; then name=7_eval_test_${s}_r$R; else name=7_cal_${s}_r$R; fi
+      [ -f "$OUT/$name.json" ] && continue
+      $PY exhaust_gen/eval_composition2.py --l1_ckpt $L1S --l3_ckpt $L3S --eval_dir "$COMP/${kind}_$s" \
+          --refine_steps $R --out_csv "$OUT/$name.csv" > "$OUT/$name.log" 2>&1
+      echo "[$(date '+%F %T')] $name: $(grep -m1 'count_exact' "$OUT/$name.log" | cut -c1-150)"
+    done
+  done
+done
+echo "[$(date '+%F %T')] done"===== jobs/run_homotopy.sh =====
+#!/bin/bash
+# Homotopy-continuation baseline (HomotopyContinuation.jl, polyhedral homotopy, conservative tracking,
+# one thread per process) on the timing sets of time_vs_solver.py.
+#
+#   nohup bash jobs/run_homotopy.sh mv    > logs/homotopy/mv.out 2>&1 &      # mixed volumes only
+#   nohup bash jobs/run_homotopy.sh solve > logs/homotopy/solve.out 2>&1 &
+#
+# SPECS: set:path cap:shards. A case with more paths than the cap is recorded unsolved and its time
+# is projected by eval_homotopy.py. The cases of a set are split over its shards (one process each,
+# every case still on one thread). solve resumes (existing case files are skipped), then scores every
+# set with exhaust_gen/eval_homotopy.py into logs/homotopy/summary.{csv,txt}.
+# Julia, its depot and its temporary files live under tools/.
+
+set -euo pipefail
+MODE=${1:?usage: bash jobs/run_homotopy.sh mv|solve}
+REPO=$(cd "$(dirname "$0")/.." && pwd)
+cd "$REPO"
+export TMPDIR=$REPO/tools/tmp JULIA_DEPOT_PATH=$REPO/tools/julia_depot PYTHONPATH=$REPO
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+JULIA=$REPO/tools/julia-1.10.13/bin/julia
+SPECS=${SPECS:-"test_3p3:1000000:8 test_4p4:100000:4 test_5p5:100000:4 test_6p6:100000:1"}
+MAX_CASES=${MAX_CASES:-100}
+COMP=$REPO/work/full/compositions
+OUT=$REPO/work/homotopy
+LOG=$REPO/logs/homotopy
+mkdir -p "$OUT" "$LOG" "$TMPDIR"
+
+echo "[$(date '+%F %T')] mode $MODE  specs $SPECS  max cases $MAX_CASES"
+pids=()
+SETS=""
+for spec in $SPECS; do
+  IFS=: read -r s cap shards <<< "$spec"
+  SETS="$SETS $s"
+  if [ "$MODE" = mv ]; then
+    $JULIA --project="$REPO/homotopy" --threads=1 "$REPO/homotopy/solve_hc.jl" mv "$COMP/$s" "$OUT/$s" \
+        $MAX_CASES $cap > "$LOG/mv_$s.log" 2>&1 &
+    pids+=($!)
+  else
+    for ((k = 0; k < shards; k++)); do
+      $JULIA --project="$REPO/homotopy" --threads=1 "$REPO/homotopy/solve_hc.jl" solve "$COMP/$s" "$OUT/$s" \
+          $MAX_CASES $cap $k $shards > "$LOG/solve_${s}_$k.log" 2>&1 &
+      pids+=($!)
+    done
+  fi
+done
+status=0
+for p in "${pids[@]}"; do wait "$p" || status=1; done
+echo "[$(date '+%F %T')] julia finished, status $status"
+
+if [ "$MODE" = solve ] && [ "$status" -eq 0 ]; then
+  python exhaust_gen/eval_homotopy.py --data_root "$COMP" --hc_root "$OUT" --sets $SETS \
+      --max_cases $MAX_CASES --out "$LOG/summary" > "$LOG/eval.log" 2>&1
+  cat "$LOG/summary.txt"
+fi
+exit $status===== jobs/run_pipeline.sh =====
+#!/bin/bash
+# Full pipeline on one GPU machine, from scratch: Corpus A -> Layer I -> Corpus D -> Layer III
+# -> composition datasets -> end-to-end fine-tuning -> evaluation.
+#
+#   cd <repo> && conda activate pseudo
+#   nohup bash jobs/run_pipeline.sh smoke > logs/pipeline_smoke.out 2>&1 &
+#   nohup bash jobs/run_pipeline.sh full  > logs/pipeline_full.out  2>&1 &
+#   nohup bash jobs/run_pipeline.sh large > logs/pipeline_large.out 2>&1 &
+#
+# smoke: tiny sizes, checks every stage end to end. full: the real run. large: Layer I with
+# d_model 256, 6 message-passing layers and the count loss reaching the backbone, then Layer III
+# on that backbone; it reuses the data of the full profile and evaluates Layer I + Layer III
+# directly (no end-to-end fine-tuning).
+# Re-running the same command resumes: finished stages (.done markers) are skipped, Layer I /
+# Layer III / end-to-end training resume from their last checkpoint, Corpus A generation skips
+# finished shards.
+#
+# Layout: data in <repo>/work/<data profile>/, checkpoints in <repo>/work/<profile>/, logs in
+# <repo>/logs/<profile>/. Stage 1 runs first; Corpus D (stage 3) and the composition datasets
+# (stage 5) are then generated on the CPU (one thread per process) while Layer I trains on the GPU.
+
+set -euo pipefail
+PROFILE=${1:?usage: bash jobs/run_pipeline.sh smoke|full|large}
+REPO=$(cd "$(dirname "$0")/.." && pwd)
+export PYTHONPATH=$REPO PYTHONUNBUFFERED=1
+PY=${PY:-python}
+NPROC=$(nproc)
+GEN_WORKERS=$(( NPROC > 12 ? 12 : NPROC ))
+LOADER_WORKERS=$(( NPROC > 8 ? 8 : NPROC ))
+COMP_JOBS=$(( NPROC / 4 > 1 ? NPROC / 4 : 1 ))
+COMP_JOBS=$(( COMP_JOBS > 6 ? 6 : COMP_JOBS ))
+CPU_ENV="env OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1"
+cd "$REPO"
+
+case $PROFILE in
+  smoke)
+    PRESET=quick
+    # step counts are well past the warmups (train.py 1000, train_layer3.py 300) so both layers train
+    L1_EPOCHS=4;  L1_STEPS=750; L1_BATCH=64
+    L1_ARGS=""
+    L3_EPOCHS=4;  L3_STEPS=400; L3_BATCH=32
+    D_CASES=40
+    TRAIN33=200; TRAIN_ASYM=100; VAL=100; TEST=60
+    E2E_EPOCHS=2; E2E_ACC=8
+    DATA_PROFILE=smoke ;;
+  full)
+    PRESET=exhaust
+    L1_EPOCHS=60; L1_STEPS=2000; L1_BATCH=256
+    L1_ARGS=""
+    L3_EPOCHS=60; L3_STEPS=2000; L3_BATCH=128
+    D_CASES=10000
+    TRAIN33=3000; TRAIN_ASYM=1000; VAL=1000; TEST=500
+    E2E_EPOCHS=60; E2E_ACC=32
+    DATA_PROFILE=full ;;
+  large)
+    PRESET=exhaust
+    L1_EPOCHS=60; L1_STEPS=2000; L1_BATCH=256
+    L1_ARGS="--d_model 256 --n_gnn_layers 6 --count_detach false"
+    L3_EPOCHS=60; L3_STEPS=2000; L3_BATCH=128
+    D_CASES=10000
+    TRAIN33=3000; TRAIN_ASYM=1000; VAL=1000; TEST=500
+    E2E_EPOCHS=0; E2E_ACC=32
+    DATA_PROFILE=full ;;
+  *) echo "profile must be smoke, full or large"; exit 1 ;;
+esac
+
+WORK=$REPO/work/$PROFILE
+DATA=$REPO/work/$DATA_PROFILE
+LOG=$REPO/logs/$PROFILE
+CA=$DATA/corpusA
+L1=$WORK/layer1
+CD=$DATA/corpusD
+L3=$WORK/layer3
+COMP=$DATA/compositions
+E2E=$WORK/e2e_$PROFILE
+GAP=$DATA/real_grn
+mkdir -p "$WORK" "$LOG" "$COMP"
+
+stage() { echo "[$(date '+%F %T')] $*"; }
+stage "profile $PROFILE  data $DATA  repo $REPO  cpus $NPROC  python $(command -v $PY)"
+$PY -c "import torch; print('torch', torch.__version__, 'cuda', torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else '')"
+
+# ---------------------------------------------------------------------------- 1. Corpus A
+if [ ! -f "$CA/cache/.done" ]; then
+  stage "1/7 Corpus A: generate (preset $PRESET, $GEN_WORKERS workers) -> $LOG/1_corpusA_generate.log"
+  $PY exhaust_gen/generate.py --preset $PRESET --out_dir "$CA" --device cuda \
+      --workers $GEN_WORKERS > "$LOG/1_corpusA_generate.log" 2>&1
+  stage "1/7 Corpus A: cache -> $LOG/1_corpusA_cache.log"
+  $PY train.py --mode cache --corpus_dir "$CA" --cache_dir "$CA/cache" > "$LOG/1_corpusA_cache.log" 2>&1
+  touch "$CA/cache/.done"
+fi
+
+# ---------------------------------------------------------------------------- 3. Corpus D (background, CPU)
+gen_corpus_d() {
+  mkdir -p "$CD/shards"
+  local j=0 pids=() pair na nb
+  for pair in 3,3 3,3 3,3 3,3 2,4 4,2; do
+    na=${pair%,*}; nb=${pair#*,}
+    if [ ! -f "$CD/.done_$j" ]; then
+      ( $CPU_ENV $PY exhaust_gen/gen_corpus_d.py --corpus_cache "$CA/cache" --out_dir "$CD/shards" \
+            --split train --na $na --nb $nb --n_cases $D_CASES --shard_size 1000 \
+            --shard_offset $(( j * 1000 )) --seed $(( 500 + j )) --no_cuda > "$LOG/3_corpusD_$j.log" 2>&1 \
+        && touch "$CD/.done_$j" ) &
+      pids+=($!)
+    fi
+    j=$(( j + 1 ))
+  done
+  for p in "${pids[@]}"; do wait "$p"; done
+  $PY -c "import data_c; data_c.build_cache_c('$CD', '$CD/cache')" > "$LOG/3_corpusD_cache.log" 2>&1
+  touch "$CD/cache/.done"
+}
+CD_PID=""
+if [ ! -f "$CD/cache/.done" ]; then
+  stage "3/7 Corpus D: 6 CPU generators in the background -> $LOG/3_corpusD_*.log"
+  gen_corpus_d & CD_PID=$!
+fi
+
+# ---------------------------------------------------------------------------- 5. compositions (background, CPU)
+SETS="train_3p3:train:3:3:$TRAIN33:1101 train_2p4:train:2:4:$TRAIN_ASYM:1102 train_4p2:train:4:2:$TRAIN_ASYM:1103
+val_3p3:val:3:3:$VAL:2101
+test_3p3:test:3:3:$TEST:3101 test_2p4:test:2:4:$TEST:3102 test_4p2:test:4:2:$TEST:3103
+test_3p4:test:3:4:$TEST:3104 test_4p3:test:4:3:$TEST:3105 test_4p4:test:4:4:$TEST:3106
+test_3p5:test:3:5:$TEST:3107 test_5p3:test:5:3:$TEST:3108 test_4p5:test:4:5:$TEST:3109
+test_5p5:test:5:5:$TEST:3110 test_6p6:test:6:6:$TEST:3111"
+TEST_SETS=$(printf '%s\n' $SETS | cut -d: -f1 | grep '^test_' | tr '\n' ' ')
+gen_set() {
+  local name split na nb n seed
+  IFS=: read -r name split na nb n seed <<< "$1"
+  [ -f "$COMP/$name/.done" ] && return 0
+  $CPU_ENV $PY exhaust_gen/gen_composition_eval_N.py --corpus_cache "$CA/cache" --out_dir "$COMP/$name" \
+      --split $split --na $na --nb $nb --n_cases $n --n_cross 2 --seed $seed --no_cuda \
+      > "$LOG/5_comp_$name.log" 2>&1 && touch "$COMP/$name/.done"
+}
+export -f gen_set
+export PY COMP CA LOG CPU_ENV
+COMP_PID=""
+if [ -n "$(for s in $SETS; do [ -f "$COMP/${s%%:*}/.done" ] || echo x; done)" ]; then
+  stage "5/7 compositions: $COMP_JOBS parallel CPU generators in the background -> $LOG/5_comp_*.log"
+  ( printf '%s\n' $SETS | xargs -P $COMP_JOBS -I{} bash -c 'gen_set "$1"' _ {} ) & COMP_PID=$!
+fi
+
+# ---------------------------------------------------------------------------- 2. Layer I
+if [ ! -f "$L1/.done" ]; then
+  stage "2/7 Layer I: train ${L1_ARGS} -> $LOG/2_layer1_train.log"
+  $PY train.py --mode train --cache_dir "$CA/cache" --out_dir "$L1" --epochs $L1_EPOCHS \
+      --steps_per_epoch $L1_STEPS --batch_size $L1_BATCH --num_workers $LOADER_WORKERS $L1_ARGS \
+      > "$LOG/2_layer1_train.log" 2>&1
+  stage "2/7 Layer I: test split eval and network-vs-random seeding -> $LOG/2_layer1_*.log"
+  $PY train.py --mode eval --cache_dir "$CA/cache" --out_dir "$L1" --eval_split test \
+      --num_workers $LOADER_WORKERS > "$LOG/2_layer1_eval_test.log" 2>&1
+  $PY train.py --mode polish --cache_dir "$CA/cache" --out_dir "$L1" --eval_split test \
+      --eval_max_samples 2000 --num_workers $LOADER_WORKERS > "$LOG/2_layer1_polish_test.log" 2>&1
+  touch "$L1/.done"
+fi
+
+# ---------------------------------------------------------------------------- 4. Layer III
+if [ -n "$CD_PID" ]; then stage "waiting for Corpus D"; wait "$CD_PID"; fi
+if [ ! -f "$L3/.done" ]; then
+  stage "4/7 Layer III: train -> $LOG/4_layer3_train.log"
+  $PY train_layer3.py --mode train --layer1_ckpt "$L1/best.pt" --cache_dir_c "$CD/cache" \
+      --out_dir "$L3" --frame forced --epochs $L3_EPOCHS --steps_per_epoch $L3_STEPS \
+      --batch_size $L3_BATCH --num_workers $LOADER_WORKERS > "$LOG/4_layer3_train.log" 2>&1
+  $PY train_layer3.py --mode eval --cache_dir_c "$CD/cache" --out_dir "$L3" --eval_split val \
+      --num_workers $LOADER_WORKERS > "$LOG/4_layer3_eval_val.log" 2>&1
+  touch "$L3/.done"
+fi
+
+# ---------------------------------------------------------------------------- 6. end-to-end
+if [ -n "$COMP_PID" ]; then stage "waiting for the composition datasets"; wait "$COMP_PID"; fi
+if [ "$E2E_EPOCHS" -gt 0 ]; then
+  if [ ! -f "$E2E/.done" ]; then
+    RESUME=""
+    [ -f "$E2E/state_last.pt" ] && RESUME="--resume"
+    stage "6/7 end-to-end fine-tuning $RESUME -> $LOG/6_e2e.log"
+    $PY finetune_e2e_composition.py --l1_ckpt "$L1/best.pt" --l3_ckpt "$L3/best.pt" \
+        --train_dirs "$COMP/train_3p3" "$COMP/train_2p4" "$COMP/train_4p2" \
+        --val_dir "$COMP/val_3p3" --out_dir "$E2E" --epochs $E2E_EPOCHS \
+        --lr 1e-5 --lr_backbone 2e-6 --use_margin_loss --margin 0.1 --correct_ce_weight 0.01 \
+        --l1_count_no_detach --scc_reg_weight 0.5 --pos_reg_weight 0.3 \
+        --exist_consistency_weight 1.0 --exist_consistency_alpha 10.0 --set_reg_weight 0.5 \
+        --p_predicted 0.5 --refine_steps 15 --accumulate $E2E_ACC --wd 1e-4 $RESUME \
+        > "$LOG/6_e2e.log" 2>&1
+    touch "$E2E/.done"
+  fi
+  EVAL_L1=$E2E/l1_best.pt
+  EVAL_L3=$E2E/l3_best.pt
+else
+  stage "6/7 end-to-end fine-tuning skipped (E2E_EPOCHS=0): evaluating Layer I + Layer III"
+  EVAL_L1=$L1/best.pt
+  EVAL_L3=$L3/best.pt
+fi
+
+# ---------------------------------------------------------------------------- 7. evaluation
+stage "7/7 evaluation of $EVAL_L1 + $EVAL_L3 -> $LOG/7_*"
+if [ ! -f "$GAP/gap_gene_model_b/meta.json" ]; then
+  $PY real_grn/gen_gap_gene_dataset.py --out_base "$GAP" > "$LOG/7_gap_gene_ground_truth.log" 2>&1
+fi
+for R in 0 15; do
+  for SET in $TEST_SETS; do
+    [ -f "$LOG/7_eval_${SET}_r$R.json" ] && continue
+    $PY exhaust_gen/eval_composition2.py --l1_ckpt "$EVAL_L1" --l3_ckpt "$EVAL_L3" \
+        --eval_dir "$COMP/$SET" --refine_steps $R --out_csv "$LOG/7_eval_${SET}_r$R.csv" \
+        > "$LOG/7_eval_${SET}_r$R.log" 2>&1
+  done
+  [ -f "$LOG/7_gap_gene_r$R.json" ] || \
+    $PY real_grn/eval_gap_gene.py --l1_ckpt "$EVAL_L1" --l3_ckpt "$EVAL_L3" \
+        --data_base "$GAP" --model both --refine_steps $R --out_json "$LOG/7_gap_gene_r$R.json" \
+        > "$LOG/7_gap_gene_r$R.log" 2>&1
+done
+
+$PY - "$LOG" $TEST_SETS > "$LOG/summary.txt" <<'PYEOF'
+import json, sys
+from pathlib import Path
+log, sets = Path(sys.argv[1]), sys.argv[2:]
+print(f"{'set':<10} {'R':>2} {'subset':<9} {'cases':>5} {'count':>7} {'fp_hd':>7} {'random':>7} {'stab_acc':>8} {'stab_cnt':>8}")
+for r in (0, 15):
+    for s in sets:
+        res = json.loads((log / f"7_eval_{s}_r{r}.json").read_text())
+        for sub in ("certified", "all"):
+            m = res.get(sub)
+            if m and m.get("cases"):
+                print(f"{s:<10} {r:>2} {sub:<9} {m['cases']:>5} {m['count_exact']:>7.4f} {m['fp_hd']:>7.4f} "
+                      f"{m['fp_hd_random']:>7.4f} {m['stable_acc']:>8.4f} {m['stable_count_exact']:>8.4f}")
+    g = json.loads((log / f"7_gap_gene_r{r}.json").read_text())
+    for name, mod in g["models"].items():
+        m = mod["summary"]
+        print(f"gap_{name:<6} {r:>2} {'all':<9} {m['cases']:>5} {m['count_exact']:>7.4f} {m['fp_hd']:>7.4f} "
+              f"{m['fp_hd_random']:>7.4f} {m['stable_acc']:>8.4f} {m['stable_count_exact']:>8.4f}")
+PYEOF
+cat "$LOG/summary.txt"
+stage "pipeline $PROFILE finished"===== jobs/run_seed.sh =====
+#!/bin/bash
+# One more training seed of release v1 (profile large of run_pipeline.sh): Layer I with
+# --d_model 256 --n_gnn_layers 6 --count_detach false, Layer III (--frame forced) on that Layer I,
+# both with --seed SEED, the full-profile data, then the stage 7 evaluations of the single member.
+#
+#   nohup bash jobs/run_seed.sh 1 > logs/pipeline_large_s1.out 2>&1 &
+#
+# Layout: checkpoints in work/large_s<SEED>/, logs in logs/large_s<SEED>/ (same file names as
+# logs/large/, so bootstrap_summary.py reads them). Resumes like run_pipeline.sh.
+
+set -euo pipefail
+SEED=${1:?usage: bash jobs/run_seed.sh SEED}
+REPO=$(cd "$(dirname "$0")/.." && pwd)
+export PYTHONPATH=$REPO PYTHONUNBUFFERED=1
+PY=${PY:-python}
+NPROC=$(nproc)
+LOADER_WORKERS=$(( NPROC > 8 ? 8 : NPROC ))
+cd "$REPO"
+
+DATA=$REPO/work/full
+WORK=$REPO/work/large_s$SEED
+LOG=$REPO/logs/large_s$SEED
+L1=$WORK/layer1
+L3=$WORK/layer3
+COMP=$DATA/compositions
+TEST_SETS="test_3p3 test_2p4 test_4p2 test_3p4 test_4p3 test_4p4 test_3p5 test_5p3 test_4p5 test_5p5 test_6p6"
+mkdir -p "$WORK" "$LOG"
+stage() { echo "[$(date '+%F %T')] $*"; }
+stage "seed $SEED of profile large  repo $REPO"
+
+if [ ! -f "$L1/.done" ]; then
+  stage "1/4 Layer I: train -> $LOG/2_layer1_train.log"
+  $PY train.py --mode train --cache_dir "$DATA/corpusA/cache" --out_dir "$L1" --epochs 60 \
+      --steps_per_epoch 2000 --batch_size 256 --num_workers $LOADER_WORKERS \
+      --d_model 256 --n_gnn_layers 6 --count_detach false --seed $SEED \
+      > "$LOG/2_layer1_train.log" 2>&1
+  $PY train.py --mode eval --cache_dir "$DATA/corpusA/cache" --out_dir "$L1" --eval_split test \
+      --num_workers $LOADER_WORKERS > "$LOG/2_layer1_eval_test.log" 2>&1
+  touch "$L1/.done"
+fi
+
+if [ ! -f "$L3/.done" ]; then
+  stage "2/4 Layer III: train -> $LOG/4_layer3_train.log"
+  $PY train_layer3.py --mode train --layer1_ckpt "$L1/best.pt" --cache_dir_c "$DATA/corpusD/cache" \
+      --out_dir "$L3" --frame forced --epochs 60 --steps_per_epoch 2000 --batch_size 128 \
+      --num_workers $LOADER_WORKERS --seed $SEED > "$LOG/4_layer3_train.log" 2>&1
+  $PY train_layer3.py --mode eval --cache_dir_c "$DATA/corpusD/cache" --out_dir "$L3" --eval_split val \
+      --num_workers $LOADER_WORKERS > "$LOG/4_layer3_eval_val.log" 2>&1
+  touch "$L3/.done"
+fi
+
+stage "3/4 evaluation of $L1/best.pt + $L3/best.pt -> $LOG/7_*"
+for R in 0 15; do
+  for SET in $TEST_SETS; do
+    [ -f "$LOG/7_eval_${SET}_r$R.json" ] && continue
+    $PY exhaust_gen/eval_composition2.py --l1_ckpt "$L1/best.pt" --l3_ckpt "$L3/best.pt" \
+        --eval_dir "$COMP/$SET" --refine_steps $R --out_csv "$LOG/7_eval_${SET}_r$R.csv" \
+        > "$LOG/7_eval_${SET}_r$R.log" 2>&1
+  done
+done
+
+stage "4/4 summary -> $LOG/summary.txt"
+$PY - "$LOG" $TEST_SETS > "$LOG/summary.txt" <<'PYEOF'
+import json, sys
+from pathlib import Path
+log, sets = Path(sys.argv[1]), sys.argv[2:]
+print(f"{'set':<10} {'R':>2} {'subset':<9} {'cases':>5} {'count':>7} {'fp_hd':>7} {'random':>7} {'stab_acc':>8} {'stab_cnt':>8}")
+for r in (0, 15):
+    for s in sets:
+        res = json.loads((log / f"7_eval_{s}_r{r}.json").read_text())
+        for sub in ("certified", "all"):
+            m = res.get(sub)
+            if m and m.get("cases"):
+                print(f"{s:<10} {r:>2} {sub:<9} {m['cases']:>5} {m['count_exact']:>7.4f} {m['fp_hd']:>7.4f} "
+                      f"{m['fp_hd_random']:>7.4f} {m['stable_acc']:>8.4f} {m['stable_count_exact']:>8.4f}")
+PYEOF
+cat "$LOG/summary.txt"
+stage "seed $SEED finished"===== jobs/run_select.sh =====
+#!/bin/bash
+# Selective count of one run: evaluation of the test and calibration sets at R = 0 and 15 with the
+# confidence column (eval_composition2.py), then selective_count.py over every run evaluated so far.
+#
+#   nohup bash jobs/run_select.sh large    > logs/select/run_large.out 2>&1 &     # release v1
+#   nohup bash jobs/run_select.sh ensemble > logs/select/run_ensemble.out 2>&1 &  # seeds 0, 1, 2
+#
+# Needs the calibration sets (jobs/gen_calibration.sh) and, for ensemble, work/large_s1 and
+# work/large_s2 (jobs/run_seed.sh). Outputs in logs/select/<run>/, names as in logs/<profile>/, so
+# bootstrap_summary.py --log_root logs/select --final ensemble --reference large reads them.
+
+set -euo pipefail
+RUN=${1:?usage: bash jobs/run_select.sh large|ensemble}
+REPO=$(cd "$(dirname "$0")/.." && pwd)
+export PYTHONPATH=$REPO PYTHONUNBUFFERED=1
+PY=${PY:-python}
+cd "$REPO"
+COMP=$REPO/work/full/compositions
+OUT=$REPO/logs/select/$RUN
+SHAPES="3p3 2p4 4p2 3p4 4p3 4p4 3p5 5p3 4p5 5p5 6p6"
+case $RUN in
+  large)
+    L1S="$REPO/work/large/layer1/best.pt"
+    L3S="$REPO/work/large/layer3/best.pt" ;;
+  ensemble)
+    L1S="$REPO/work/large/layer1/best.pt $REPO/work/large_s1/layer1/best.pt $REPO/work/large_s2/layer1/best.pt"
+    L3S="$REPO/work/large/layer3/best.pt $REPO/work/large_s1/layer3/best.pt $REPO/work/large_s2/layer3/best.pt" ;;
+  *) echo "run must be large or ensemble"; exit 1 ;;
+esac
+for f in $L1S $L3S; do [ -f "$f" ] || { echo "missing $f"; exit 1; }; done
+for s in $SHAPES; do [ -f "$COMP/cal_$s/.done" ] || { echo "missing calibration set cal_$s"; exit 1; }; done
+mkdir -p "$OUT"
+
+echo "[$(date '+%F %T')] selective count, run $RUN"
+for R in 0 15; do
+  for s in $SHAPES; do
+    for kind in test cal; do
+      if [ $kind = test ]; then name=7_eval_test_${s}_r$R; else name=7_cal_${s}_r$R; fi
+      [ -f "$OUT/$name.json" ] && continue
+      $PY exhaust_gen/eval_composition2.py --l1_ckpt $L1S --l3_ckpt $L3S --eval_dir "$COMP/${kind}_$s" \
+          --refine_steps $R --out_csv "$OUT/$name.csv" > "$OUT/$name.log" 2>&1
+    done
+  done
+done
+echo "[$(date '+%F %T')] evaluations finished"
+
+RUNS=$(for r in large ensemble; do if [ -d "$REPO/logs/select/$r" ]; then echo $r; fi; done)
+$PY selective_count.py --log_root "$REPO/logs/select" --runs $RUNS --alphas 0.05 0.1 --delta 0.1 \
+    --out "$REPO/logs/select/summary" > "$REPO/logs/select/summary.log" 2>&1
+cat "$REPO/logs/select/summary.txt"===== jobs/run_timing.sh =====
+#!/bin/bash
+# The timed runs, one after the other on an otherwise idle machine: the homotopy-continuation solve
+# (jobs/run_homotopy.sh solve), then time_vs_solver.py with release v1, release v2 (ensemble), the
+# whole-network baseline and the solver budgets on cuda and cpu.
+#
+#   nohup bash jobs/run_timing.sh > logs/timing/run_timing.out 2>&1 &
+#
+# Both steps resume when rerun.
+
+set -euo pipefail
+REPO=$(cd "$(dirname "$0")/.." && pwd)
+cd "$REPO"
+export PYTHONPATH=$REPO PYTHONUNBUFFERED=1
+mkdir -p logs/timing logs/homotopy
+
+echo "[$(date '+%F %T')] 1/2 homotopy continuation -> logs/homotopy/solve.out"
+bash jobs/run_homotopy.sh solve > logs/homotopy/solve.out 2>&1
+
+echo "[$(date '+%F %T')] 2/2 time_vs_solver -> logs/timing/time_vs_solver.log"
+python time_vs_solver.py --l1_ckpt release/v1/layer1_best.pt --l3_ckpt release/v1/layer3_best.pt \
+    --ensemble_l1 release/v2/layer1_seed0.pt release/v2/layer1_seed1.pt release/v2/layer1_seed2.pt \
+    --ensemble_l3 release/v2/layer3_seed0.pt release/v2/layer3_seed1.pt release/v2/layer3_seed2.pt \
+    --whole_ckpt work/whole/layer1/best.pt --data_root work/full/compositions \
+    --sets test_3p3 test_4p4 test_5p5 test_6p6 --max_cases 100 --devices cuda cpu \
+    --out logs/timing/time_vs_solver > logs/timing/time_vs_solver.log 2>&1
+cat logs/timing/time_vs_solver.txt
+echo "[$(date '+%F %T')] timing finished"===== jobs/run_whole.sh =====
+#!/bin/bash
+# Whole-network baseline: the Layer I architecture of release v1 (d_model 256, 6 message-passing
+# layers, count loss into the backbone) trained on whole networks of up to 6 genes (Corpus A and
+# the whole-network corpus, equal shares of every batch), evaluated on the composition test sets
+# without decomposition, with the pipeline's pure-ML settings (exhaust_gen/eval_whole.py).
+#
+#   cd <repo> && conda activate pseudo
+#   nohup bash jobs/run_whole.sh > logs/pipeline_whole.out 2>&1 &
+#
+# Needs work/full/corpusW/cache (jobs/gen_whole_corpus.sh, then train.py --mode cache).
+# Training budget: 90 epochs x 2000 steps x batch 256 = 46.1M samples, equal to the pipeline's
+# Layer I (60 x 2000 x 256) plus Layer III (60 x 2000 x 128).
+# 32 slots: composed networks have more than 15 fixed points (test_6p6 up to 18).
+# Resumes: training from last.pt, finished evaluations are skipped, .done marks training.
+# Layout: checkpoints in work/whole/layer1, logs in logs/whole.
+
+set -euo pipefail
+REPO=$(cd "$(dirname "$0")/.." && pwd)
+export PYTHONPATH=$REPO PYTHONUNBUFFERED=1
+PY=${PY:-python}
+NPROC=$(nproc)
+LOADER_WORKERS=$(( NPROC > 8 ? 8 : NPROC ))
+cd "$REPO"
+
+DATA=$REPO/work/full
+WORK=$REPO/work/whole
+LOG=$REPO/logs/whole
+L1=$WORK/layer1
+COMP=$DATA/compositions
+CACHES="$DATA/corpusA/cache,$DATA/corpusW/cache"
+TEST_SETS="test_3p3 test_2p4 test_4p2 test_3p4 test_4p3 test_4p4 test_3p5 test_5p3 test_4p5 test_5p5 test_6p6"
+mkdir -p "$WORK" "$LOG"
+
+stage() { echo "[$(date '+%F %T')] $*"; }
+stage "whole-network baseline  repo $REPO  cpus $NPROC  python $(command -v $PY)"
+for c in "$DATA/corpusA/cache" "$DATA/corpusW/cache"; do
+  [ -f "$c/meta.json" ] || { echo "missing cache $c"; exit 1; }
+done
+
+# ---------------------------------------------------------------------------- 1. training
+if [ ! -f "$L1/.done" ]; then
+  stage "1/2 train on $CACHES -> $LOG/1_train.log"
+  $PY train.py --mode train --cache_dir "$CACHES" --out_dir "$L1" --epochs 90 \
+      --steps_per_epoch 2000 --batch_size 256 --num_workers $LOADER_WORKERS \
+      --d_model 256 --n_gnn_layers 6 --count_detach false --max_fp 32 \
+      > "$LOG/1_train.log" 2>&1
+  touch "$L1/.done"
+fi
+
+# ---------------------------------------------------------------------------- 2. evaluation
+stage "2/2 evaluation of $L1/best.pt -> $LOG/7_*"
+for R in 0 15; do
+  for SET in $TEST_SETS; do
+    [ -f "$LOG/7_eval_${SET}_r$R.json" ] && continue
+    $PY exhaust_gen/eval_whole.py --ckpt "$L1/best.pt" --eval_dir "$COMP/$SET" --refine_steps $R \
+        --out_csv "$LOG/7_eval_${SET}_r$R.csv" > "$LOG/7_eval_${SET}_r$R.log" 2>&1
+  done
+done
+
+$PY - "$LOG" $TEST_SETS > "$LOG/summary.txt" <<'PYEOF'
+import json, sys
+from pathlib import Path
+log, sets = Path(sys.argv[1]), sys.argv[2:]
+print(f"{'set':<10} {'R':>2} {'subset':<9} {'cases':>5} {'count':>7} {'fp_hd':>7} {'random':>7} {'stab_acc':>8} {'stab_cnt':>8}")
+for r in (0, 15):
+    for s in sets:
+        res = json.loads((log / f"7_eval_{s}_r{r}.json").read_text())
+        for sub in ("certified", "all"):
+            m = res.get(sub)
+            if m and m.get("cases"):
+                print(f"{s:<10} {r:>2} {sub:<9} {m['cases']:>5} {m['count_exact']:>7.4f} {m['fp_hd']:>7.4f} "
+                      f"{m['fp_hd_random']:>7.4f} {m['stable_acc']:>8.4f} {m['stable_count_exact']:>8.4f}")
+PYEOF
+cat "$LOG/summary.txt"
+stage "whole-network baseline finished"

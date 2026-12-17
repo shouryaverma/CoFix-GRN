@@ -1,0 +1,11 @@
+release/v2/layer1_seed0.pt -> release/root_seed0.pt
+release/v2/layer3_seed0.pt -> release/forced_seed0.pt
+   set to defaults: ['corpus_dir']
+release/v2/layer1_seed1.pt -> release/root_seed1.pt
+release/v2/layer3_seed1.pt -> release/forced_seed1.pt
+   set to defaults: ['corpus_dir']
+release/v2/layer1_seed2.pt -> release/root_seed2.pt
+release/v2/layer3_seed2.pt -> release/forced_seed2.pt
+   set to defaults: ['corpus_dir']
+work/whole/layer1/best.pt -> release/whole.pt
+conversion done

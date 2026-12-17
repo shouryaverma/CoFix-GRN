@@ -1,0 +1,10 @@
+jobs/gen_calibration.sh: exhaust_gen/gen_composition_eval_N.py selective_count.py
+jobs/gen_dag_eval.sh: exhaust_gen/gen_dag_eval.py
+jobs/gen_whole_corpus.sh: exhaust_gen/gen_whole_corpus.py time_vs_solver.py
+jobs/run_dag_select.sh: exhaust_gen/eval_composition2.py exhaust_gen/gen_dag_eval.py paper/results.py
+jobs/run_homotopy.sh: eval_homotopy.py exhaust_gen/eval_homotopy.py HomotopyContinuation.jl REPO/homotopy/solve_hc.jl time_vs_solver.py
+jobs/run_pipeline.sh: exhaust_gen/eval_composition2.py exhaust_gen/gen_composition_eval_N.py exhaust_gen/gen_corpus_d.py exhaust_gen/generate.py finetune_e2e_composition.py real_grn/eval_gap_gene.py real_grn/gen_gap_gene_dataset.py train_layer3.py train.py
+jobs/run_seed.sh: bootstrap_summary.py exhaust_gen/eval_composition2.py train_layer3.py train.py
+jobs/run_select.sh: bootstrap_summary.py eval_composition2.py exhaust_gen/eval_composition2.py selective_count.py
+jobs/run_timing.sh: time_vs_solver.py
+jobs/run_whole.sh: exhaust_gen/eval_whole.py train.py

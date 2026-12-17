@@ -1,0 +1,39 @@
+Device: cuda  SCC sizes 2+4  split train  seed 1102
+  3408 2-gene samples in the train split
+  987329 4-gene samples in the train split
+  50/1000  fixed points 134  certified 100.0%
+  100/1000  fixed points 238  certified 100.0%
+  150/1000  fixed points 360  certified 100.0%
+  200/1000  fixed points 498  certified 100.0%
+  250/1000  fixed points 612  certified 100.0%
+  300/1000  fixed points 728  certified 100.0%
+  350/1000  fixed points 836  certified 100.0%
+  400/1000  fixed points 954  certified 100.0%
+  450/1000  fixed points 1060  certified 100.0%
+  500/1000  fixed points 1188  certified 100.0%
+  550/1000  fixed points 1336  certified 100.0%
+  600/1000  fixed points 1462  certified 100.0%
+  650/1000  fixed points 1602  certified 100.0%
+  700/1000  fixed points 1714  certified 100.0%
+  750/1000  fixed points 1828  certified 100.0%
+  800/1000  fixed points 1942  certified 100.0%
+  850/1000  fixed points 2083  certified 99.9%
+  900/1000  fixed points 2215  certified 99.9%
+  950/1000  fixed points 2333  certified 99.9%
+  1000/1000  fixed points 2467  certified 99.9%
+
+Generated 1000 cases, 2467 fixed points
+  Brouwer-certified: 999/1000 (99.9%)
+  even or zero ground-truth counts: 1
+    gt=1: 579 cases
+    gt=3: 272 cases
+    gt=5: 76 cases
+    gt=7: 34 cases
+    gt=9: 18 cases
+    gt=11: 9 cases
+    gt=13: 3 cases
+    gt=15: 6 cases
+    gt=17: 1 cases
+    gt=19: 1 cases
+    gt=28: 1 cases
+Saved to /home/verma198/Desktop/GNN-main/work/full/compositions/train_2p4

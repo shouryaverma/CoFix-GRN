@@ -1,0 +1,190 @@
+{
+  "tlym2013": {
+    "boolean": {
+      "DN": {
+        "condition": "published wild type",
+        "differs_in": []
+      },
+      "DP": {
+        "condition": "published wild type",
+        "differs_in": []
+      },
+      "CD4n": {
+        "condition": "published wild type",
+        "differs_in": []
+      },
+      "Th1": {
+        "condition": "published wild type",
+        "differs_in": []
+      },
+      "Th2": {
+        "condition": "published wild type",
+        "differs_in": []
+      },
+      "Th17": {
+        "condition": "published wild type",
+        "differs_in": []
+      },
+      "Treg": {
+        "condition": "published wild type",
+        "differs_in": []
+      },
+      "CD8n": {
+        "condition": "published wild type",
+        "differs_in": []
+      },
+      "CTL": {
+        "condition": "published wild type",
+        "differs_in": []
+      }
+    },
+    "boolean_unlisted": {
+      "published wild type": 0
+    },
+    "squad": {
+      "DN": {
+        "basin_percent": 0.007,
+        "published_percent": 0.016
+      },
+      "DP": {
+        "basin_percent": 0.057,
+        "published_percent": 0.08
+      },
+      "CD4n": {
+        "basin_percent": 1.167,
+        "published_percent": 1.124
+      },
+      "Th1": {
+        "basin_percent": 18.477,
+        "published_percent": 18.588
+      },
+      "Th2": {
+        "basin_percent": 16.419,
+        "published_percent": 16.463
+      },
+      "Th17": {
+        "basin_percent": 56.723,
+        "published_percent": 56.683
+      },
+      "Treg": {
+        "basin_percent": 4.582,
+        "published_percent": 4.414
+      },
+      "CD8n": {
+        "basin_percent": 0.128,
+        "published_percent": 0.15
+      },
+      "CTL": {
+        "basin_percent": 2.44,
+        "published_percent": 2.482
+      }
+    },
+    "squad_unlisted_percent": 0.0,
+    "squad_snap_distance": 1.1102230246251565e-15,
+    "squad_states": 100000
+  },
+  "lymph2015": {
+    "boolean": {
+      "CLP": {
+        "condition": "published Flt3L = 1",
+        "differs_in": []
+      },
+      "DP": {
+        "condition": "published wild type",
+        "differs_in": []
+      },
+      "CD4n": {
+        "condition": "published wild type",
+        "differs_in": []
+      },
+      "Th1": {
+        "condition": "published wild type",
+        "differs_in": []
+      },
+      "Th2": {
+        "condition": "published wild type",
+        "differs_in": []
+      },
+      "Th17": {
+        "condition": "published wild type",
+        "differs_in": []
+      },
+      "Treg": {
+        "condition": "published wild type",
+        "differs_in": []
+      },
+      "CD8n": {
+        "condition": "published wild type",
+        "differs_in": []
+      },
+      "CTL": {
+        "condition": "published wild type",
+        "differs_in": []
+      },
+      "B naive": {
+        "condition": "published wild type",
+        "differs_in": []
+      },
+      "PC": {
+        "condition": "published wild type",
+        "differs_in": []
+      },
+      "pro-B": {
+        "condition": "N-proB: Flt3L = IL7 = 1",
+        "differs_in": [
+          "Bcl2"
+        ]
+      }
+    },
+    "boolean_unlisted": {
+      "published Flt3L = 1": 10,
+      "published wild type": 1,
+      "N-proB: Flt3L = IL7 = 1": 8
+    },
+    "squad": {
+      "DP": {
+        "basin_percent": 0.047,
+        "published_percent": 0.056
+      },
+      "CD4n": {
+        "basin_percent": 2.306,
+        "published_percent": 2.455
+      },
+      "Th1": {
+        "basin_percent": 24.015,
+        "published_percent": 23.915
+      },
+      "Th2": {
+        "basin_percent": 7.936,
+        "published_percent": 7.914
+      },
+      "Th17": {
+        "basin_percent": 58.939,
+        "published_percent": 58.931
+      },
+      "Treg": {
+        "basin_percent": 4.049,
+        "published_percent": 4.12
+      },
+      "CD8n": {
+        "basin_percent": 0.184,
+        "published_percent": 0.219
+      },
+      "CTL": {
+        "basin_percent": 2.275,
+        "published_percent": 2.257
+      },
+      "B naive": {
+        "basin_percent": 0.1,
+        "published_percent": 0.115
+      },
+      "PC": {
+        "basin_percent": 0.024,
+        "published_percent": 0.018
+      }
+    },
+    "squad_unlisted_percent": 0.125,
+    "squad_snap_distance": 1.1102230246251565e-15,
+    "squad_states": 100000
+  }
+}

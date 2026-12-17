@@ -1,0 +1,5 @@
+test_4p4: 100 cases, mode solve, max paths 100000, shard 2 of 4, threads 1
+layout check on case 0 (13 labelled points): ODE residual 3.12e-14, polynomial 3.11e-14
+two-gene check: mixed volume 5, 5 paths (5 success, 0 diverged, 0 failed), 3 positive roots
+test_4p4 shard 2: done, 0 solved in this run
+test_4p4 shard 2: return codes of failed paths: none

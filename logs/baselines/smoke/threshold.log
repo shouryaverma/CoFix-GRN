@@ -1,0 +1,4 @@
+work/full/compositions/test_3p3: 20 cases, 56 ground-truth fixed points, refine_steps 0
+  all        cases    20 | count_exact 0.9000 | fp_hd 1.0000 (random seeds 0.0000) | stable_acc 0.9332 | stable_count_exact 0.9500
+  certified  cases    20 | count_exact 0.9000 | fp_hd 1.0000 (random seeds 0.0000) | stable_acc 0.9332 | stable_count_exact 0.9500
+wrote logs/baselines/smoke/threshold_test_3p3.csv and logs/baselines/smoke/threshold_test_3p3.json

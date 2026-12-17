@@ -1,0 +1,4 @@
+/home/verma198/Desktop/GNN-main/work/full/compositions/cal_dag_fanout333: 500 cases, 1698 ground-truth fixed points, refine_steps 0
+  all        cases   500 | count_exact 0.7880 | fp_hd 0.8198 (random seeds 0.0000) | stable_acc 0.8378 | stable_count_exact 0.8160
+  certified  cases   499 | count_exact 0.7896 | fp_hd 0.8222 (random seeds 0.0000) | stable_acc 0.8391 | stable_count_exact 0.8176
+wrote /home/verma198/Desktop/GNN-main/logs/eval/seed1/cal_dag_fanout333_r0.csv and /home/verma198/Desktop/GNN-main/logs/eval/seed1/cal_dag_fanout333_r0.json

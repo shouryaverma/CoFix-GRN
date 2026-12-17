@@ -1,0 +1,83 @@
+Device: cuda  SCC sizes 3+3  split train  seed 1101
+  270797 3-gene samples in the train split
+  50/3000  fixed points 130  certified 100.0%
+  100/3000  fixed points 280  certified 100.0%
+  150/3000  fixed points 382  certified 100.0%
+  200/3000  fixed points 490  certified 100.0%
+  250/3000  fixed points 614  certified 100.0%
+  300/3000  fixed points 766  certified 100.0%
+  350/3000  fixed points 904  certified 100.0%
+  400/3000  fixed points 1036  certified 100.0%
+  450/3000  fixed points 1158  certified 100.0%
+  500/3000  fixed points 1276  certified 100.0%
+  550/3000  fixed points 1394  certified 100.0%
+  600/3000  fixed points 1546  certified 100.0%
+  650/3000  fixed points 1666  certified 100.0%
+  700/3000  fixed points 1804  certified 100.0%
+  750/3000  fixed points 1902  certified 100.0%
+  800/3000  fixed points 2030  certified 100.0%
+  850/3000  fixed points 2148  certified 100.0%
+  900/3000  fixed points 2294  certified 100.0%
+  950/3000  fixed points 2404  certified 100.0%
+  1000/3000  fixed points 2520  certified 100.0%
+  1050/3000  fixed points 2636  certified 100.0%
+  1100/3000  fixed points 2746  certified 100.0%
+  1150/3000  fixed points 2900  certified 100.0%
+  1200/3000  fixed points 3074  certified 100.0%
+  1250/3000  fixed points 3240  certified 100.0%
+  1300/3000  fixed points 3382  certified 100.0%
+  1350/3000  fixed points 3506  certified 100.0%
+  1400/3000  fixed points 3654  certified 100.0%
+  1450/3000  fixed points 3782  certified 100.0%
+  1500/3000  fixed points 3886  certified 100.0%
+  1550/3000  fixed points 4030  certified 100.0%
+  1600/3000  fixed points 4158  certified 100.0%
+  1650/3000  fixed points 4286  certified 100.0%
+  1700/3000  fixed points 4434  certified 100.0%
+  1750/3000  fixed points 4572  certified 100.0%
+  1800/3000  fixed points 4688  certified 100.0%
+  1850/3000  fixed points 4838  certified 100.0%
+  1900/3000  fixed points 4944  certified 100.0%
+  1950/3000  fixed points 5066  certified 100.0%
+  2000/3000  fixed points 5184  certified 100.0%
+  2050/3000  fixed points 5302  certified 100.0%
+  2100/3000  fixed points 5438  certified 100.0%
+  2150/3000  fixed points 5584  certified 100.0%
+  2200/3000  fixed points 5698  certified 100.0%
+  2250/3000  fixed points 5820  certified 100.0%
+  2300/3000  fixed points 5982  certified 100.0%
+  2350/3000  fixed points 6082  certified 100.0%
+  2400/3000  fixed points 6192  certified 100.0%
+  2450/3000  fixed points 6346  certified 100.0%
+  2500/3000  fixed points 6452  certified 100.0%
+  2550/3000  fixed points 6584  certified 100.0%
+  2600/3000  fixed points 6690  certified 100.0%
+  2650/3000  fixed points 6788  certified 100.0%
+  2700/3000  fixed points 6914  certified 100.0%
+  2750/3000  fixed points 7030  certified 100.0%
+  2800/3000  fixed points 7172  certified 100.0%
+  2850/3000  fixed points 7334  certified 100.0%
+  2900/3000  fixed points 7438  certified 100.0%
+  2950/3000  fixed points 7576  certified 100.0%
+  3000/3000  fixed points 7716  certified 100.0%
+
+Generated 3000 cases, 7716 fixed points
+  Brouwer-certified: 3000/3000 (100.0%)
+  even or zero ground-truth counts: 0
+    gt=1: 1666 cases
+    gt=3: 851 cases
+    gt=5: 253 cases
+    gt=7: 97 cases
+    gt=9: 74 cases
+    gt=11: 17 cases
+    gt=13: 16 cases
+    gt=15: 10 cases
+    gt=17: 6 cases
+    gt=19: 4 cases
+    gt=21: 1 cases
+    gt=23: 1 cases
+    gt=25: 1 cases
+    gt=29: 1 cases
+    gt=31: 1 cases
+    gt=35: 1 cases
+Saved to /home/verma198/Desktop/GNN-main/work/full/compositions/train_3p3

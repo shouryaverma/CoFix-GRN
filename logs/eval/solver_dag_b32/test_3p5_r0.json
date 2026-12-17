@@ -1,0 +1,32 @@
+{
+  "all": {
+    "cases": 500,
+    "count_exact": 0.646,
+    "fp_hd": 0.6825192802056556,
+    "stable_acc": 0.8224397877143514,
+    "stable_count_exact": 0.772,
+    "fp_hd_random": 0.0
+  },
+  "certified": {
+    "cases": 498,
+    "count_exact": 0.6485943775100401,
+    "fp_hd": 0.6899477806788512,
+    "stable_acc": 0.824738742685092,
+    "stable_count_exact": 0.7751004016064257,
+    "fp_hd_random": 0.0
+  },
+  "config": {
+    "command": "solver",
+    "scope": "dag",
+    "budget": 32,
+    "newton_steps": 60,
+    "seed": 0,
+    "eval_dir": "/home/verma198/Desktop/GNN-main/work/full/compositions/test_3p5",
+    "out_csv": "/home/verma198/Desktop/GNN-main/logs/eval/solver_dag_b32/test_3p5_r0.csv",
+    "max_cases": null,
+    "refine_steps": 0,
+    "hd_tol": 0.5,
+    "baseline_seed": 0,
+    "no_cuda": true
+  }
+}

@@ -1,0 +1,11 @@
+Device: cuda
+Pipeline: l3_frame=forced dedup=fill rescue=False parity_drop=False solver_fallback=False refine_steps=15 global_newton_steps=0 hd_tol=0.5
+Eval set /home/verma198/Desktop/GNN-main/work/full/compositions/test_3p3: 500 cases, 1270 ground-truth fixed points
+
+====================================================================================================
+  all        cases   500 | count_exact 0.8400 | fp_hd 0.8268 (random seeds 0.3843) | stable_acc 0.8531 | stable_count_exact 0.8160
+  certified  cases   500 | count_exact 0.8400 | fp_hd 0.8268 (random seeds 0.3843) | stable_acc 0.8531 | stable_count_exact 0.8160
+  inference calls: L1 516  L3 824  solver fallback 0
+====================================================================================================
+Per-case results: /home/verma198/Desktop/GNN-main/logs/full/7_eval_test_3p3_r15.csv
+Summary: /home/verma198/Desktop/GNN-main/logs/full/7_eval_test_3p3_r15.json

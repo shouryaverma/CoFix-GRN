@@ -1,0 +1,32 @@
+{
+  "all": {
+    "cases": 500,
+    "count_exact": 0.422,
+    "fp_hd": 0.45099061522419187,
+    "stable_acc": 0.6448881066516422,
+    "stable_count_exact": 0.598,
+    "fp_hd_random": 0.0
+  },
+  "certified": {
+    "cases": 496,
+    "count_exact": 0.4254032258064516,
+    "fp_hd": 0.46593406593406594,
+    "stable_acc": 0.6490509907682644,
+    "stable_count_exact": 0.6028225806451613,
+    "fp_hd_random": 0.0
+  },
+  "config": {
+    "command": "solver",
+    "scope": "dag",
+    "budget": 8,
+    "newton_steps": 60,
+    "seed": 0,
+    "eval_dir": "/home/verma198/Desktop/GNN-main/work/full/compositions/test_dag_chain333",
+    "out_csv": "/home/verma198/Desktop/GNN-main/logs/eval/solver_dag_b8/test_dag_chain333_r0.csv",
+    "max_cases": null,
+    "refine_steps": 0,
+    "hd_tol": 0.5,
+    "baseline_seed": 0,
+    "no_cuda": true
+  }
+}

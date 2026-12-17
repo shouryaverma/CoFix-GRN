@@ -1,0 +1,10 @@
+__pycache__/
+
+/tools/julia-1.10.13/
+/tools/julia_depot/
+/tools/tmp/
+/work/
+/archives/
+/logs/github_upload.log
+__pycache__/
+.pytest_cache/

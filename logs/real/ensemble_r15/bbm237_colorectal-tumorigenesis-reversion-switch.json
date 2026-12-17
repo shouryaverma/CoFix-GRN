@@ -1,0 +1,55 @@
+{
+  "summary": {
+    "name": "bbm237_colorectal-tumorigenesis-reversion-switch",
+    "source": "work/real/sources/bbm/models/[id-237]__[var-17]__[in-0]__[COLORECTAL-TUMORIGENESIS-REVERSION-SWITCH]/model.bnet",
+    "genes": 17,
+    "edges": 41,
+    "sccs": 8,
+    "multi_sccs": 3,
+    "max_scc": 7,
+    "monotone": 1,
+    "cases": 50,
+    "certified": 0.96,
+    "count_exact": 0.18,
+    "fp_hd": 0.5016163793103449,
+    "stable_acc": 0.5018223043900019,
+    "stable_count_exact": 0.2,
+    "fp_hd_random": 0.10479525862068965,
+    "count_exact_certified": 0.1875,
+    "fp_hd_certified": 0.49298147108366086,
+    "mean_gt": 74.24,
+    "mean_pred": 49.8,
+    "net_calls": 13.92,
+    "overflow": 0,
+    "median_seconds": 0.25501944683492184,
+    "bool_states": 31,
+    "bool_states_drawn": 31,
+    "bool_recall_gt": 0.4838709677419355,
+    "bool_recall_pred": 0.45161290322580644,
+    "pattern_recall": 0.6956521739130435,
+    "pattern_precision": 0.9361702127659575
+  },
+  "config": {
+    "command": "evaluate",
+    "data_dir": "work/real/networks",
+    "root": [
+      "release/root_seed0.pt",
+      "release/root_seed1.pt",
+      "release/root_seed2.pt"
+    ],
+    "forced": [
+      "release/forced_seed0.pt",
+      "release/forced_seed1.pt",
+      "release/forced_seed2.pt"
+    ],
+    "refine_steps": 15,
+    "out_dir": "logs/real/ensemble_r15",
+    "networks": null,
+    "max_cases": null,
+    "max_calls": 20000,
+    "hd_tol": 0.5,
+    "baseline_seed": 0,
+    "no_cuda": false,
+    "out": "logs/real/ensemble_r15"
+  }
+}

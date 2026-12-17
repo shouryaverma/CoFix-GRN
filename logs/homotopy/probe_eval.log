@@ -1,0 +1,7 @@
+set        genes subset  cases  solved   count   fp_hd stab_acc  extra  median s    mean s med paths  max paths  failed
+test_3p3       6 all       100   1.000   0.740   0.817    0.841      4    67.315   141.646     21874     124292  581275
+test_3p3       6 solved    100   1.000   0.740   0.817    0.841      4    67.315   141.646     21874     124292  581275
+test_6p6      12 all       100   0.030   0.020   0.019    0.020      0   443.114   390.986  47457051 188936834100    8973
+test_6p6      12 solved      3   1.000   0.667   0.857    0.667      0   443.114   390.986     27219      76908    8973
+
+extra: cases with a positive real root that matches no label (a fixed point the label solver missed)

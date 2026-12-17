@@ -1,0 +1,4 @@
+/home/verma198/Desktop/GNN-main/work/full/compositions/test_4p5: 500 cases, 1638 ground-truth fixed points, refine_steps 15
+  all        cases   500 | count_exact 0.7840 | fp_hd 0.7540 (random seeds 0.3394) | stable_acc 0.7914 | stable_count_exact 0.7520
+  certified  cases   500 | count_exact 0.7840 | fp_hd 0.7540 (random seeds 0.3394) | stable_acc 0.7914 | stable_count_exact 0.7520
+wrote /home/verma198/Desktop/GNN-main/logs/eval/seed1/test_4p5_r15.csv and /home/verma198/Desktop/GNN-main/logs/eval/seed1/test_4p5_r15.json

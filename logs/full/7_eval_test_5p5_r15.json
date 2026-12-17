@@ -1,0 +1,41 @@
+{
+  "all": {
+    "cases": 500,
+    "count_exact": 0.726,
+    "fp_hd": 0.655933214072749,
+    "stable_acc": 0.7039497560787232,
+    "stable_count_exact": 0.714,
+    "fp_hd_random": 0.30172927847346454
+  },
+  "certified": {
+    "cases": 497,
+    "count_exact": 0.7303822937625755,
+    "fp_hd": 0.6701410177805027,
+    "stable_acc": 0.7073941208035445,
+    "stable_count_exact": 0.716297786720322,
+    "fp_hd_random": 0.3077866339668915
+  },
+  "infer_stats": {
+    "solver_fallback": 0,
+    "l1_calls": 535,
+    "l3_calls": 911,
+    "post_up": 0,
+    "post_down": 0
+  },
+  "config": {
+    "l1_ckpt": "/home/verma198/Desktop/GNN-main/work/full/e2e_full/l1_best.pt",
+    "l3_ckpt": "/home/verma198/Desktop/GNN-main/work/full/e2e_full/l3_best.pt",
+    "eval_dir": "/home/verma198/Desktop/GNN-main/work/full/compositions/test_5p5",
+    "out_csv": "/home/verma198/Desktop/GNN-main/logs/full/7_eval_test_5p5_r15.csv",
+    "max_cases": null,
+    "refine_steps": 15,
+    "global_newton_steps": 0,
+    "hd_tol": 0.5,
+    "l3_frame": "forced",
+    "dedup": "fill",
+    "rescue": false,
+    "parity_drop": false,
+    "baseline_seed": 0,
+    "no_cuda": false
+  }
+}

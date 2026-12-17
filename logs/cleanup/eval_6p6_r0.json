@@ -1,0 +1,38 @@
+{
+  "all": {
+    "cases": 100,
+    "count_exact": 0.76,
+    "fp_hd": 0.5875,
+    "stable_acc": 0.6744963924963925,
+    "stable_count_exact": 0.73,
+    "fp_hd_random": 0.0
+  },
+  "certified": {
+    "cases": 100,
+    "count_exact": 0.76,
+    "fp_hd": 0.5875,
+    "stable_acc": 0.6744963924963925,
+    "stable_count_exact": 0.73,
+    "fp_hd_random": 0.0
+  },
+  "config": {
+    "command": "pipeline",
+    "root": [
+      "release/root_seed0.pt",
+      "release/root_seed1.pt",
+      "release/root_seed2.pt"
+    ],
+    "forced": [
+      "release/forced_seed0.pt",
+      "release/forced_seed1.pt",
+      "release/forced_seed2.pt"
+    ],
+    "eval_dir": "work/full/compositions/test_6p6",
+    "out_csv": "logs/cleanup/eval_6p6_r0.csv",
+    "max_cases": 100,
+    "refine_steps": 0,
+    "hd_tol": 0.5,
+    "baseline_seed": 0,
+    "no_cuda": false
+  }
+}

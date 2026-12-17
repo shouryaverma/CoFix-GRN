@@ -1,0 +1,4 @@
+/home/verma198/Desktop/GNN-main/work/full/compositions/test_3p3: 500 cases, 1270 ground-truth fixed points, refine_steps 15
+  all        cases   500 | count_exact 0.8380 | fp_hd 0.7583 (random seeds 0.3874) | stable_acc 0.8174 | stable_count_exact 0.7800
+  certified  cases   500 | count_exact 0.8380 | fp_hd 0.7583 (random seeds 0.3874) | stable_acc 0.8174 | stable_count_exact 0.7800
+wrote /home/verma198/Desktop/GNN-main/logs/eval/whole/test_3p3_r15.csv and /home/verma198/Desktop/GNN-main/logs/eval/whole/test_3p3_r15.json

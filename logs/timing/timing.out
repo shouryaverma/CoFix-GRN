@@ -1,0 +1,113 @@
+nohup: ignoring input
+[2026-12-03 22:54:56] 1/2 homotopy continuation -> logs/homotopy/solve.out
+[2026-12-03 22:55:41] 2/2 timing -> logs/timing/timing.log
+set        genes method        device cases   median s     mean s   count   fp_hd fp_prec stab_acc
+test_3p3       6 pipeline_r0   cuda     100     0.0092     0.0146   0.870   0.899   0.837    0.907
+test_3p3       6 pipeline_r15  cuda     100     0.0162     0.0252   0.850   0.881   0.837    0.884
+test_3p3       6 ensemble_r0   cuda     100     0.0249     0.0400   0.840   0.903   0.852    0.904
+test_3p3       6 ensemble_r15  cuda     100     0.0321     0.0508   0.850   0.899   0.855    0.906
+test_3p3       6 whole_r0      cuda     100     0.0033     0.0033   0.790   0.601   0.634    0.734
+test_3p3       6 whole_r15     cuda     100     0.0068     0.0069   0.790   0.716   0.756    0.790
+test_3p3       6 solver_r8     cuda     100     0.0090     0.0096   0.620   0.649   1.000    0.817
+test_3p3       6 solver_r32    cuda     100     0.0106     0.0106   0.770   0.813   0.995    0.914
+test_3p3       6 solver_r128   cuda     100     0.0114     0.0118   0.860   0.937   0.992    0.969
+test_3p3       6 solver_label  cuda     100     0.0223     0.0276   0.940   0.981   0.960    0.978
+test_3p3       6 solver_dag    cuda     100     0.0438     0.0604   0.960   1.000   0.964    0.985
+test_3p3       6 pipeline_r0   cpu      100     0.0161     0.0252   0.870   0.899   0.837    0.907
+test_3p3       6 pipeline_r15  cpu      100     0.0187     0.0292   0.850   0.888   0.838    0.884
+test_3p3       6 ensemble_r0   cpu      100     0.0464     0.0740   0.840   0.903   0.852    0.904
+test_3p3       6 ensemble_r15  cpu      100     0.0490     0.0783   0.850   0.903   0.846    0.904
+test_3p3       6 whole_r0      cpu      100     0.0080     0.0081   0.790   0.601   0.634    0.734
+test_3p3       6 whole_r15     cpu      100     0.0099     0.0100   0.790   0.709   0.748    0.784
+test_3p3       6 solver_r8     cpu      100     0.0043     0.0045   0.610   0.660   0.994    0.823
+test_3p3       6 solver_r32    cpu      100     0.0059     0.0059   0.710   0.776   1.000    0.885
+test_3p3       6 solver_r128   cpu      100     0.0098     0.0099   0.900   0.918   0.992    0.965
+test_3p3       6 solver_label  cpu      100     0.0168     0.0308   0.970   1.000   0.971    0.989
+test_3p3       6 solver_dag    cpu      100     0.0193     0.0286   0.940   0.993   0.957    0.980
+test_4p4       8 pipeline_r0   cuda     100     0.0094     0.0144   0.770   0.587   0.668    0.721
+test_4p4       8 pipeline_r15  cuda     100     0.0163     0.0247   0.770   0.684   0.757    0.766
+test_4p4       8 ensemble_r0   cuda     100     0.0251     0.0395   0.790   0.623   0.681    0.730
+test_4p4       8 ensemble_r15  cuda     100     0.0323     0.0496   0.770   0.714   0.750    0.764
+test_4p4       8 whole_r0      cuda     100     0.0033     0.0033   0.600   0.428   0.307    0.480
+test_4p4       8 whole_r15     cuda     100     0.0069     0.0070   0.600   0.536   0.385    0.524
+test_4p4       8 solver_r8     cuda     100     0.0107     0.0108   0.490   0.455   1.000    0.671
+test_4p4       8 solver_r32    cuda     100     0.0119     0.0120   0.580   0.569   0.995    0.760
+test_4p4       8 solver_r128   cuda     100     0.0127     0.0131   0.670   0.723   0.984    0.854
+test_4p4       8 solver_label  cuda     100     0.0266     0.0359   0.910   0.958   0.941    0.967
+test_4p4       8 solver_dag    cuda     100     0.0469     0.0732   0.920   0.976   0.926    0.969
+test_4p4       8 pipeline_r0   cpu      100     0.0168     0.0258   0.770   0.587   0.668    0.721
+test_4p4       8 pipeline_r15  cpu      100     0.0196     0.0298   0.770   0.675   0.737    0.760
+test_4p4       8 ensemble_r0   cpu      100     0.0487     0.0767   0.790   0.627   0.684    0.733
+test_4p4       8 ensemble_r15  cpu      100     0.0517     0.0801   0.770   0.714   0.750    0.767
+test_4p4       8 whole_r0      cpu      100     0.0092     0.0093   0.610   0.428   0.314    0.489
+test_4p4       8 whole_r15     cpu      100     0.0113     0.0114   0.610   0.539   0.396    0.539
+test_4p4       8 solver_r8     cpu      100     0.0052     0.0053   0.520   0.461   1.000    0.678
+test_4p4       8 solver_r32    cpu      100     0.0073     0.0074   0.590   0.627   0.995    0.803
+test_4p4       8 solver_r128   cpu      100     0.0138     0.0141   0.690   0.777   0.996    0.886
+test_4p4       8 solver_label  cpu      100     0.0359     0.1564   0.930   0.988   0.916    0.972
+test_4p4       8 solver_dag    cpu      100     0.0228     0.0402   0.940   0.982   0.942    0.981
+test_5p5      10 pipeline_r0   cuda     100     0.0094     0.0137   0.770   0.678   0.675    0.724
+test_5p5      10 pipeline_r15  cuda     100     0.0164     0.0233   0.730   0.746   0.748    0.755
+test_5p5      10 ensemble_r0   cuda     100     0.0253     0.0365   0.760   0.674   0.695    0.743
+test_5p5      10 ensemble_r15  cuda     100     0.0325     0.0462   0.750   0.756   0.800    0.762
+test_5p5      10 whole_r0      cuda     100     0.0039     0.0038   0.000   0.420   0.069    0.057
+test_5p5      10 whole_r15     cuda     100     0.0073     0.0074   0.000   0.739   0.122    0.095
+test_5p5      10 solver_r8     cuda     100     0.0112     0.0112   0.470   0.446   1.000    0.647
+test_5p5      10 solver_r32    cuda     100     0.0119     0.0121   0.580   0.629   0.995    0.794
+test_5p5      10 solver_r128   cuda     100     0.0132     0.0134   0.730   0.779   0.980    0.886
+test_5p5      10 solver_label  cuda     100     0.0278     0.0412   0.910   0.948   0.970    0.973
+test_5p5      10 solver_dag    cuda     100     0.0491     0.0725   0.920   0.993   0.959    0.978
+test_5p5      10 pipeline_r0   cpu      100     0.0178     0.0256   0.770   0.678   0.675    0.724
+test_5p5      10 pipeline_r15  cpu      100     0.0208     0.0296   0.720   0.749   0.747    0.750
+test_5p5      10 ensemble_r0   cpu      100     0.0516     0.0749   0.750   0.674   0.681    0.737
+test_5p5      10 ensemble_r15  cpu      100     0.0547     0.0787   0.740   0.752   0.780    0.757
+test_5p5      10 whole_r0      cpu      100     0.0111     0.0110   0.000   0.420   0.069    0.057
+test_5p5      10 whole_r15     cpu      100     0.0135     0.0136   0.000   0.730   0.120    0.095
+test_5p5      10 solver_r8     cpu      100     0.0061     0.0061   0.510   0.518   1.000    0.710
+test_5p5      10 solver_r32    cpu      100     0.0092     0.0093   0.560   0.625   0.995    0.781
+test_5p5      10 solver_r128   cpu      100     0.0195     0.0199   0.700   0.749   0.991    0.879
+test_5p5      10 solver_label  cpu      100     0.0572     0.3536   0.920   0.974   0.974    0.979
+test_5p5      10 solver_dag    cpu      100     0.0301     0.0472   0.930   0.977   0.968    0.980
+test_6p6      12 pipeline_r0   cuda     100     0.0095     0.0145   0.760   0.600   0.611    0.702
+test_6p6      12 pipeline_r15  cuda     100     0.0165     0.0243   0.770   0.688   0.688    0.719
+test_6p6      12 ensemble_r0   cuda     100     0.0254     0.0393   0.760   0.588   0.595    0.674
+test_6p6      12 ensemble_r15  cuda     100     0.0326     0.0497   0.750   0.659   0.643    0.703
+test_6p6      12 whole_r0      cuda     100     0.0040     0.0040   0.000   0.356   0.053    0.044
+test_6p6      12 whole_r15     cuda     100     0.0075     0.0075   0.000   0.697   0.104    0.079
+test_6p6      12 solver_r8     cuda     100     0.0112     0.0113   0.430   0.412   0.992    0.608
+test_6p6      12 solver_r32    cuda     100     0.0126     0.0127   0.570   0.556   0.989    0.735
+test_6p6      12 solver_r128   cuda     100     0.0140     0.0143   0.740   0.722   0.987    0.854
+test_6p6      12 solver_label  cuda     100     0.0289     0.0467   0.950   0.991   0.966    0.976
+test_6p6      12 solver_dag    cuda     100     0.0560     0.0817   0.970   1.000   0.947    0.981
+test_6p6      12 pipeline_r0   cpu      100     0.0189     0.0283   0.760   0.600   0.611    0.702
+test_6p6      12 pipeline_r15  cpu      100     0.0220     0.0326   0.780   0.684   0.680    0.718
+test_6p6      12 ensemble_r0   cpu      100     0.0548     0.0850   0.760   0.588   0.595    0.674
+test_6p6      12 ensemble_r15  cpu      100     0.0581     0.0893   0.750   0.653   0.645    0.700
+test_6p6      12 whole_r0      cpu      100     0.0129     0.0129   0.000   0.356   0.053    0.043
+test_6p6      12 whole_r15     cpu      100     0.0158     0.0159   0.000   0.694   0.103    0.077
+test_6p6      12 solver_r8     cpu      100     0.0067     0.0067   0.430   0.425   0.993    0.604
+test_6p6      12 solver_r32    cpu      100     0.0110     0.0112   0.520   0.559   1.000    0.725
+test_6p6      12 solver_r128   cpu      100     0.0252     0.0258   0.690   0.703   0.996    0.846
+test_6p6      12 solver_label  cpu      100     0.0820     0.9410   0.940   0.963   0.954    0.962
+test_6p6      12 solver_dag    cpu      100     0.0390     0.0679   0.960   1.000   0.941    0.977
+
+median time of solver_label / median time of the method, same device
+  test_3p3   cuda   pipeline_r0 x2.4  pipeline_r15 x1.4  ensemble_r0 x0.9  ensemble_r15 x0.7  whole_r0 x6.8  whole_r15 x3.3  solver_dag x0.5
+  test_3p3   cpu    pipeline_r0 x1.0  pipeline_r15 x0.9  ensemble_r0 x0.4  ensemble_r15 x0.3  whole_r0 x2.1  whole_r15 x1.7  solver_dag x0.9
+  test_4p4   cuda   pipeline_r0 x2.8  pipeline_r15 x1.6  ensemble_r0 x1.1  ensemble_r15 x0.8  whole_r0 x8.1  whole_r15 x3.9  solver_dag x0.6
+  test_4p4   cpu    pipeline_r0 x2.1  pipeline_r15 x1.8  ensemble_r0 x0.7  ensemble_r15 x0.7  whole_r0 x3.9  whole_r15 x3.2  solver_dag x1.6
+  test_5p5   cuda   pipeline_r0 x3.0  pipeline_r15 x1.7  ensemble_r0 x1.1  ensemble_r15 x0.9  whole_r0 x7.2  whole_r15 x3.8  solver_dag x0.6
+  test_5p5   cpu    pipeline_r0 x3.2  pipeline_r15 x2.8  ensemble_r0 x1.1  ensemble_r15 x1.0  whole_r0 x5.2  whole_r15 x4.2  solver_dag x1.9
+  test_6p6   cuda   pipeline_r0 x3.0  pipeline_r15 x1.8  ensemble_r0 x1.1  ensemble_r15 x0.9  whole_r0 x7.3  whole_r15 x3.9  solver_dag x0.5
+  test_6p6   cpu    pipeline_r0 x4.3  pipeline_r15 x3.7  ensemble_r0 x1.5  ensemble_r15 x1.4  whole_r0 x6.4  whole_r15 x5.2  solver_dag x2.1
+
+median time of solver_dag / median time of the method, same device
+  test_3p3   cuda   pipeline_r0 x4.7  pipeline_r15 x2.7  ensemble_r0 x1.8  ensemble_r15 x1.4  whole_r0 x13.4  whole_r15 x6.4
+  test_3p3   cpu    pipeline_r0 x1.2  pipeline_r15 x1.0  ensemble_r0 x0.4  ensemble_r15 x0.4  whole_r0 x2.4  whole_r15 x1.9
+  test_4p4   cuda   pipeline_r0 x5.0  pipeline_r15 x2.9  ensemble_r0 x1.9  ensemble_r15 x1.5  whole_r0 x14.3  whole_r15 x6.8
+  test_4p4   cpu    pipeline_r0 x1.4  pipeline_r15 x1.2  ensemble_r0 x0.5  ensemble_r15 x0.4  whole_r0 x2.5  whole_r15 x2.0
+  test_5p5   cuda   pipeline_r0 x5.2  pipeline_r15 x3.0  ensemble_r0 x1.9  ensemble_r15 x1.5  whole_r0 x12.6  whole_r15 x6.7
+  test_5p5   cpu    pipeline_r0 x1.7  pipeline_r15 x1.5  ensemble_r0 x0.6  ensemble_r15 x0.6  whole_r0 x2.7  whole_r15 x2.2
+  test_6p6   cuda   pipeline_r0 x5.9  pipeline_r15 x3.4  ensemble_r0 x2.2  ensemble_r15 x1.7  whole_r0 x14.2  whole_r15 x7.5
+  test_6p6   cpu    pipeline_r0 x2.1  pipeline_r15 x1.8  ensemble_r0 x0.7  ensemble_r15 x0.7  whole_r0 x3.0  whole_r15 x2.5
+[2026-12-03 23:02:13] timing finished

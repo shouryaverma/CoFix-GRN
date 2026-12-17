@@ -1,0 +1,57 @@
+sizes:
+275M	release/v1
+823M	release/v2
+217M	work/smoke
+6.7M	logs/smoke
+3.7M	work/full/compositions/train_3p3
+1.3M	work/full/compositions/train_2p4
+1.3M	work/full/compositions/train_4p2
+1.3M	work/full/compositions/val_3p3
+56K	logs/dag
+28K	logs/cleanup/corpusD
+2.2M	logs/cleanup/topologies.npz
+3.3M	logs/select
+924K	logs/dag_eval
+1.2M	logs/large
+1.3M	logs/large_s1
+1.3M	logs/large_s2
+3.0M	logs/whole
+44K	logs/release_v2
+120K	logs/diag
+1.3M	logs/full
+20K	logs/paper
+72K	work/diag
+812K	work/homotopy_probe
+8.0K	logs/finetune_e2e_e2e_full.csv
+4.0K	logs/finetune_e2e_e2e_smoke.csv
+8.0K	logs/pipeline_full.out
+8.0K	logs/pipeline_large.out
+4.0K	logs/pipeline_large_s1.out
+4.0K	logs/pipeline_large_s2.out
+8.0K	logs/pipeline_smoke.out
+4.0K	logs/pipeline_whole.out
+272K	__pycache__
+40K	tests/__pycache__
+last.pt files:
+159M	work/large_s1/layer1/last.pt
+116M	work/large_s1/layer3/last.pt
+159M	work/large_s2/layer1/last.pt
+116M	work/large_s2/layer3/last.pt
+35M	work/smoke/layer1/last.pt
+28M	work/smoke/layer3/last.pt
+35M	work/full/layer1/last.pt
+28M	work/full/layer3/last.pt
+159M	work/large/layer1/last.pt
+116M	work/large/layer3/last.pt
+160M	work/whole/layer1/last.pt
+references in code (should be none):
+contents of unclear folders:
+logs/full: 1_corpusA_cache.log 1_corpusA_generate.log 2_layer1_eval_test.log 2_layer1_polish_test.log 2_layer1_train.log 3_corpusD_0.log 
+logs/paper: figures.log rebuild.out results.log schematics.log 
+logs/diag: check_assemble_6p6_r0.csv check_assemble_6p6_r0.json check_assemble_6p6_r0.log comp_majority.txt count_by_k.txt count_dir.txt 
+logs/data: data.out 
+logs/tests: corpus_d eval_B_r5.csv eval_B_r5.json forced.pt gap.json real_grn 
+work/diag: dag_smoke 
+work/homotopy_probe: test_3p3 test_6p6 
+total of candidates:
+1.4G	total

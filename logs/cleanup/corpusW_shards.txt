@@ -1,0 +1,5 @@
+codes train/val/test 1 2 3
+cache meta {'n_shards': 507, 'g': 1014000, 'e': 15863789, 's': 1014000, 'ep': 15863789, 'fp': 2668354}
+shards 0..499: split codes (1,), seed - index 70000, cases per shard 2000
+shards 500..504: split codes (2,), seed - index 79500, cases per shard 2000
+shards 505..506: split codes (3,), seed - index 89495, cases per shard 2000

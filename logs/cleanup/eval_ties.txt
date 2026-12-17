@@ -1,0 +1,101 @@
+differing rows: new higher 176, new lower 97
+net stable_acc change summed over rows: {'seed0': 0.568, 'ensemble': 4.123, 'seed1': 4.09, 'seed2': 3.262}
+  n_pred>n_gt False, n_pred<n_gt False, hits<min True: 77
+  n_pred>n_gt True, n_pred<n_gt False, hits<min True: 67
+  n_pred>n_gt False, n_pred<n_gt True, hits<min True: 52
+  n_pred>n_gt True, n_pred<n_gt False, hits<min False: 43
+  n_pred>n_gt False, n_pred<n_gt False, hits<min False: 22
+  n_pred>n_gt False, n_pred<n_gt True, hits<min False: 12
+  seed0/test_3p3_r0 case 71 n_gt 5 n_pred 9 hits 5 stable_acc new 0.556 old 0.333
+  ensemble/test_3p3_r0 case 71 n_gt 5 n_pred 9 hits 5 stable_acc new 0.556 old 0.333
+  ensemble/cal_3p3_r0 case 179 n_gt 7 n_pred 11 hits 4 stable_acc new 0.364 old 0.273
+  seed0/test_4p2_r0 case 0 n_gt 5 n_pred 5 hits 5 stable_acc new 1.000 old 0.600
+  seed0/test_4p2_r0 case 490 n_gt 9 n_pred 9 hits 8 stable_acc new 0.667 old 0.889
+  seed0/cal_4p2_r0 case 460 n_gt 5 n_pred 5 hits 5 stable_acc new 0.600 old 1.000
+  seed1/test_4p2_r0 case 0 n_gt 5 n_pred 7 hits 5 stable_acc new 0.429 old 0.714
+  seed1/test_4p2_r0 case 490 n_gt 9 n_pred 9 hits 8 stable_acc new 0.889 old 0.667
+old config: {'eval_dir': '/home/verma198/Desktop/GNN-main/work/full/compositions/test_3p3', 'out_csv': '/home/verma198/Desktop/GNN-main/logs/select/large/7_eval_test_3p3_r0.csv', 'max_cases': None, 'refine_steps': 0, 'global_newton_steps': 0, 'hd_tol': 0.5, 'l3_frame': 'forced', 'dedup': 'fill', 'rescue': False, 'parity_drop': False, 'baseline_seed': 0, 'no_cuda': False}
+old python files:
+   107 /home/verma198/Desktop/GNN-ref/eval_metrics.py
+   121 /home/verma198/Desktop/GNN-ref/count_by_k_layer1.py
+   123 /home/verma198/Desktop/GNN-ref/ensemble.py
+   131 /home/verma198/Desktop/GNN-ref/selective_count.py
+   132 /home/verma198/Desktop/GNN-ref/bootstrap_summary.py
+   132 /home/verma198/Desktop/GNN-ref/composition_dataset.py
+   183 /home/verma198/Desktop/GNN-ref/branch_labels.py
+   296 /home/verma198/Desktop/GNN-ref/time_vs_solver.py
+   378 /home/verma198/Desktop/GNN-ref/data_b.py
+   403 /home/verma198/Desktop/GNN-ref/model_c.py
+   416 /home/verma198/Desktop/GNN-ref/model_b.py
+   448 /home/verma198/Desktop/GNN-ref/losses.py
+   452 /home/verma198/Desktop/GNN-ref/data.py
+   467 /home/verma198/Desktop/GNN-ref/solver.py
+   477 /home/verma198/Desktop/GNN-ref/data_c.py
+   479 /home/verma198/Desktop/GNN-ref/topology.py
+   491 /home/verma198/Desktop/GNN-ref/model.py
+   514 /home/verma198/Desktop/GNN-ref/train_layer2.py
+   529 /home/verma198/Desktop/GNN-ref/train.py
+   615 /home/verma198/Desktop/GNN-ref/train_layer3.py
+   785 /home/verma198/Desktop/GNN-ref/finetune_e2e_composition.py
+  1273 /home/verma198/Desktop/GNN-ref/assemble.py
+  8952 total
+old code locations:
+/home/verma198/Desktop/GNN-ref/assemble.py:65:# dedup="linear": slots closer than this fraction of xmax in every gene are duplicates
+/home/verma198/Desktop/GNN-ref/assemble.py:96:    dedup
+/home/verma198/Desktop/GNN-ref/assemble.py:99:      "log":    merge only slots within dedup_tol decades (default 0.01) in every gene.
+/home/verma198/Desktop/GNN-ref/assemble.py:101:      "fill":   keep exactly the count head's k, filled with distinct refined points (the
+/home/verma198/Desktop/GNN-ref/assemble.py:106:    The defaults (solver_fallback=False, rescue=False, dedup="fill", parity_drop=False) are the
+/home/verma198/Desktop/GNN-ref/assemble.py:120:    dedup: str = "fill"
+/home/verma198/Desktop/GNN-ref/assemble.py:123:    dedup_tol: float = 0.01
+/home/verma198/Desktop/GNN-ref/assemble.py:396:    def pad2d(arr, fill=0.0):
+/home/verma198/Desktop/GNN-ref/assemble.py:398:        out = np.full((N_MAX, N_MAX), fill, dtype=np.float32)
+/home/verma198/Desktop/GNN-ref/assemble.py:402:    def pad1d(arr, fill=0.0):
+/home/verma198/Desktop/GNN-ref/assemble.py:404:        out = np.full(N_MAX, fill, dtype=np.float32)
+/home/verma198/Desktop/GNN-ref/assemble.py:428:        "P":        t(pad1d(P_in, fill=1.0)),     # data.py:228 np.ones(N_MAX)
+/home/verma198/Desktop/GNN-ref/assemble.py:429:        "K":        t(pad1d(scc.K, fill=1.0)),    # data.py:229 np.ones(N_MAX)
+/home/verma198/Desktop/GNN-ref/assemble.py:430:        "xmax":     t(pad1d(xmax_in, fill=1.0)),  # data.py:230 np.ones(N_MAX)
+/home/verma198/Desktop/GNN-ref/assemble.py:431:        "P_phys":   t(pad1d(P_eff, fill=1.0)),
+/home/verma198/Desktop/GNN-ref/assemble.py:432:        "xmax_phys": t(pad1d(xmax_phys, fill=1.0)),
+/home/verma198/Desktop/GNN-ref/assemble.py:436:        "T":        t(pad2d(scc.T, fill=1.0)),    # data.py:238 np.ones(N_MAX,N_MAX)
+/home/verma198/Desktop/GNN-ref/assemble.py:437:        "nh":       t(pad2d(scc.nh, fill=1.0)),   # data.py:239 np.ones(N_MAX,N_MAX)
+/home/verma198/Desktop/GNN-ref/assemble.py:438:        "F":        t(pad2d(F_full, fill=1.0)),   # data.py:240 np.ones(N_MAX,N_MAX)
+/home/verma198/Desktop/GNN-ref/assemble.py:537:    k = int(logits.masked_fill(even, float("-inf")).argmax().item())
+/home/verma198/Desktop/GNN-ref/assemble.py:566:    if opts.dedup not in ("fill", "linear", "log", "none"):
+/home/verma198/Desktop/GNN-ref/assemble.py:567:        raise ValueError(f"unknown dedup mode {opts.dedup!r}")
+/home/verma198/Desktop/GNN-ref/assemble.py:598:    # Positions are decoded in the model's frame; refinement, residuals and deduplication use
+/home/verma198/Desktop/GNN-ref/assemble.py:636:    if opts.dedup == "fill":
+/home/verma198/Desktop/GNN-ref/assemble.py:637:        # The count stays exactly the count head's k. The k slots are filled with distinct
+/home/verma198/Desktop/GNN-ref/assemble.py:645:            if any(np.max(np.abs(lx - ly)) < opts.dedup_tol for _, ly in picked):
+/home/verma198/Desktop/GNN-ref/assemble.py:661:                if opts.dedup == "linear":
+/home/verma198/Desktop/GNN-ref/assemble.py:663:                elif opts.dedup == "log":
+/home/verma198/Desktop/GNN-ref/assemble.py:665:                                           np.log10(np.clip(xj, 1e-30, None)))) < opts.dedup_tol
+/home/verma198/Desktop/GNN-ref/assemble.py:715:def walk_dag(
+/home/verma198/Desktop/GNN-ref/assemble.py:761:def run_inference(
+/home/verma198/Desktop/GNN-ref/assemble.py:791:def assemble_global_fps(
+/home/verma198/Desktop/GNN-ref/assemble.py:1125:    def predict(
+/home/verma198/Desktop/GNN-ref/bootstrap_summary.py:17:  stab_acc     stable_acc
+/home/verma198/Desktop/GNN-ref/bootstrap_summary.py:19:Table 2, final minus reference: count_exact, fp_hd, stable_acc.
+/home/verma198/Desktop/GNN-ref/bootstrap_summary.py:31:FIELDS = ("n_gt", "count_exact", "fp_hits", "fp_hits_random", "stable_acc", "stable_count_exact",
+/home/verma198/Desktop/GNN-ref/bootstrap_summary.py:54:        "stab_acc": np.nanmean(d["stable_acc"][idx], axis=1),
+/home/verma198/Desktop/GNN-ref/count_by_k_layer1.py:32:    return logits.masked_fill(even, float("-inf")).argmax(dim=-1)
+/home/verma198/Desktop/GNN-ref/eval_metrics.py:12:  stable_acc          paired points whose stable / not-stable class agrees, divided by
+/home/verma198/Desktop/GNN-ref/eval_metrics.py:16:  count_exact, stable_acc, stable_count_exact: mean over cases
+/home/verma198/Desktop/GNN-ref/eval_metrics.py:31:def match_fixed_points(gt_fps, pred_fps, tol):
+/home/verma198/Desktop/GNN-ref/eval_metrics.py:46:def case_metrics(pred_fps, pred_stab, gt_fps, gt_stab, tol):
+/home/verma198/Desktop/GNN-ref/eval_metrics.py:60:        "stable_acc": agree / denom if denom else float("nan"),
+/home/verma198/Desktop/GNN-ref/eval_metrics.py:101:        "stable_acc": mean("stable_acc"),
+/home/verma198/Desktop/GNN-ref/finetune_e2e_composition.py:38:                  dedup="fill", no rescue, no parity drop, no solver fallback and refine_steps
+/home/verma198/Desktop/GNN-ref/finetune_e2e_composition.py:348:def predicted_parent_state(slots: np.ndarray, gt_state: np.ndarray, max_decades: float) -> np.ndarray:
+/home/verma198/Desktop/GNN-ref/finetune_e2e_composition.py:494:                            solver_fallback=False, rescue=False, dedup="fill",
+/home/verma198/Desktop/GNN-ref/losses.py:98:        dist_min = c_pos.masked_fill(~fp_mask.unsqueeze(1), float("inf")).min(dim=2).values
+/home/verma198/Desktop/GNN-ref/model_c.py:202:        u_max = log_u_abs.masked_fill(~node_mask, -10.0).max(dim=1).values
+/home/verma198/Desktop/GNN-ref/model.py:280:        mx = h.masked_fill(~node_mask.unsqueeze(-1), -1e4).max(dim=1).values
+/home/verma198/Desktop/GNN-ref/model.py:444:    k = logits.masked_fill(even, float("-inf")).argmax(dim=-1)
+/home/verma198/Desktop/GNN-ref/model.py:455:def predict_fixed_points(model, batch, refine_steps=5):
+/home/verma198/Desktop/GNN-ref/time_vs_solver.py:32:gene, over ground-truth points), fp_prec (the same hits over predicted points), stable_acc.
+/home/verma198/Desktop/GNN-ref/time_vs_solver.py:65:          "fp_hits", "stable_acc"]
+/home/verma198/Desktop/GNN-ref/time_vs_solver.py:67:               "n_gt": int, "n_pred": int, "count_exact": int, "fp_hits": int, "stable_acc": float}
+/home/verma198/Desktop/GNN-ref/time_vs_solver.py:69:                        rescue=False, dedup="fill", parity_drop=False)
+/home/verma198/Desktop/GNN-ref/time_vs_solver.py:209:                sa = [r["stable_acc"] for r in g if not np.isnan(r["stable_acc"])]
+/home/verma198/Desktop/GNN-ref/time_vs_solver.py:283:                               "stable_acc": met["stable_acc"]}
+/home/verma198/Desktop/GNN-ref/topology.py:290:    negative-only cells where such graphs are rare, are filled with unconstrained graphs."""

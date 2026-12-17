@@ -1,0 +1,40 @@
+release/v1/layer1_best.pt epoch=59 best=1.6968805656073411 top=['best', 'cfg', 'ema', 'epoch', 'model', 'opt', 'sched']
+  cfg: {'cache_dir': '/home/verma198/Desktop/GNN-main/work/full/corpusA/cache', 'count_detach': False, 'max_fp': 16, 'd_model': 256, 'n_gnn_layers': 6, 'n_attn_layers': 1, 'n_dec_layers': 4, 'n_heads': 8, 'dropout': 0.1, 'epochs': 60, 'steps_per_epoch': 2000, 'batch_size': 256, 'lr': 0.0003, 'warmup_steps': 1000, 'min_lr_frac': 0.02, 'weight_decay': 0.05, 'ema_decay': 0.999, 'grad_clip': 1.0, 'w_count': 3.0, 'w_exist_cnt': 0.5, 'count_focal_gamma': 2.0, 'sampler_power': 0.5, 'sampler_kpower': 0.0, 'w_count_kscale': 0.0, 'w_thomas': 0.5, 'eos_coef': 0.5, 'amp': True, 'seed': 0}
+  cfg keys not in Config: []
+  Config fields not in cfg: []
+  state prefixes: ['attn', 'charpoly_head', 'count_head', 'decoder', 'exist_head', 'gnn', 'node_enc', 'pair_enc', 'pos_head', 'readout', 'stab_head', 'stable_count_head'] tensors 235 attn_norm keys []
+release/v1/layer3_best.pt epoch=7 best=1.8789131274131274 top=['best', 'cfg', 'ema', 'epoch', 'model', 'opt', 'sched']
+  cfg: {'layer1_ckpt': '/home/verma198/Desktop/GNN-main/work/large/layer1/best.pt', 'layer2_ckpt': '', 'cache_dir_c': '/home/verma198/Desktop/GNN-main/work/full/corpusD/cache', 'frame': 'forced', 'forcing_stats': 'log_abs_u', 'use_v2_count_head': 'ABSENT', 'max_count_c': 'ABSENT', 'freeze_backbone': True, 'backbone_lr': 0.0, 'm_dim': 128, 'n_u_layers': 2, 'max_ports_c': 8, 'epochs': 60, 'steps_per_epoch': 2000, 'batch_size': 128, 'lr': 5e-05, 'warmup_steps': 300, 'val_topo_frac': 0.1, 'w_count': 3.0, 'w_exist_cnt': 0.5, 'count_focal_gamma': 2.0, 'sampler_kpower': 0.0, 'w_thomas': 0.0, 'amp': True, 'seed': 0}
+  cfg keys not in Config: []
+  Config fields not in cfg: []
+  state prefixes: ['a_eta', 'backbone', 'forcing_count_head', 'phi_psi', 'u_omega'] tensors 311 attn_norm keys ['u_omega.attn_norm.weight', 'u_omega.attn_norm.bias']
+release/v2/layer1_seed0.pt epoch=59 best=1.6968805656073411 top=['best', 'cfg', 'ema', 'epoch', 'model', 'opt', 'sched']
+  cfg: {'cache_dir': '/home/verma198/Desktop/GNN-main/work/full/corpusA/cache', 'count_detach': False, 'max_fp': 16, 'd_model': 256, 'n_gnn_layers': 6, 'n_attn_layers': 1, 'n_dec_layers': 4, 'n_heads': 8, 'dropout': 0.1, 'epochs': 60, 'steps_per_epoch': 2000, 'batch_size': 256, 'lr': 0.0003, 'warmup_steps': 1000, 'min_lr_frac': 0.02, 'weight_decay': 0.05, 'ema_decay': 0.999, 'grad_clip': 1.0, 'w_count': 3.0, 'w_exist_cnt': 0.5, 'count_focal_gamma': 2.0, 'sampler_power': 0.5, 'sampler_kpower': 0.0, 'w_count_kscale': 0.0, 'w_thomas': 0.5, 'eos_coef': 0.5, 'amp': True, 'seed': 0}
+  cfg keys not in Config: []
+  Config fields not in cfg: []
+  state prefixes: ['attn', 'charpoly_head', 'count_head', 'decoder', 'exist_head', 'gnn', 'node_enc', 'pair_enc', 'pos_head', 'readout', 'stab_head', 'stable_count_head'] tensors 235 attn_norm keys []
+release/v2/layer1_seed1.pt epoch=56 best=1.6928742282514655 top=['best', 'cfg', 'ema', 'epoch', 'model', 'opt', 'sched']
+  cfg: {'cache_dir': '/home/verma198/Desktop/GNN-main/work/full/corpusA/cache', 'count_detach': False, 'max_fp': 16, 'd_model': 256, 'n_gnn_layers': 6, 'n_attn_layers': 1, 'n_dec_layers': 4, 'n_heads': 8, 'dropout': 0.1, 'epochs': 60, 'steps_per_epoch': 2000, 'batch_size': 256, 'lr': 0.0003, 'warmup_steps': 1000, 'min_lr_frac': 0.02, 'weight_decay': 0.05, 'ema_decay': 0.999, 'grad_clip': 1.0, 'w_count': 3.0, 'w_exist_cnt': 0.5, 'count_focal_gamma': 2.0, 'sampler_power': 0.5, 'sampler_kpower': 0.0, 'w_count_kscale': 0.0, 'w_thomas': 0.5, 'eos_coef': 0.5, 'amp': True, 'seed': 1}
+  cfg keys not in Config: []
+  Config fields not in cfg: []
+  state prefixes: ['attn', 'charpoly_head', 'count_head', 'decoder', 'exist_head', 'gnn', 'node_enc', 'pair_enc', 'pos_head', 'readout', 'stab_head', 'stable_count_head'] tensors 235 attn_norm keys []
+release/v2/layer1_seed2.pt epoch=58 best=1.693498406018477 top=['best', 'cfg', 'ema', 'epoch', 'model', 'opt', 'sched']
+  cfg: {'cache_dir': '/home/verma198/Desktop/GNN-main/work/full/corpusA/cache', 'count_detach': False, 'max_fp': 16, 'd_model': 256, 'n_gnn_layers': 6, 'n_attn_layers': 1, 'n_dec_layers': 4, 'n_heads': 8, 'dropout': 0.1, 'epochs': 60, 'steps_per_epoch': 2000, 'batch_size': 256, 'lr': 0.0003, 'warmup_steps': 1000, 'min_lr_frac': 0.02, 'weight_decay': 0.05, 'ema_decay': 0.999, 'grad_clip': 1.0, 'w_count': 3.0, 'w_exist_cnt': 0.5, 'count_focal_gamma': 2.0, 'sampler_power': 0.5, 'sampler_kpower': 0.0, 'w_count_kscale': 0.0, 'w_thomas': 0.5, 'eos_coef': 0.5, 'amp': True, 'seed': 2}
+  cfg keys not in Config: []
+  Config fields not in cfg: []
+  state prefixes: ['attn', 'charpoly_head', 'count_head', 'decoder', 'exist_head', 'gnn', 'node_enc', 'pair_enc', 'pos_head', 'readout', 'stab_head', 'stable_count_head'] tensors 235 attn_norm keys []
+release/v2/layer3_seed0.pt epoch=7 best=1.8789131274131274 top=['best', 'cfg', 'ema', 'epoch', 'model', 'opt', 'sched']
+  cfg: {'layer1_ckpt': '/home/verma198/Desktop/GNN-main/work/large/layer1/best.pt', 'layer2_ckpt': '', 'cache_dir_c': '/home/verma198/Desktop/GNN-main/work/full/corpusD/cache', 'frame': 'forced', 'forcing_stats': 'log_abs_u', 'use_v2_count_head': 'ABSENT', 'max_count_c': 'ABSENT', 'freeze_backbone': True, 'backbone_lr': 0.0, 'm_dim': 128, 'n_u_layers': 2, 'max_ports_c': 8, 'epochs': 60, 'steps_per_epoch': 2000, 'batch_size': 128, 'lr': 5e-05, 'warmup_steps': 300, 'val_topo_frac': 0.1, 'w_count': 3.0, 'w_exist_cnt': 0.5, 'count_focal_gamma': 2.0, 'sampler_kpower': 0.0, 'w_thomas': 0.0, 'amp': True, 'seed': 0}
+  cfg keys not in Config: []
+  Config fields not in cfg: []
+  state prefixes: ['a_eta', 'backbone', 'forcing_count_head', 'phi_psi', 'u_omega'] tensors 311 attn_norm keys ['u_omega.attn_norm.weight', 'u_omega.attn_norm.bias']
+release/v2/layer3_seed1.pt epoch=5 best=1.8764631832797427 top=['best', 'cfg', 'ema', 'epoch', 'model', 'opt', 'sched']
+  cfg: {'layer1_ckpt': '/home/verma198/Desktop/GNN-main/work/large_s1/layer1/best.pt', 'layer2_ckpt': '', 'cache_dir_c': '/home/verma198/Desktop/GNN-main/work/full/corpusD/cache', 'frame': 'forced', 'forcing_stats': 'log_abs_u', 'use_v2_count_head': 'ABSENT', 'max_count_c': 'ABSENT', 'freeze_backbone': True, 'backbone_lr': 0.0, 'm_dim': 128, 'n_u_layers': 2, 'max_ports_c': 8, 'epochs': 60, 'steps_per_epoch': 2000, 'batch_size': 128, 'lr': 5e-05, 'warmup_steps': 300, 'val_topo_frac': 0.1, 'w_count': 3.0, 'w_exist_cnt': 0.5, 'count_focal_gamma': 2.0, 'sampler_kpower': 0.0, 'w_thomas': 0.0, 'amp': True, 'seed': 1}
+  cfg keys not in Config: []
+  Config fields not in cfg: []
+  state prefixes: ['a_eta', 'backbone', 'forcing_count_head', 'phi_psi', 'u_omega'] tensors 311 attn_norm keys ['u_omega.attn_norm.weight', 'u_omega.attn_norm.bias']
+release/v2/layer3_seed2.pt epoch=5 best=1.872749088458082 top=['best', 'cfg', 'ema', 'epoch', 'model', 'opt', 'sched']
+  cfg: {'layer1_ckpt': '/home/verma198/Desktop/GNN-main/work/large_s2/layer1/best.pt', 'layer2_ckpt': '', 'cache_dir_c': '/home/verma198/Desktop/GNN-main/work/full/corpusD/cache', 'frame': 'forced', 'forcing_stats': 'log_abs_u', 'use_v2_count_head': 'ABSENT', 'max_count_c': 'ABSENT', 'freeze_backbone': True, 'backbone_lr': 0.0, 'm_dim': 128, 'n_u_layers': 2, 'max_ports_c': 8, 'epochs': 60, 'steps_per_epoch': 2000, 'batch_size': 128, 'lr': 5e-05, 'warmup_steps': 300, 'val_topo_frac': 0.1, 'w_count': 3.0, 'w_exist_cnt': 0.5, 'count_focal_gamma': 2.0, 'sampler_kpower': 0.0, 'w_thomas': 0.0, 'amp': True, 'seed': 2}
+  cfg keys not in Config: []
+  Config fields not in cfg: []
+  state prefixes: ['a_eta', 'backbone', 'forcing_count_head', 'phi_psi', 'u_omega'] tensors 311 attn_norm keys ['u_omega.attn_norm.weight', 'u_omega.attn_norm.bias']

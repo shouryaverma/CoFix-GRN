@@ -1,0 +1,15 @@
+nohup: ignoring input
+test_3p3: 100 cases, mode solve, max paths 1000000, threads 1
+layout check on case 0 (1 labelled points): ODE residual 7.43e-15, polynomial 7.44e-15
+two-gene check: mixed volume 5, 5 paths, 3 positive roots, 0 failed
+test_3p3: 10/100 cases
+test_3p3: 20/100 cases
+test_3p3: 30/100 cases
+test_3p3: 40/100 cases
+test_3p3: 50/100 cases
+test_3p3: 60/100 cases
+test_3p3: 70/100 cases
+test_3p3: 80/100 cases
+test_3p3: 90/100 cases
+test_3p3: 100/100 cases
+test_3p3: done, 100 solved in this run

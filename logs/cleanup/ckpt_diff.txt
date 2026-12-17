@@ -1,0 +1,12 @@
+release/v2/layer1_seed0.pt non-default cfg: {'cache_dir': '/home/verma198/Desktop/GNN-main/work/full/corpusA/cache', 'out_dir': '/home/verma198/Desktop/GNN-main/work/large/layer1', 'd_model': 256, 'n_gnn_layers': 6, 'count_detach': False}
+   parameters 10430773 outside backbone 10430773
+release/v2/layer1_seed1.pt non-default cfg: {'cache_dir': '/home/verma198/Desktop/GNN-main/work/full/corpusA/cache', 'out_dir': '/home/verma198/Desktop/GNN-main/work/large_s1/layer1', 'num_workers': 1, 'seed': 1, 'd_model': 256, 'n_gnn_layers': 6, 'count_detach': False}
+   parameters 10430773 outside backbone 10430773
+release/v2/layer1_seed2.pt non-default cfg: {'cache_dir': '/home/verma198/Desktop/GNN-main/work/full/corpusA/cache', 'out_dir': '/home/verma198/Desktop/GNN-main/work/large_s2/layer1', 'num_workers': 1, 'seed': 2, 'd_model': 256, 'n_gnn_layers': 6, 'count_detach': False}
+   parameters 10430773 outside backbone 10430773
+release/v2/layer3_seed0.pt non-default cfg: {'layer1_ckpt': '/home/verma198/Desktop/GNN-main/work/large/layer1/best.pt', 'cache_dir_c': '/home/verma198/Desktop/GNN-main/work/full/corpusD/cache', 'out_dir': '/home/verma198/Desktop/GNN-main/work/large/layer3', 'd_model': 256, 'n_gnn_layers': 6}
+   parameters 12823766 outside backbone 2392993
+release/v2/layer3_seed1.pt non-default cfg: {'layer1_ckpt': '/home/verma198/Desktop/GNN-main/work/large_s1/layer1/best.pt', 'cache_dir_c': '/home/verma198/Desktop/GNN-main/work/full/corpusD/cache', 'out_dir': '/home/verma198/Desktop/GNN-main/work/large_s1/layer3', 'num_workers': 1, 'seed': 1, 'd_model': 256, 'n_gnn_layers': 6}
+   parameters 12823766 outside backbone 2392993
+release/v2/layer3_seed2.pt non-default cfg: {'layer1_ckpt': '/home/verma198/Desktop/GNN-main/work/large_s2/layer1/best.pt', 'cache_dir_c': '/home/verma198/Desktop/GNN-main/work/full/corpusD/cache', 'out_dir': '/home/verma198/Desktop/GNN-main/work/large_s2/layer3', 'num_workers': 1, 'seed': 2, 'd_model': 256, 'n_gnn_layers': 6}
+   parameters 12823766 outside backbone 2392993

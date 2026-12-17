@@ -1,0 +1,39 @@
+{
+  "all": {
+    "cases": 500,
+    "count_exact": 0.836,
+    "fp_hd": 0.8537787513691129,
+    "stable_acc": 0.875050309062867,
+    "stable_count_exact": 0.838,
+    "fp_hd_random": 0.3066812705366922
+  },
+  "certified": {
+    "cases": 497,
+    "count_exact": 0.8410462776659959,
+    "fp_hd": 0.8744868035190616,
+    "stable_acc": 0.8767890051116778,
+    "stable_count_exact": 0.8390342052313883,
+    "fp_hd_random": 0.32082111436950145
+  },
+  "config": {
+    "command": "pipeline",
+    "root": [
+      "/home/verma198/Desktop/GNN-main/release/root_seed0.pt",
+      "/home/verma198/Desktop/GNN-main/release/root_seed1.pt",
+      "/home/verma198/Desktop/GNN-main/release/root_seed2.pt"
+    ],
+    "forced": [
+      "/home/verma198/Desktop/GNN-main/release/forced_seed0.pt",
+      "/home/verma198/Desktop/GNN-main/release/forced_seed1.pt",
+      "/home/verma198/Desktop/GNN-main/release/forced_seed2.pt"
+    ],
+    "decode": "all",
+    "eval_dir": "/home/verma198/Desktop/GNN-main/work/full/compositions/test_dag_fanout333",
+    "out_csv": "/home/verma198/Desktop/GNN-main/logs/eval/decode_all/test_dag_fanout333_r15.csv",
+    "max_cases": null,
+    "refine_steps": 15,
+    "hd_tol": 0.5,
+    "baseline_seed": 0,
+    "no_cuda": false
+  }
+}

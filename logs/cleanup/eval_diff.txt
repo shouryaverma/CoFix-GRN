@@ -1,0 +1,116 @@
+seed0/test_3p3_r0 rows 500/500 differing 1 old 2026-11-28 | stable_acc:1:0.222
+  config seed0: {'command': ('pipeline', None), 'dedup': (None, 'fill'), 'forced': (['/home/verma198/Desktop/GNN-main/release/forced_seed0.pt'], None), 'global_newton_steps': (None, 0), 'l1_ckpt': (None, ['/home/verma198/Desktop/GNN-main/work/large/layer1/best.pt']), 'l3_ckpt': (None, ['/home/verma198/Desktop/GNN-main/work/large/layer3/best.pt']), 'l3_frame': (None, 'forced'), 'out_csv': ('/home/verma198/Desktop/GNN-main/logs/eval/seed0/test_3p3_r0.csv', '/home/verma198/Desktop/GNN-main/logs/select/large/7_eval_test_3p3_r0.csv'), 'parity_drop': (None, False), 'rescue': (None, False), 'root': (['/home/verma198/Desktop/GNN-main/release/root_seed0.pt'], None)}
+ensemble/test_3p3_r0 rows 500/500 differing 1 old 2026-11-28 | stable_acc:1:0.222
+  config ensemble: {'command': ('pipeline', None), 'dedup': (None, 'fill'), 'forced': (['/home/verma198/Desktop/GNN-main/release/forced_seed0.pt', '/home/verma198/Desktop/GNN-main/release/forced_seed1.pt', '/home/verma198/Desktop/GNN-main/release/forced_seed2.pt'], None), 'global_newton_steps': (None, 0), 'l1_ckpt': (None, ['/home/verma198/Desktop/GNN-main/work/large/layer1/best.pt', '/home/verma198/Desktop/GNN-main/work/large_s1/layer1/best.pt', '/home/verma198/Desktop/GNN-main/work/large_s2/layer1/best.pt']), 'l3_ckpt': (None, ['/home/verma198/Desktop/GNN-main/work/large/layer3/best.pt', '/home/verma198/Desktop/GNN-main/work/large_s1/layer3/best.pt', '/home/verma198/Desktop/GNN-main/work/large_s2/layer3/best.pt']), 'l3_frame': (None, 'forced'), 'out_csv': ('/home/verma198/Desktop/GNN-main/logs/eval/ensemble/test_3p3_r0.csv', '/home/verma198/Desktop/GNN-main/logs/select/ensemble/7_eval_test_3p3_r0.csv'), 'parity_drop': (None, False), 'rescue': (None, False), 'root': (['/home/verma198/Desktop/GNN-main/release/root_seed0.pt', '/home/verma198/Desktop/GNN-main/release/root_seed1.pt', '/home/verma198/Desktop/GNN-main/release/root_seed2.pt'], None)}
+ensemble/cal_3p3_r0 rows 500/500 differing 1 old 2026-11-28 | stable_acc:1:0.0909
+seed0/test_4p2_r0 rows 500/500 differing 2 old 2026-11-28 | stable_acc:2:0.4
+seed0/cal_4p2_r0 rows 500/500 differing 1 old 2026-11-28 | stable_acc:1:0.4
+seed1/test_4p2_r0 rows 500/500 differing 2 old 2026-11-28 | stable_acc:2:0.286
+  config seed1: {'command': ('pipeline', None), 'dedup': (None, 'fill'), 'forced': (['/home/verma198/Desktop/GNN-main/release/forced_seed1.pt'], None), 'global_newton_steps': (None, 0), 'l1_ckpt': (None, ['/home/verma198/Desktop/GNN-main/work/large_s1/layer1/best.pt']), 'l3_ckpt': (None, ['/home/verma198/Desktop/GNN-main/work/large_s1/layer3/best.pt']), 'l3_frame': (None, 'forced'), 'out_csv': ('/home/verma198/Desktop/GNN-main/logs/eval/seed1/test_4p2_r0.csv', '/home/verma198/Desktop/GNN-main/logs/large_s1/7_eval_test_4p2_r0.csv'), 'parity_drop': (None, False), 'rescue': (None, False), 'root': (['/home/verma198/Desktop/GNN-main/release/root_seed1.pt'], None)}
+seed2/test_4p2_r0 rows 500/500 differing 1 old 2026-11-28 | stable_acc:1:0.667
+  config seed2: {'command': ('pipeline', None), 'dedup': (None, 'fill'), 'forced': (['/home/verma198/Desktop/GNN-main/release/forced_seed2.pt'], None), 'global_newton_steps': (None, 0), 'l1_ckpt': (None, ['/home/verma198/Desktop/GNN-main/work/large_s2/layer1/best.pt']), 'l3_ckpt': (None, ['/home/verma198/Desktop/GNN-main/work/large_s2/layer3/best.pt']), 'l3_frame': (None, 'forced'), 'out_csv': ('/home/verma198/Desktop/GNN-main/logs/eval/seed2/test_4p2_r0.csv', '/home/verma198/Desktop/GNN-main/logs/large_s2/7_eval_test_4p2_r0.csv'), 'parity_drop': (None, False), 'rescue': (None, False), 'root': (['/home/verma198/Desktop/GNN-main/release/root_seed2.pt'], None)}
+ensemble/test_4p2_r0 rows 500/500 differing 1 old 2026-11-28 | stable_acc:1:0.286
+seed2/test_3p4_r0 rows 500/500 differing 1 old 2026-11-28 | stable_acc:1:0.0952
+ensemble/test_3p4_r0 rows 500/500 differing 1 old 2026-11-28 | stable_acc:1:0.222
+ensemble/cal_3p4_r0 rows 500/500 differing 1 old 2026-11-28 | stable_acc:1:0.667
+seed2/test_4p3_r0 rows 500/500 differing 3 old 2026-11-28 | stable_acc:3:0.222
+ensemble/test_4p3_r0 rows 500/500 differing 2 old 2026-11-28 | stable_acc:2:0.222
+seed0/test_4p4_r0 rows 500/500 differing 1 old 2026-11-28 | stable_acc:1:0.0909
+seed0/test_3p5_r0 rows 500/500 differing 1 old 2026-11-28 | stable_acc:1:0.286
+seed2/test_3p5_r0 rows 500/500 differing 1 old 2026-11-28 | stable_acc:1:0.069
+seed0/cal_5p3_r0 rows 500/500 differing 2 old 2026-11-28 | stable_acc:2:0.667
+ensemble/cal_5p3_r0 rows 500/500 differing 2 old 2026-11-28 | stable_acc:2:0.4
+seed0/cal_4p5_r0 rows 500/500 differing 1 old 2026-11-28 | stable_acc:1:0.222
+ensemble/test_4p5_r0 rows 500/500 differing 2 old 2026-11-28 | stable_acc:2:0.286
+seed1/test_5p5_r0 rows 500/500 differing 1 old 2026-11-28 | stable_acc:1:0.087
+ensemble/test_5p5_r0 rows 500/500 differing 1 old 2026-11-28 | stable_acc:1:0.143
+seed0/test_6p6_r0 rows 500/500 differing 1 old 2026-11-28 | stable_acc:1:0.222
+seed0/cal_6p6_r0 rows 500/500 differing 2 old 2026-11-28 | stable_acc:2:0.111
+ensemble/cal_6p6_r0 rows 500/500 differing 1 old 2026-11-28 | stable_acc:1:0.667
+ensemble/test_dag_chain333_r0 rows 500/500 differing 1 old 2026-11-29 | stable_acc:1:0.2
+ensemble/test_dag_chain444_r0 rows 500/500 differing 3 old 2026-11-29 | stable_acc:3:0.133
+ensemble/cal_dag_chain444_r0 rows 500/500 differing 1 old 2026-11-29 | stable_acc:1:0.0476
+ensemble/test_dag_chain3333_r0 rows 500/500 differing 3 old 2026-11-29 | stable_acc:3:0.222
+ensemble/cal_dag_chain3333_r0 rows 500/500 differing 6 old 2026-11-29 | stable_acc:6:0.222
+ensemble/test_dag_fanout333_r0 rows 500/500 differing 1 old 2026-11-29 | stable_acc:1:0.133
+ensemble/cal_dag_fanin333_r0 rows 500/500 differing 1 old 2026-11-29 | stable_acc:1:0.667
+ensemble/test_dag_diamond3333_r0 rows 500/500 differing 1 old 2026-11-29 | stable_acc:1:0.0377
+ensemble/cal_dag_diamond3333_r0 rows 500/500 differing 2 old 2026-11-29 | stable_acc:2:0.667
+seed0/test_3p3_r15 rows 500/500 differing 5 old 2026-11-28 | stable_acc:5:0.2
+seed0/cal_3p3_r15 rows 500/500 differing 1 old 2026-11-28 | stable_acc:1:0.0476
+seed1/test_3p3_r15 rows 500/500 differing 4 old 2026-11-28 | stable_acc:4:0.222
+seed2/test_3p3_r15 rows 500/500 differing 2 old 2026-11-28 | stable_acc:2:0.111
+ensemble/cal_3p3_r15 rows 500/500 differing 1 old 2026-11-28 | stable_acc:1:0.4
+seed0/test_2p4_r15 rows 500/500 differing 2 old 2026-11-28 | stable_acc:2:0.2
+seed0/cal_2p4_r15 rows 500/500 differing 1 old 2026-11-28 | stable_acc:1:0.2
+seed1/test_2p4_r15 rows 500/500 differing 3 old 2026-11-28 | stable_acc:3:0.2
+seed2/test_2p4_r15 rows 500/500 differing 1 old 2026-11-28 | stable_acc:1:0.2
+ensemble/test_2p4_r15 rows 500/500 differing 2 old 2026-11-28 | stable_acc:2:0.667
+ensemble/cal_2p4_r15 rows 500/500 differing 4 old 2026-11-28 | stable_acc:4:0.2
+seed0/test_4p2_r15 rows 500/500 differing 2 old 2026-11-28 | stable_acc:2:0.4
+seed0/cal_4p2_r15 rows 500/500 differing 1 old 2026-11-28 | stable_acc:1:0.2
+seed1/test_4p2_r15 rows 500/500 differing 1 old 2026-11-28 | stable_acc:1:0.222
+seed0/test_3p4_r15 rows 500/500 differing 2 old 2026-11-28 | stable_acc:2:0.2
+seed0/cal_3p4_r15 rows 500/500 differing 3 old 2026-11-28 | stable_acc:3:0.143
+seed1/test_3p4_r15 rows 500/500 differing 2 old 2026-11-28 | stable_acc:2:0.2
+seed2/test_3p4_r15 rows 500/500 differing 3 old 2026-11-28 | stable_acc:3:0.667
+ensemble/test_3p4_r15 rows 500/500 differing 1 old 2026-11-28 | stable_acc:1:0.0667
+ensemble/cal_3p4_r15 rows 500/500 differing 4 old 2026-11-28 | stable_acc:4:0.333
+seed1/test_4p3_r15 rows 500/500 differing 1 old 2026-11-28 | stable_acc:1:0.667
+ensemble/test_4p3_r15 rows 500/500 differing 1 old 2026-11-28 | stable_acc:1:0.2
+seed0/cal_4p4_r15 rows 500/500 differing 5 old 2026-11-28 | stable_acc:5:0.2
+seed1/test_4p4_r15 rows 500/500 differing 4 old 2026-11-28 | stable_acc:4:0.333
+seed2/test_4p4_r15 rows 500/500 differing 1 old 2026-11-28 | stable_acc:1:0.0769
+ensemble/test_4p4_r15 rows 500/500 differing 2 old 2026-11-28 | stable_acc:2:0.2
+ensemble/cal_4p4_r15 rows 500/500 differing 2 old 2026-11-28 | stable_acc:2:0.182
+seed0/test_3p5_r15 rows 500/500 differing 5 old 2026-11-28 | stable_acc:5:0.2
+seed0/cal_3p5_r15 rows 500/500 differing 4 old 2026-11-28 | stable_acc:4:0.2
+seed1/test_3p5_r15 rows 500/500 differing 7 old 2026-11-28 | stable_acc:7:0.2
+seed2/test_3p5_r15 rows 500/500 differing 5 old 2026-11-28 | stable_acc:5:0.2
+ensemble/test_3p5_r15 rows 500/500 differing 7 old 2026-11-28 | stable_acc:7:0.2
+ensemble/cal_3p5_r15 rows 500/500 differing 6 old 2026-11-28 | stable_acc:6:0.333
+seed0/test_5p3_r15 rows 500/500 differing 1 old 2026-11-28 | stable_acc:1:0.2
+seed0/cal_5p3_r15 rows 500/500 differing 3 old 2026-11-28 | stable_acc:3:0.2
+seed1/test_5p3_r15 rows 500/500 differing 1 old 2026-11-28 | stable_acc:1:0.0526
+ensemble/test_5p3_r15 rows 500/500 differing 1 old 2026-11-28 | stable_acc:1:0.0526
+ensemble/cal_5p3_r15 rows 500/500 differing 2 old 2026-11-28 | stable_acc:2:0.4
+seed0/test_4p5_r15 rows 500/500 differing 4 old 2026-11-28 | stable_acc:4:0.2
+seed0/cal_4p5_r15 rows 500/500 differing 3 old 2026-11-28 | stable_acc:3:0.2
+seed1/test_4p5_r15 rows 500/500 differing 4 old 2026-11-28 | stable_acc:4:0.111
+seed2/test_4p5_r15 rows 500/500 differing 4 old 2026-11-28 | stable_acc:4:0.2
+ensemble/test_4p5_r15 rows 500/500 differing 5 old 2026-11-28 | stable_acc:5:0.333
+ensemble/cal_4p5_r15 rows 500/500 differing 1 old 2026-11-28 | stable_acc:1:0.0286
+seed0/test_5p5_r15 rows 500/500 differing 4 old 2026-11-28 | stable_acc:4:0.2
+seed0/cal_5p5_r15 rows 500/500 differing 4 old 2026-11-28 | stable_acc:4:0.0909
+seed1/test_5p5_r15 rows 500/500 differing 6 old 2026-11-28 | stable_acc:6:0.333
+seed2/test_5p5_r15 rows 500/500 differing 5 old 2026-11-28 | stable_acc:5:0.143
+ensemble/test_5p5_r15 rows 500/500 differing 6 old 2026-11-28 | stable_acc:6:0.286
+ensemble/cal_5p5_r15 rows 500/500 differing 3 old 2026-11-28 | stable_acc:3:0.0909
+seed0/test_6p6_r15 rows 500/500 differing 9 old 2026-11-28 | stable_acc:9:0.2
+seed0/cal_6p6_r15 rows 500/500 differing 8 old 2026-11-28 | stable_acc:8:0.333
+seed1/test_6p6_r15 rows 500/500 differing 10 old 2026-11-28 | stable_acc:10:0.333
+seed2/test_6p6_r15 rows 500/500 differing 9 old 2026-11-28 | stable_acc:9:0.333
+ensemble/test_6p6_r15 rows 500/500 differing 3 old 2026-11-28 | stable_acc:3:0.2
+ensemble/cal_6p6_r15 rows 500/500 differing 6 old 2026-11-28 | stable_acc:6:0.2
+ensemble/test_dag_chain333_r15 rows 500/500 differing 3 old 2026-11-29 | stable_acc:3:0.182
+ensemble/cal_dag_chain333_r15 rows 500/500 differing 1 old 2026-11-29 | stable_acc:1:0.143
+ensemble/test_dag_chain444_r15 rows 500/500 differing 3 old 2026-11-29 | stable_acc:3:0.2
+ensemble/cal_dag_chain444_r15 rows 500/500 differing 4 old 2026-11-29 | stable_acc:4:0.333
+ensemble/test_dag_chain3333_r15 rows 500/500 differing 2 old 2026-11-29 | stable_acc:2:0.267
+ensemble/test_dag_fanout333_r15 rows 500/500 differing 1 old 2026-11-29 | stable_acc:1:0.111
+ensemble/cal_dag_fanout333_r15 rows 500/500 differing 2 old 2026-11-29 | stable_acc:2:0.2
+ensemble/test_dag_fanin333_r15 rows 500/500 differing 1 old 2026-11-29 | stable_acc:1:0.111
+ensemble/test_dag_diamond3333_r15 rows 500/500 differing 3 old 2026-11-29 | stable_acc:3:0.2
+ensemble/cal_dag_diamond3333_r15 rows 500/500 differing 3 old 2026-11-29 | stable_acc:3:0.2
+SUMMARY
+differing pairs by run and R:
+  ensemble r0: 19/34
+  ensemble r15: 28/34
+  seed0 r0: 9/22
+  seed0 r15: 19/22
+  seed1 r0: 2/11
+  seed1 r15: 11/11
+  seed2 r0: 4/11
+  seed2 r15: 8/11
+columns: pairs, rows, max abs diff
+  stable_acc: 100 273 0.667

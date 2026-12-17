@@ -1,0 +1,27 @@
+Device: cpu  SCC sizes 3+3  split train  seed 501
+  270797 3-gene samples in the train split
+  1000/10000  kept 996  branches 2814  fixed points 4434  skipped 4
+  shard 1000: 1000 cases, 2822 branches, 4448 fixed points -> corpus_c_shard_1000.npz
+  2000/10000  kept 1982  branches 5524  fixed points 8778  skipped 18
+  shard 1001: 1000 cases, 2752 branches, 4418 fixed points -> corpus_c_shard_1001.npz
+  3000/10000  kept 2974  branches 8294  fixed points 13126  skipped 26
+  shard 1002: 1000 cases, 2782 branches, 4346 fixed points -> corpus_c_shard_1002.npz
+  4000/10000  kept 3963  branches 11068  fixed points 17542  skipped 37
+  shard 1003: 1000 cases, 2808 branches, 4476 fixed points -> corpus_c_shard_1003.npz
+  shard 1004: 1000 cases, 2696 branches, 4230 fixed points -> corpus_c_shard_1004.npz
+  6000/10000  kept 5944  branches 16434  fixed points 25968  skipped 56
+  shard 1005: 1000 cases, 2736 branches, 4304 fixed points -> corpus_c_shard_1005.npz
+  7000/10000  kept 6929  branches 19098  fixed points 30066  skipped 71
+  shard 1006: 1000 cases, 2678 branches, 4112 fixed points -> corpus_c_shard_1006.npz
+  8000/10000  kept 7921  branches 21820  fixed points 34268  skipped 79
+  shard 1007: 1000 cases, 2766 branches, 4262 fixed points -> corpus_c_shard_1007.npz
+  9000/10000  kept 8918  branches 24644  fixed points 38848  skipped 82
+  shard 1008: 1000 cases, 2826 branches, 4592 fixed points -> corpus_c_shard_1008.npz
+  10000/10000  kept 9909  branches 27330  fixed points 43034  skipped 91
+  shard 1009: 909 cases, 2464 branches, 3846 fixed points -> corpus_c_shard_1009.npz
+
+Done: 9909/10000 cases kept, 27330 branches, 43034 fixed points
+  skipped (82): even branch count
+  skipped (7): ground-truth solve not Brouwer-certified
+  skipped (2): block not Brouwer-consistent
+Shards in /home/verma198/Desktop/GNN-main/work/full/corpusD/shards; merge with data_c.build_cache_c(<parent of shards dir>, <cache dir>).

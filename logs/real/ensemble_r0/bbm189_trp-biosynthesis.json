@@ -1,0 +1,55 @@
+{
+  "summary": {
+    "name": "bbm189_trp-biosynthesis",
+    "source": "work/real/sources/bbm/models/[id-189]__[var-5]__[in-1]__[TRP-BIOSYNTHESIS]/model.bnet",
+    "genes": 6,
+    "edges": 13,
+    "sccs": 3,
+    "multi_sccs": 1,
+    "max_scc": 4,
+    "monotone": 1,
+    "cases": 50,
+    "certified": 1.0,
+    "count_exact": 0.98,
+    "fp_hd": 0.9489795918367347,
+    "stable_acc": 0.9615873015873015,
+    "stable_count_exact": 0.94,
+    "fp_hd_random": 0.0,
+    "count_exact_certified": 0.98,
+    "fp_hd_certified": 0.9489795918367347,
+    "mean_gt": 1.96,
+    "mean_pred": 1.92,
+    "net_calls": 1.4,
+    "overflow": 0,
+    "median_seconds": 0.015377724543213844,
+    "bool_states": 2,
+    "bool_states_drawn": 2,
+    "bool_recall_gt": 0.5,
+    "bool_recall_pred": 0.5,
+    "pattern_recall": 0.8181818181818182,
+    "pattern_precision": 0.8181818181818182
+  },
+  "config": {
+    "command": "evaluate",
+    "data_dir": "work/real/networks",
+    "root": [
+      "release/root_seed0.pt",
+      "release/root_seed1.pt",
+      "release/root_seed2.pt"
+    ],
+    "forced": [
+      "release/forced_seed0.pt",
+      "release/forced_seed1.pt",
+      "release/forced_seed2.pt"
+    ],
+    "refine_steps": 0,
+    "out_dir": "logs/real/ensemble_r0",
+    "networks": null,
+    "max_cases": null,
+    "max_calls": 20000,
+    "hd_tol": 0.5,
+    "baseline_seed": 0,
+    "no_cuda": false,
+    "out": "logs/real/ensemble_r0"
+  }
+}

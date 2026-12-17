@@ -1,0 +1,5 @@
+prior counts (genes, Thomas class): (2, 1): 1, (2, 2): 1, (2, 3): 1, (3, 1): 1, (3, 2): 3, (3, 3): 1, (4, 1): 1, (4, 2): 3, (4, 3): 1, (5, 1): 1, (5, 2): 3, (5, 3): 1, (6, 1): 1, (6, 2): 3, (6, 3): 1
+work/full/compositions/test_3p3: 50 cases, 146 ground-truth fixed points, refine_steps 0
+  all        cases    50 | count_exact 0.4600
+  certified  cases    50 | count_exact 0.4600
+wrote logs/baselines/smoke/prior_test_3p3.csv and logs/baselines/smoke/prior_test_3p3.json

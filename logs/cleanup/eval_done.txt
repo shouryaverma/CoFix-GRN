@@ -1,0 +1,19 @@
+seed0 json 70 csv 68
+seed1 json 70 csv 68
+seed2 json 70 csv 68
+ensemble json 70 csv 68
+whole json 22 csv 22
+error logs:
+files in logs/eval:
+-rw-rw-r-- 1 verma198 verma198    77 18:25 bootstrap_ensemble_seed0.log
+-rw-rw-r-- 1 verma198 verma198  7483 18:25 bootstrap_ensemble_seed0.txt
+-rw-rw-r-- 1 verma198 verma198    77 18:25 bootstrap_ensemble_whole.log
+-rw-rw-r-- 1 verma198 verma198  7483 18:25 bootstrap_ensemble_whole.txt
+-rw-rw-r-- 1 verma198 verma198     0 16:51 ensemble.out
+-rw-rw-r-- 1 verma198 verma198   585 18:25 evaluate.out
+-rw-rw-r-- 1 verma198 verma198     0 16:51 seed0.out
+-rw-rw-r-- 1 verma198 verma198     0 16:51 seed1.out
+-rw-rw-r-- 1 verma198 verma198     0 16:51 seed2.out
+-rw-rw-r-- 1 verma198 verma198 24137 18:25 select.log
+-rw-rw-r-- 1 verma198 verma198 24136 18:25 select.txt
+-rw-rw-r-- 1 verma198 verma198     0 16:51 whole.out

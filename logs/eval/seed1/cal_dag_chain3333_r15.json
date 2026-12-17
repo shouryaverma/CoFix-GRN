@@ -1,0 +1,34 @@
+{
+  "all": {
+    "cases": 500,
+    "count_exact": 0.688,
+    "fp_hd": 0.7988077496274217,
+    "stable_acc": 0.7850810208055727,
+    "stable_count_exact": 0.722,
+    "fp_hd_random": 0.22988077496274217
+  },
+  "certified": {
+    "cases": 490,
+    "count_exact": 0.7020408163265306,
+    "fp_hd": 0.8164612676056338,
+    "stable_acc": 0.7888919670507423,
+    "stable_count_exact": 0.726530612244898,
+    "fp_hd_random": 0.23899647887323944
+  },
+  "config": {
+    "command": "pipeline",
+    "root": [
+      "/home/verma198/Desktop/GNN-main/release/root_seed1.pt"
+    ],
+    "forced": [
+      "/home/verma198/Desktop/GNN-main/release/forced_seed1.pt"
+    ],
+    "eval_dir": "/home/verma198/Desktop/GNN-main/work/full/compositions/cal_dag_chain3333",
+    "out_csv": "/home/verma198/Desktop/GNN-main/logs/eval/seed1/cal_dag_chain3333_r15.csv",
+    "max_cases": null,
+    "refine_steps": 15,
+    "hd_tol": 0.5,
+    "baseline_seed": 0,
+    "no_cuda": false
+  }
+}

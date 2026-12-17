@@ -1,0 +1,93 @@
+[1/84] bbm003_mammalian-cell-cycle              genes   20 max SCC  4 cases  50 | count 1.000 fp_hd 1.000 stable_acc 1.000 | Boolean recall gt 0.3333333333333333 pred 0.3333333333333333
+[2/84] bbm007_cortical-area-development         genes    5 max SCC  5 cases  50 | count 0.940 fp_hd 0.909 stable_acc 0.905 | Boolean recall gt 1.0 pred 1.0
+[3/84] bbm009_yeast-apoptosis                   genes   73 max SCC  6 cases  50 | count 0.980 fp_hd 0.981 stable_acc 0.967 | Boolean recall gt  pred 
+[4/84] bbm010_cardiac-development               genes   15 max SCC  3 cases  50 | count 0.960 fp_hd 0.944 stable_acc 0.967 | Boolean recall gt 0.3333333333333333 pred 0.3333333333333333
+[5/84] bbm015_neurotransmitter-signaling-pathway genes   16 max SCC  5 cases  50 | count 1.000 fp_hd 1.000 stable_acc 1.000 | Boolean recall gt 0.0 pred 0.0
+[6/84] bbm021_body-segmentation-in-drosophila-2013 genes   17 max SCC  4 cases  50 | count 0.980 fp_hd 0.981 stable_acc 0.975 | Boolean recall gt 0.1 pred 0.1
+[7/84] bbm022_b-cell-differentiation            genes   22 max SCC  5 cases  50 | count 0.620 fp_hd 0.710 stable_acc 0.677 | Boolean recall gt 0.3953488372093023 pred 0.3953488372093023
+[8/84] bbm023_mammalian-cell-cycle-2006         genes   10 max SCC  9 cases  50 | count 0.480 fp_hd 0.350 stable_acc 0.275 | Boolean recall gt 0.0 pred 1.0
+[9/84] bbm027_wg-pathway-of-drosophila          genes   26 max SCC  2 cases  50 | count 1.000 fp_hd 1.000 stable_acc 1.000 | Boolean recall gt  pred 
+[10/84] bbm031_cell-cycle-transcription          genes    9 max SCC  9 cases  50 | count 0.660 fp_hd 0.812 stable_acc 0.562 | Boolean recall gt 1.0 pred 1.0
+[11/84] bbm032_t-cell-signalling-2006            genes   40 max SCC  7 cases  50 | count 0.980 fp_hd 0.962 stable_acc 0.987 | Boolean recall gt  pred 
+[12/84] bbm035_bt474-breast-cell-line-short-term genes   16 max SCC  2 cases  50 | count 0.920 fp_hd 0.925 stable_acc 0.964 | Boolean recall gt 0.018779342723004695 pred 0.018779342723004695
+[13/84] bbm036_hcc1954-breast-cell-line-short-term genes   16 max SCC  7 cases  50 | count 0.380 fp_hd 0.359 stable_acc 0.559 | Boolean recall gt 0.08870967741935484 pred 0.09274193548387097
+[14/84] bbm037_skbr3-breast-cell-line-short-term genes   16 max SCC  2 cases  50 | count 0.880 fp_hd 0.953 stable_acc 0.954 | Boolean recall gt 0.03826955074875208 pred 0.03826955074875208
+[15/84] bbm048_glucose-repression-signaling-2009 genes   73 max SCC  5 cases  50 | count 1.000 fp_hd 1.000 stable_acc 1.000 | Boolean recall gt  pred 
+[16/84] bbm056_igvh-mutations-in-lymphocytic-leukemia genes   91 max SCC 10 cases  50 | count 0.900 fp_hd 0.933 stable_acc 0.893 | Boolean recall gt  pred 
+[17/84] bbm063_lac-operon                        genes   13 max SCC  9 cases  50 | count 0.940 fp_hd 0.977 stable_acc 0.943 | Boolean recall gt 0.625 pred 0.625
+[18/84] bbm064_metabolic-interactions-in-gut-microbiome genes   12 max SCC  3 cases  50 | count 0.720 fp_hd 0.855 stable_acc 0.803 | Boolean recall gt 0.475 pred 0.475
+[19/84] bbm067_regulation-of-l-arabinose-operon  genes   13 max SCC  5 cases  50 | count 1.000 fp_hd 1.000 stable_acc 1.000 | Boolean recall gt 0.3125 pred 0.3125
+[20/84] bbm069_iron-acquisition-and-stress-response genes   22 max SCC 10 cases  50 | count 0.900 fp_hd 0.703 stable_acc 0.498 | Boolean recall gt  pred 
+[21/84] bbm085_reprogramming-testes-derived-stem-cells genes   27 max SCC  4 cases  50 | count 1.000 fp_hd 1.000 stable_acc 0.993 | Boolean recall gt  pred 
+[22/84] bbm088_mir-9-neurogenesis                genes    6 max SCC  6 cases  50 | count 0.700 fp_hd 0.675 stable_acc 0.675 | Boolean recall gt 1.0 pred 1.0
+[23/84] bbm089_mapk-reduced-1                    genes   17 max SCC 10 cases  50 | count 0.700 fp_hd 0.310 stable_acc 0.432 | Boolean recall gt 0.0 pred 0.0
+[24/84] bbm090_mapk-reduced-2                    genes   18 max SCC 10 cases  50 | count 0.560 fp_hd 0.537 stable_acc 0.514 | Boolean recall gt 0.0 pred 0.09090909090909091
+[25/84] bbm091_mapk-reduced-3                    genes   16 max SCC  9 cases  50 | count 0.720 fp_hd 0.386 stable_acc 0.474 | Boolean recall gt 0.0 pred 0.0
+[26/84] bbm094_macrophage-polarization-states    genes   30 max SCC  3 cases  50 | count 1.000 fp_hd 1.000 stable_acc 1.000 | Boolean recall gt  pred 
+[27/84] bbm095_fission-yeast-2008                genes   10 max SCC  8 cases  50 | count 0.400 fp_hd 0.210 stable_acc 0.275 | Boolean recall gt 0.3333333333333333 pred 0.3333333333333333
+[28/84] bbm096_erbb-regulated-g1-s-transition    genes   20 max SCC  4 cases  50 | count 1.000 fp_hd 1.000 stable_acc 1.000 | Boolean recall gt 0.3333333333333333 pred 0.3333333333333333
+[29/84] bbm097_drosophila-wings-ap               genes   10 max SCC  4 cases  50 | count 0.980 fp_hd 1.000 stable_acc 0.987 | Boolean recall gt 0.75 pred 0.75
+[30/84] bbm098_macrophage-polarization-extended  genes   42 max SCC  7 cases  50 | count 0.920 fp_hd 0.875 stable_acc 0.949 | Boolean recall gt  pred 
+[31/84] bbm099_yeast-hyphal-transition           genes   19 max SCC 10 cases  50 | count 0.700 fp_hd 0.750 stable_acc 0.625 | Boolean recall gt 0.13636363636363635 pred 0.13636363636363635
+[32/84] bbm102_pancreatic-cancer-microenvironment-reduced genes   22 max SCC  9 cases  50 | count 0.820 fp_hd 0.792 stable_acc 0.830 | Boolean recall gt 0.0 pred 0.0
+[33/84] bbm109_asymmetric-cell-division-a        genes    5 max SCC  5 cases  50 | count 0.880 fp_hd 0.780 stable_acc 0.851 | Boolean recall gt 1.0 pred 1.0
+[34/84] bbm110_asymmetric-cell-division-b        genes    9 max SCC  3 cases  50 | count 0.980 fp_hd 1.000 stable_acc 0.985 | Boolean recall gt 1.0 pred 1.0
+[35/84] bbm112_coagulation-pathway               genes  112 max SCC  6 cases  50 | count 1.000 fp_hd 1.000 stable_acc 1.000 | Boolean recall gt  pred 
+[36/84] bbm114_etc                               genes   84 max SCC  9 cases  50 | count 0.620 fp_hd 0.841 stable_acc 0.734 | Boolean recall gt  pred 
+[37/84] bbm117_ifn-lambda                        genes   47 max SCC  3 cases  50 | count 0.980 fp_hd 0.987 stable_acc 0.987 | Boolean recall gt  pred 
+[38/84] bbm121_nlrp3-activation                  genes   57 max SCC  6 cases  50 | count 0.940 fp_hd 0.942 stable_acc 0.954 | Boolean recall gt  pred 
+[39/84] bbm123_nsp4-nsp6                         genes   60 max SCC  2 cases  50 | count 0.960 fp_hd 1.000 stable_acc 0.973 | Boolean recall gt  pred 
+[40/84] bbm127_pamp-signaling                    genes   79 max SCC  4 cases  50 | count 0.980 fp_hd 0.973 stable_acc 0.992 | Boolean recall gt  pred 
+[41/84] bbm128_pyrimidine-deprivation            genes   90 max SCC  3 cases  50 | count 1.000 fp_hd 1.000 stable_acc 1.000 | Boolean recall gt  pred 
+[42/84] bbm130_renin-angiotensin                 genes   77 max SCC  6 cases  50 | count 1.000 fp_hd 1.000 stable_acc 0.987 | Boolean recall gt  pred 
+[43/84] bbm135_signal-transduction               genes   30 max SCC  6 cases  50 | count 1.000 fp_hd 1.000 stable_acc 1.000 | Boolean recall gt  pred 
+[44/84] bbm136_egf-tnf-alpha-signalling-pathway  genes   28 max SCC  6 cases  50 | count 1.000 fp_hd 0.984 stable_acc 0.960 | Boolean recall gt  pred 
+[45/84] bbm139_acute-responses-during-hyperinsulinemia genes   19 max SCC 10 cases  50 | count 0.080 fp_hd 0.079 stable_acc 0.072 | Boolean recall gt 0.0 pred 0.0
+[46/84] bbm141_high-osmolarity-and-mating-pathways genes   45 max SCC  3 cases  50 | count 1.000 fp_hd 1.000 stable_acc 1.000 | Boolean recall gt  pred 
+[47/84] bbm149_ags-cell-fate-decision-reduced    genes   14 max SCC  6 cases  50 | count 0.900 fp_hd 0.758 stable_acc 0.924 | Boolean recall gt 0.5 pred 0.5
+[48/84] bbm158_lambda-phage-lysogeny             genes    7 max SCC  7 cases  50 | count 0.740 fp_hd 0.670 stable_acc 0.666 | Boolean recall gt 0.0 pred 0.0
+[49/84] bbm162_drosophila-dpp-pathway            genes   18 max SCC  4 cases  50 | count 0.980 fp_hd 1.000 stable_acc 0.987 | Boolean recall gt 0.18461538461538463 pred 0.18461538461538463
+[50/84] bbm163_drosophila-egf-pathway            genes   34 max SCC  3 cases  50 | count 0.920 fp_hd 0.977 stable_acc 0.984 | Boolean recall gt  pred 
+[51/84] bbm166_drosophila-jak-stat-pathway       genes   19 max SCC  5 cases  50 | count 0.900 fp_hd 0.826 stable_acc 0.916 | Boolean recall gt 0.04081632653061224 pred 0.02040816326530612
+[52/84] bbm167_mesoderm-specification-in-drosophila genes   57 max SCC  6 cases  50 | count 0.640 fp_hd 0.681 stable_acc 0.794 | Boolean recall gt  pred 
+[53/84] bbm168_drosophila-notch-pathway          genes   13 max SCC  2 cases  50 | count 1.000 fp_hd 1.000 stable_acc 1.000 | Boolean recall gt 0.21212121212121213 pred 0.21212121212121213
+[54/84] bbm169_drosophila-gap-a                  genes    7 max SCC  3 cases  50 | count 0.980 fp_hd 0.991 stable_acc 0.980 | Boolean recall gt 1.0 pred 1.0
+[55/84] bbm170_drosophila-gap-b                  genes    7 max SCC  3 cases  50 | count 0.940 fp_hd 0.960 stable_acc 0.953 | Boolean recall gt 0.7777777777777778 pred 0.7777777777777778
+[56/84] bbm171_drosophila-gap-c                  genes    7 max SCC  4 cases  50 | count 0.940 fp_hd 0.953 stable_acc 0.955 | Boolean recall gt 0.2 pred 0.2
+[57/84] bbm172_drosophila-gap-d                  genes    7 max SCC  2 cases  50 | count 0.900 fp_hd 0.922 stable_acc 0.937 | Boolean recall gt 0.5555555555555556 pred 0.5555555555555556
+[58/84] bbm175_sea-urchin                        genes   41 max SCC  7 cases  50 | count 0.680 fp_hd 0.958 stable_acc 0.845 | Boolean recall gt  pred 
+[59/84] bbm177_myeloid-progenitors               genes   11 max SCC  8 cases  50 | count 0.180 fp_hd 0.288 stable_acc 0.278 | Boolean recall gt 0.5 pred 0.6666666666666666
+[60/84] bbm180_morphogenetic-checkpoint          genes   12 max SCC  7 cases  50 | count 0.700 fp_hd 0.661 stable_acc 0.763 | Boolean recall gt 0.6666666666666666 pred 0.6666666666666666
+[61/84] bbm184_p53-mdm2-network                  genes    6 max SCC  5 cases  50 | count 0.720 fp_hd 0.736 stable_acc 0.643 | Boolean recall gt 0.0 pred 0.0
+[62/84] bbm186_chicken-sex-determination-reduced genes   10 max SCC  7 cases  50 | count 0.440 fp_hd 0.599 stable_acc 0.528 | Boolean recall gt 0.7083333333333334 pred 0.7083333333333334
+[63/84] bbm189_trp-biosynthesis                  genes    6 max SCC  4 cases  50 | count 0.980 fp_hd 0.969 stable_acc 0.968 | Boolean recall gt 0.5 pred 0.5
+[64/84] bbm193_senescence-g1s-checkpoint         genes   30 max SCC  9 cases  50 | count 0.820 fp_hd 0.679 stable_acc 0.884 | Boolean recall gt  pred 
+[65/84] bbm212_escherichia-coli-tryptophan       genes   16 max SCC 10 cases  50 | count 0.900 fp_hd 0.871 stable_acc 0.788 | Boolean recall gt 0.125 pred 0.125
+[66/84] bbm213_dopamine-transcription            genes   65 max SCC  3 cases  50 | count 1.000 fp_hd 1.000 stable_acc 1.000 | Boolean recall gt  pred 
+[67/84] bbm214_foxo3-pathway                     genes   70 max SCC  2 cases  50 | count 1.000 fp_hd 1.000 stable_acc 1.000 | Boolean recall gt  pred 
+[68/84] bbm215_mtor-pathway                      genes   67 max SCC  5 cases  50 | count 0.980 fp_hd 0.979 stable_acc 0.967 | Boolean recall gt  pred 
+[69/84] bbm216_ppargc1a-pathway                  genes   69 max SCC  2 cases  50 | count 1.000 fp_hd 1.000 stable_acc 1.000 | Boolean recall gt  pred 
+[70/84] bbm219_wnt-pi3k-akt-pathway              genes   84 max SCC  8 cases  50 | count 0.800 fp_hd 0.867 stable_acc 0.883 | Boolean recall gt  pred 
+[71/84] bbm230_hepatocyte-growth-factor          genes   55 max SCC  4 cases  50 | count 1.000 fp_hd 1.000 stable_acc 1.000 | Boolean recall gt  pred 
+[72/84] bbm237_colorectal-tumorigenesis-reversion-switch genes   17 max SCC  7 cases  50 | count 0.180 fp_hd 0.502 stable_acc 0.502 | Boolean recall gt 0.4838709677419355 pred 0.45161290322580644
+[73/84] bbm245_cardiomyocyte-differentiation     genes   21 max SCC  3 cases  50 | count 0.980 fp_hd 0.980 stable_acc 0.975 | Boolean recall gt 0.14285714285714285 pred 0.14285714285714285
+[74/84] bbm249_myeloid-leukemia-drug-targets     genes  102 max SCC  2 cases  50 | count 0.860 fp_hd 0.922 stable_acc 0.912 | Boolean recall gt  pred 
+[75/84] bbm257_hoxa9-cancer-switch               genes   46 max SCC  4 cases  50 | count 0.760 fp_hd 0.880 stable_acc 0.892 | Boolean recall gt  pred 
+[76/84] bbm259_immune-surveillance-of-primary-melanoma-lc genes   76 max SCC  2 cases  50 | count 0.880 fp_hd 0.911 stable_acc 0.962 | Boolean recall gt  pred 
+[77/84] bbm270_preeclampsia-pathogenesis         genes   30 max SCC  7 cases  50 | count 0.840 fp_hd 0.889 stable_acc 0.884 | Boolean recall gt  pred 
+[78/84] bbm281_emt-switch                        genes   12 max SCC 10 cases  50 | count 0.740 fp_hd 0.661 stable_acc 0.637 | Boolean recall gt 0.6666666666666666 pred 0.6666666666666666
+[79/84] emt_core                                 genes    4 max SCC  4 cases  50 | count 0.860 fp_hd 0.928 stable_acc 0.933 | Boolean recall gt 1.0 pred 1.0
+[80/84] gata1_pu1                                genes    2 max SCC  2 cases  50 | count 0.900 fp_hd 0.923 stable_acc 0.925 | Boolean recall gt 0.6666666666666666 pred 0.6666666666666666
+[81/84] lambda_switch                            genes    2 max SCC  2 cases  50 | count 0.960 fp_hd 0.978 stable_acc 0.977 | Boolean recall gt 1.0 pred 1.0
+[82/84] p53_mdm2                                 genes    2 max SCC  2 cases  50 | count 1.000 fp_hd 1.000 stable_acc 1.000 | Boolean recall gt  pred 
+[83/84] repressilator                            genes    3 max SCC  3 cases  50 | count 1.000 fp_hd 1.000 stable_acc 0.980 | Boolean recall gt  pred 
+[84/84] toggle_switch                            genes    2 max SCC  2 cases  50 | count 0.980 fp_hd 0.974 stable_acc 0.987 | Boolean recall gt 1.0 pred 1.0
+all              networks  84 cases  4200 | count 0.847 (macro 0.847) fp_hd 0.737 stable_acc 0.850
+monotone         networks  79 cases  3950 | count 0.861 (macro 0.861) fp_hd 0.775 stable_acc 0.868
+genes_2_12       networks  26 cases  1300 | count 0.796 (macro 0.796) fp_hd 0.712 stable_acc 0.786
+genes_13_30      networks  32 cases  1600 | count 0.833 (macro 0.833) fp_hd 0.604 stable_acc 0.822
+genes_31_100     networks  24 cases  1200 | count 0.913 (macro 0.913) fp_hd 0.911 stable_acc 0.948
+genes_101_up     networks   2 cases   100 | count 0.930 (macro 0.930) fp_hd 0.924 stable_acc 0.956
+max_scc_2_6      networks  57 cases  2850 | count 0.936 (macro 0.936) fp_hd 0.910 stable_acc 0.949
+max_scc_7_10     networks  27 cases  1350 | count 0.659 (macro 0.659) fp_hd 0.579 stable_acc 0.640
+wrote logs/real/ensemble_r15/summary.csv and logs/real/ensemble_r15/summary.json

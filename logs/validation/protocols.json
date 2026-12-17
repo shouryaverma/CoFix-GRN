@@ -1,0 +1,110 @@
+{
+  "A2: CLP to plasma cell": [
+    {
+      "t_end": 10.0,
+      "clamp": {
+        "Flt3L": 1
+      },
+      "nearest": "CLP",
+      "max_abs_dev": 0.0
+    },
+    {
+      "t_end": 15.0,
+      "clamp": {
+        "Flt3L": 1,
+        "IL7": 1
+      },
+      "nearest": "pro-B",
+      "max_abs_dev": 0.8898515016590076
+    },
+    {
+      "t_end": 30.0,
+      "clamp": {
+        "Flt3L": 1
+      },
+      "nearest": "pro-B",
+      "max_abs_dev": 0.9999996961585862
+    },
+    {
+      "t_end": 45.0,
+      "clamp": {},
+      "nearest": "B naive",
+      "max_abs_dev": 3.059025696624007e-07
+    },
+    {
+      "t_end": 50.0,
+      "clamp": {
+        "BCR": 1
+      },
+      "nearest": "B naive",
+      "max_abs_dev": 0.9932620511715393
+    },
+    {
+      "t_end": 70.0,
+      "clamp": {},
+      "nearest": "PC",
+      "max_abs_dev": 8.165216618168488e-09
+    }
+  ],
+  "A3: CLP to CTL": [
+    {
+      "t_end": 10.0,
+      "clamp": {
+        "Flt3L": 1
+      },
+      "nearest": "CLP",
+      "max_abs_dev": 0.0
+    },
+    {
+      "t_end": 15.0,
+      "clamp": {
+        "Dll1": 1
+      },
+      "nearest": "DP",
+      "max_abs_dev": 0.9932620511715393
+    },
+    {
+      "t_end": 30.0,
+      "clamp": {},
+      "nearest": "DP",
+      "max_abs_dev": 1.2118252619377868e-06
+    },
+    {
+      "t_end": 32.5,
+      "clamp": {
+        "IL7": 1,
+        "TCR": 0.5
+      },
+      "nearest": "DP",
+      "max_abs_dev": 0.9179149902329264
+    },
+    {
+      "t_end": 35.0,
+      "clamp": {
+        "IL7": 1
+      },
+      "nearest": "DP",
+      "max_abs_dev": 0.9932620511715393
+    },
+    {
+      "t_end": 50.0,
+      "clamp": {},
+      "nearest": "CD8n",
+      "max_abs_dev": 4.824385406433215e-06
+    },
+    {
+      "t_end": 55.0,
+      "clamp": {
+        "IL27": 1
+      },
+      "nearest": "CD8n",
+      "max_abs_dev": 0.9932620511715393
+    },
+    {
+      "t_end": 75.0,
+      "clamp": {},
+      "nearest": "CTL",
+      "max_abs_dev": 4.088665072424687e-09
+    }
+  ]
+}

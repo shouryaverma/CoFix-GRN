@@ -1,0 +1,28 @@
+Device: cuda  SCC sizes 2+4  split test  seed 3102
+  720 2-gene samples in the test split
+  210737 4-gene samples in the test split
+  50/500  fixed points 114  certified 100.0%
+  100/500  fixed points 260  certified 100.0%
+  150/500  fixed points 380  certified 100.0%
+  200/500  fixed points 512  certified 100.0%
+  250/500  fixed points 674  certified 100.0%
+  300/500  fixed points 798  certified 100.0%
+  350/500  fixed points 924  certified 100.0%
+  400/500  fixed points 1074  certified 100.0%
+  450/500  fixed points 1200  certified 100.0%
+  500/500  fixed points 1384  certified 100.0%
+
+Generated 500 cases, 1384 fixed points
+  Brouwer-certified: 500/500 (100.0%)
+  even or zero ground-truth counts: 0
+    gt=1: 267 cases
+    gt=3: 132 cases
+    gt=5: 57 cases
+    gt=7: 12 cases
+    gt=9: 19 cases
+    gt=11: 6 cases
+    gt=13: 3 cases
+    gt=17: 1 cases
+    gt=19: 2 cases
+    gt=21: 1 cases
+Saved to /home/verma198/Desktop/GNN-main/work/full/compositions/test_2p4

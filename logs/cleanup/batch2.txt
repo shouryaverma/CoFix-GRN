@@ -1,0 +1,3463 @@
+===== exhaust_gen/eval_composition2.py =====
+"""Evaluation of the composition pipeline (GRNPredictor) on a composition dataset.
+
+    PYTHONPATH=$REPO python exhaust_gen/eval_composition2.py \
+        --l1_ckpt <run>/l1_best.pt --l3_ckpt <run>/l3_best.pt \
+        --eval_dir <composition dataset> --refine_steps 15
+
+Ensemble: give several checkpoints, member i being --l1_ckpt[i] with --l3_ckpt[i] on it
+(ensemble.py). With one checkpoint each the pipeline is the single model, unchanged.
+
+Pipeline configuration (pure ML unless a flag says otherwise)
+  l3_frame forced; dedup fill, so the count of every branch is exactly its count head's k;
+  no rescue, no parity drop, no solver fallback (the solver fallback cannot be enabled here);
+  refine_steps Newton steps per SCC on the network's slots (the children's forcing is computed
+  from these refined parent points); global_newton_steps further Newton steps on the assembled
+  full-system points, default 0, no random restarts.
+  With refine_steps 0 and global_newton_steps 0 every metric is a pure network output. With
+  refine_steps > 0, fp_hd and stable_acc credit Newton polishing of the network's seeds; the
+  count remains the count heads' output, evaluated at forcing built from refined parent points.
+
+Metrics (eval_metrics.py): count_exact, fp_hd (one-to-one recovery within --hd_tol decades),
+stable_acc (paired stability agreement over max(n_gt, n_pred)), stable_count_exact.
+Reported on all cases and on the Brouwer-certified cases (n_cert): uncertified ground truth can
+be incomplete, including zero and even counts that no pipeline can match.
+Baseline fp_hd_random: as many points as the pipeline predicted, drawn by the solver's random
+seeding in the full system's invariant box and given refine_steps Newton steps on the full system.
+fp_hd - fp_hd_random is what the network's positions add over random seeds.
+Per case also: confidence, the product over the case's SCC calls of the probability of the decoded
+count (input of selective_count.py), and n_calls, the number of those calls.
+
+Outputs: per-case CSV (input of filter_hard_negatives.py) and a JSON summary, by default
+REPO_ROOT/logs/eval_<run>_<dataset>_r<refine_steps>.{csv,json}.
+"""
+import argparse
+import csv
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import torch
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO_ROOT))
+
+from assemble import INFER_STATS, GRNPredictor, InferenceOptions
+from composition_dataset import case_fixed_points, load_dataset, n_cases
+from ensemble import load_ensemble
+from eval_metrics import case_metrics, random_seed_hits, summarize
+
+
+def parse_args(argv=None):
+    ap = argparse.ArgumentParser(description="Composition pipeline evaluation")
+    ap.add_argument("--l1_ckpt", nargs="+", required=True, help="Layer I checkpoint(s)")
+    ap.add_argument("--l3_ckpt", nargs="+", required=True, help="Layer III checkpoint(s), one per Layer I")
+    ap.add_argument("--eval_dir", required=True, help="Composition dataset")
+    ap.add_argument("--out_csv", default=None, help="Per-case CSV (default under REPO_ROOT/logs)")
+    ap.add_argument("--max_cases", type=int, default=None)
+    ap.add_argument("--refine_steps", type=int, default=15, help="Newton steps per SCC")
+    ap.add_argument("--global_newton_steps", type=int, default=0,
+                    help="Newton steps on the assembled full-system points (0 = none)")
+    ap.add_argument("--hd_tol", type=float, default=0.5,
+                    help="Recovery tolerance in decades, every gene")
+    ap.add_argument("--l3_frame", default="forced", choices=["raw", "forced"])
+    ap.add_argument("--dedup", default="fill", choices=["fill", "linear", "log", "none"],
+                    help="fill keeps every count exactly the count head's (pure ML)")
+    ap.add_argument("--rescue", action="store_true",
+                    help="Add converged slots outside the top-k (physics acceptance, not pure ML)")
+    ap.add_argument("--parity_drop", action="store_true",
+                    help="Drop a slot to restore odd parity (structural rule, not pure ML)")
+    ap.add_argument("--baseline_seed", type=int, default=0)
+    ap.add_argument("--no_cuda", action="store_true")
+    return ap.parse_args(argv)
+
+
+def build_predictor(args, device):
+    """(GRNPredictor, CountRecorder) of the single model or the ensemble."""
+    l1_model, l3_model, recorder = load_ensemble(args.l1_ckpt, args.l3_ckpt, device)
+    opts = InferenceOptions(l3_frame=args.l3_frame, forced_model="l3", pass_tc=True,
+                            solver_fallback=False, rescue=args.rescue, dedup=args.dedup,
+                            parity_drop=args.parity_drop)
+    predictor = GRNPredictor(l1_model, l3_model, device=device, refine_steps=args.refine_steps,
+                             newton_steps=args.global_newton_steps, newton_restarts=0, opts=opts)
+    return predictor, recorder
+
+
+def evaluate_case(predictor, recorder, ds, i, args, gen, device):
+    """Per-case row: metrics of the pipeline and of the random-seed baseline, and the confidence."""
+    adj, P, K = ds["adj"][i], ds["P"][i], ds["K"][i]
+    T, nh, F = ds["T"][i], ds["nh"][i], ds["F"][i]
+    gt_fps, gt_stab = case_fixed_points(ds, i)
+    recorder.reset()
+    with torch.no_grad():
+        result = predictor.predict(adj, P, K, T, nh, F, verbose=False)
+    pred_fps = result["fps_refined"] if args.global_newton_steps > 0 else result["global_fps"]
+    row = {"case": i, "certified": int(ds["n_cert"][i]) if "n_cert" in ds else -1}
+    row.update(case_metrics(pred_fps, result["global_stab"], gt_fps, gt_stab, args.hd_tol))
+    row["fp_hits_random"] = random_seed_hits(adj, P, K, T, nh, F, row["n_pred"], args.refine_steps,
+                                             gt_fps, args.hd_tol, gen, device)
+    row["n_converged"] = int(result["n_converged"])
+    row["confidence"] = recorder.confidence()
+    row["n_calls"] = len(recorder.values)
+    return row
+
+
+def print_summary(name, s):
+    if s["cases"] == 0:
+        print(f"  {name:<10} no cases")
+        return
+    print(f"  {name:<10} cases {s['cases']:5d} | count_exact {s['count_exact']:.4f} | "
+          f"fp_hd {s['fp_hd']:.4f} (random seeds {s['fp_hd_random']:.4f}) | "
+          f"stable_acc {s['stable_acc']:.4f} | stable_count_exact {s['stable_count_exact']:.4f}")
+
+
+def main(argv=None):
+    args = parse_args(argv)
+    if len(args.l1_ckpt) != len(args.l3_ckpt):
+        raise ValueError("--l1_ckpt and --l3_ckpt need the same number of checkpoints")
+    device = torch.device("cpu" if args.no_cuda or not torch.cuda.is_available() else "cuda")
+    tag = (f"eval_{Path(args.l1_ckpt[0]).resolve().parent.name}_{Path(args.eval_dir).resolve().name}"
+           f"_r{args.refine_steps}")
+    out_csv = Path(args.out_csv) if args.out_csv else REPO_ROOT / "logs" / f"{tag}.csv"
+    out_json = out_csv.with_suffix(".json")
+    out_csv.parent.mkdir(parents=True, exist_ok=True)
+
+    print(f"Device: {device}  members: {len(args.l1_ckpt)}")
+    print(f"Pipeline: l3_frame={args.l3_frame} dedup={args.dedup} rescue={args.rescue} "
+          f"parity_drop={args.parity_drop} solver_fallback=False refine_steps={args.refine_steps} "
+          f"global_newton_steps={args.global_newton_steps} hd_tol={args.hd_tol}")
+
+    predictor, recorder = build_predictor(args, device)
+    ds = load_dataset(args.eval_dir)
+    N = n_cases(ds) if args.max_cases is None else min(n_cases(ds), args.max_cases)
+    print(f"Eval set {args.eval_dir}: {N} cases, {int(ds['n_fp'][:N].sum())} ground-truth fixed points"
+          + ("" if "n_cert" in ds else "  (no n_cert.npy: certification unknown)"))
+
+    for k in INFER_STATS:
+        INFER_STATS[k] = 0
+    gen = torch.Generator(device=device)
+    gen.manual_seed(args.baseline_seed)
+    rows = [evaluate_case(predictor, recorder, ds, i, args, gen, device) for i in range(N)]
+
+    summary = {"all": summarize(rows)}
+    if "n_cert" in ds:
+        summary["certified"] = summarize([r for r in rows if r["certified"] == 1])
+    summary["infer_stats"] = dict(INFER_STATS)
+    summary["config"] = vars(args)
+
+    print(f"\n{'=' * 100}")
+    for name in ("all", "certified"):
+        if name in summary:
+            print_summary(name, summary[name])
+    print(f"  inference calls: L1 {INFER_STATS['l1_calls']}  L3 {INFER_STATS['l3_calls']}  "
+          f"solver fallback {INFER_STATS['solver_fallback']}")
+    print(f"{'=' * 100}")
+
+    with open(out_csv, "w", newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=list(rows[0].keys()))
+        writer.writeheader()
+        writer.writerows(rows)
+    with open(out_json, "w") as fh:
+        json.dump(summary, fh, indent=2)
+    print(f"Per-case results: {out_csv}\nSummary: {out_json}")
+
+
+if __name__ == "__main__":
+    main()===== exhaust_gen/eval_whole.py =====
+"""Evaluation of the whole-network baseline on a composition dataset.
+
+    PYTHONPATH=$REPO python exhaust_gen/eval_whole.py --ckpt work/whole/layer1/best.pt \
+        --eval_dir work/full/compositions/test_6p6 --refine_steps 0 \
+        --out_csv logs/whole/7_eval_test_6p6_r0.csv
+
+The baseline is a Layer I network (SccFixedPointNet) trained on whole networks (Corpus A and the
+whole-network corpus). At inference the whole network is one node: no SCC decomposition. Every
+other step is the pipeline's root-SCC path, assemble._infer_scc: the batch of
+assemble._make_scc_batch, the odd-restricted count head, dedup fill (the count is exactly the
+count head's k, filled with distinct points), refine_steps Newton steps in float64 on the full
+system, stability from the stability head; no rescue, no parity drop, no solver fallback.
+Positions are cast to float32, as GRNPredictor's global_fps are. With refine_steps 0 every metric
+is a pure network output.
+
+Metrics, the random-seed baseline, the per-case CSV columns and the JSON summary are those of
+eval_composition2.py, so bootstrap_summary.py reads the CSVs unchanged.
+"""
+import argparse
+import csv
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import torch
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO_ROOT))
+
+from assemble import INFER_STATS, InferenceOptions, SccNode, _infer_scc, load_l1_model, refine_fps
+from composition_dataset import case_fixed_points, load_dataset, n_cases
+from eval_metrics import case_metrics, random_seed_hits, summarize
+
+OPTS = InferenceOptions(solver_fallback=False, rescue=False, dedup="fill", parity_drop=False)
+
+
+def whole_node(adj, P, K, T, nh, F):
+    """The whole network as one SccNode, with the dtypes of assemble.decompose_grn."""
+    n = int(np.asarray(P).shape[0])
+    adj = np.asarray(adj)
+    return SccNode(scc_id=0, genes=list(range(n)), n=n, adj_intra=adj.copy(),
+                   P=np.asarray(P).astype(np.float32), K=np.asarray(K).astype(np.float32),
+                   T=np.asarray(T).astype(np.float32), nh=np.asarray(nh).astype(np.float32),
+                   F=np.asarray(F).astype(np.float32))
+
+
+def predict_whole(model, adj, P, K, T, nh, F, refine_steps, device):
+    """(fps [k, n] float32, stab [k] int64) of the whole-network baseline."""
+    node = whole_node(adj, P, K, T, nh, F)
+    with torch.no_grad():
+        kept = _infer_scc(node, np.ones(node.n, dtype=np.float32), model, None, device,
+                          refine_steps, OPTS)
+    if not kept:
+        return np.zeros((0, node.n), dtype=np.float32), np.zeros(0, dtype=np.int64)
+    fps = np.stack([x for x, _, _ in kept]).astype(np.float32)
+    stab = np.array([s for _, s, _ in kept], dtype=np.int64)
+    return fps, stab
+
+
+def parse_args(argv=None):
+    ap = argparse.ArgumentParser(description="Whole-network baseline evaluation")
+    ap.add_argument("--ckpt", required=True, help="whole-network Layer I best.pt")
+    ap.add_argument("--eval_dir", required=True, help="Composition dataset")
+    ap.add_argument("--out_csv", default=None, help="Per-case CSV (default under REPO_ROOT/logs)")
+    ap.add_argument("--max_cases", type=int, default=None)
+    ap.add_argument("--refine_steps", type=int, default=15, help="Newton steps on the full system")
+    ap.add_argument("--hd_tol", type=float, default=0.5,
+                    help="Recovery tolerance in decades, every gene")
+    ap.add_argument("--baseline_seed", type=int, default=0)
+    ap.add_argument("--no_cuda", action="store_true")
+    return ap.parse_args(argv)
+
+
+def evaluate_case(model, ds, i, args, gen, device):
+    """Per-case row with the columns of eval_composition2.evaluate_case."""
+    adj, P, K = ds["adj"][i], ds["P"][i], ds["K"][i]
+    T, nh, F = ds["T"][i], ds["nh"][i], ds["F"][i]
+    gt_fps, gt_stab = case_fixed_points(ds, i)
+    pred_fps, pred_stab = predict_whole(model, adj, P, K, T, nh, F, args.refine_steps, device)
+    row = {"case": i, "certified": int(ds["n_cert"][i]) if "n_cert" in ds else -1}
+    row.update(case_metrics(pred_fps, pred_stab, gt_fps, gt_stab, args.hd_tol))
+    row["fp_hits_random"] = random_seed_hits(adj, P, K, T, nh, F, row["n_pred"], args.refine_steps,
+                                             gt_fps, args.hd_tol, gen, device)
+    row["n_converged"] = int(refine_fps(pred_fps, adj, P, K, T, nh, F, device, 1e-8, 0)["n_converged"])
+    return row
+
+
+def print_summary(name, s):
+    if s["cases"] == 0:
+        print(f"  {name:<10} no cases")
+        return
+    print(f"  {name:<10} cases {s['cases']:5d} | count_exact {s['count_exact']:.4f} | "
+          f"fp_hd {s['fp_hd']:.4f} (random seeds {s['fp_hd_random']:.4f}) | "
+          f"stable_acc {s['stable_acc']:.4f} | stable_count_exact {s['stable_count_exact']:.4f}")
+
+
+def main(argv=None):
+    args = parse_args(argv)
+    device = torch.device("cpu" if args.no_cuda or not torch.cuda.is_available() else "cuda")
+    tag = f"eval_whole_{Path(args.eval_dir).resolve().name}_r{args.refine_steps}"
+    out_csv = Path(args.out_csv) if args.out_csv else REPO_ROOT / "logs" / f"{tag}.csv"
+    out_json = out_csv.with_suffix(".json")
+    out_csv.parent.mkdir(parents=True, exist_ok=True)
+
+    print(f"Device: {device}")
+    print(f"Whole-network baseline {args.ckpt}: dedup=fill rescue=False parity_drop=False "
+          f"solver_fallback=False refine_steps={args.refine_steps} hd_tol={args.hd_tol}")
+    model = load_l1_model(args.ckpt, device)
+    ds = load_dataset(args.eval_dir)
+    N = n_cases(ds) if args.max_cases is None else min(n_cases(ds), args.max_cases)
+    print(f"Eval set {args.eval_dir}: {N} cases, {int(ds['n_fp'][:N].sum())} ground-truth fixed points"
+          + ("" if "n_cert" in ds else "  (no n_cert.npy: certification unknown)"))
+
+    for k in INFER_STATS:
+        INFER_STATS[k] = 0
+    gen = torch.Generator(device=device)
+    gen.manual_seed(args.baseline_seed)
+    rows = [evaluate_case(model, ds, i, args, gen, device) for i in range(N)]
+
+    summary = {"all": summarize(rows)}
+    if "n_cert" in ds:
+        summary["certified"] = summarize([r for r in rows if r["certified"] == 1])
+    summary["infer_stats"] = dict(INFER_STATS)
+    summary["config"] = vars(args)
+
+    print(f"\n{'=' * 100}")
+    for name in ("all", "certified"):
+        if name in summary:
+            print_summary(name, summary[name])
+    print(f"  inference calls: L1 {INFER_STATS['l1_calls']}  L3 {INFER_STATS['l3_calls']}")
+    print(f"{'=' * 100}")
+
+    with open(out_csv, "w", newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=list(rows[0].keys()))
+        writer.writeheader()
+        writer.writerows(rows)
+    with open(out_json, "w") as fh:
+        json.dump(summary, fh, indent=2)
+    print(f"Per-case results: {out_csv}\nSummary: {out_json}")
+
+
+if __name__ == "__main__":
+    main()===== exhaust_gen/eval_homotopy.py =====
+"""Scores of the homotopy-continuation baseline (homotopy/solve_hc.jl) against the composition labels.
+
+    PYTHONPATH=$REPO python exhaust_gen/eval_homotopy.py --data_root work/full/compositions \
+        --hc_root work/homotopy --sets test_3p3 test_4p4 test_5p5 test_6p6 --max_cases 100 \
+        --out logs/homotopy/summary
+
+Per case the positive real roots found by homotopy continuation (imaginary part below 1e-6 relative)
+are merged (solver.cluster_roots), classified by the eigenvalues of the analytic Jacobian
+(solver.root_properties, the stability classes of the labels) and scored with
+eval_metrics.case_metrics. fp_hits_loose: labelled points recovered by the roots with imaginary part
+below 1e-3 (diagnostic: labelled points lost only to the strict tolerance). A case whose mixed volume
+exceeded the path cap is unsolved and scored with no points. extra = roots that match no label: every
+positive real root is a fixed point, so extra > 0 means the label solver missed fixed points.
+
+Time per path: median of seconds / paths over the solved cases of a set. Projected seconds of every
+case: its measured time when solved, its mixed volume times the set's time per path otherwise.
+
+Per set (all cases, and solved cases only): solved share, count_exact, fp_hd, fp_hd with loose
+roots, stable_acc, cases with extra roots, measured median and mean seconds, ms per path, projected
+median and largest seconds, median paths, diverged and failed shares of the tracked paths.
+Outputs: <out>.csv (one row per case) and <out>.txt.
+"""
+import argparse
+import csv
+import sys
+from pathlib import Path
+
+import numpy as np
+import torch
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO_ROOT))
+
+from composition_dataset import case_fixed_points, load_dataset, n_cases
+from eval_metrics import case_metrics, match_fixed_points
+from solver import cluster_roots, prepare_params, root_properties
+
+HD_TOL = 0.5
+PAR_KEYS = ("P", "K", "adj", "T", "nh", "F")
+COUNT_KEYS = ("mixed_volume", "paths", "success", "diverged", "failed", "singular", "solved")
+FIELDS = ["set", "genes", "case", "certified", "solved", "mixed_volume", "paths", "success", "diverged",
+          "failed", "singular", "seconds", "projected_seconds", "n_gt", "n_pred", "count_exact", "fp_hits",
+          "fp_hits_loose", "stable_acc", "extra"]
+
+
+def merged(x, n):
+    x = np.asarray(x, dtype=np.float64).reshape(-1, n)
+    return cluster_roots(x) if x.shape[0] > 0 else x
+
+
+def hc_case(path, ds, i, device):
+    """(merged strict roots, their stability classes, merged loose roots, file fields) of one case."""
+    z = np.load(path)
+    n = ds["P"].shape[1]
+    roots, loose = merged(z["x"], n), merged(z["x_loose"], n)
+    par = {k: np.asarray(ds[k][i], dtype=np.float64)[None] for k in PAR_KEYS}
+    stab = root_properties([roots], prepare_params(par, 0.05, device))["stab"]
+    fields = {k: int(z[k][0]) for k in COUNT_KEYS}
+    fields["seconds"] = float(z["seconds"][0])
+    return roots, stab, loose, fields
+
+
+def score_set(name, ds_dir, hc_dir, max_cases, device):
+    ds = load_dataset(ds_dir)
+    N = min(n_cases(ds), max_cases)
+    rows = []
+    for i in range(N):
+        f = hc_dir / f"case_{i:04d}.npz"
+        if not f.exists():
+            raise FileNotFoundError(f"{f} missing: the homotopy run of {name} is incomplete")
+        roots, stab, loose, fl = hc_case(f, ds, i, device)
+        gt_fps, gt_stab = case_fixed_points(ds, i)
+        met = case_metrics(roots, stab, gt_fps, gt_stab, HD_TOL)
+        rows.append({"set": name, "genes": int(ds["P"].shape[1]), "case": i,
+                     "certified": int(ds["n_cert"][i]) if "n_cert" in ds else -1,
+                     **{k: fl[k] for k in COUNT_KEYS}, "seconds": fl["seconds"], "projected_seconds": float("nan"),
+                     "n_gt": met["n_gt"], "n_pred": met["n_pred"], "count_exact": met["count_exact"],
+                     "fp_hits": met["fp_hits"], "fp_hits_loose": len(match_fixed_points(gt_fps, loose, HD_TOL)),
+                     "stable_acc": met["stable_acc"], "extra": met["n_pred"] - met["fp_hits"]})
+    solved = [r for r in rows if r["solved"] and r["paths"] > 0]
+    sec_per_path = float(np.median([r["seconds"] / r["paths"] for r in solved])) if solved else float("nan")
+    for r in rows:
+        r["projected_seconds"] = r["seconds"] if r["solved"] else r["mixed_volume"] * sec_per_path
+    return rows, sec_per_path
+
+
+def summary_line(name, genes, subset, g, sec_per_path):
+    if not g:
+        return f"{name:<10} {genes:5d} {subset:<7} {0:5d}"
+    n_gt = sum(r["n_gt"] for r in g)
+    sa = [r["stable_acc"] for r in g if not np.isnan(r["stable_acc"])]
+    sec = np.array([r["seconds"] for r in g if r["solved"]])
+    proj = np.array([r["projected_seconds"] for r in g])
+    paths = sum(r["paths"] for r in g)
+    nan = float("nan")
+    return (f"{name:<10} {genes:5d} {subset:<7} {len(g):5d} {np.mean([r['solved'] for r in g]):6.3f} "
+            f"{np.mean([r['count_exact'] for r in g]):6.3f} {sum(r['fp_hits'] for r in g) / max(n_gt, 1):6.3f} "
+            f"{sum(r['fp_hits_loose'] for r in g) / max(n_gt, 1):6.3f} {(np.mean(sa) if sa else nan):6.3f} "
+            f"{sum(r['extra'] > 0 for r in g):5d} {(np.median(sec) if sec.size else nan):9.1f} "
+            f"{(sec.mean() if sec.size else nan):9.1f} {1e3 * sec_per_path:7.2f} {np.median(proj):11.3g} "
+            f"{proj.max():11.3g} {int(np.median([r['mixed_volume'] for r in g])):10d} "
+            f"{(sum(r['diverged'] for r in g) / paths if paths else nan):6.3f} "
+            f"{(sum(r['failed'] for r in g) / paths if paths else nan):6.3f}")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--data_root", required=True)
+    ap.add_argument("--hc_root", required=True)
+    ap.add_argument("--sets", nargs="+", required=True)
+    ap.add_argument("--max_cases", type=int, default=100)
+    ap.add_argument("--out", required=True)
+    args = ap.parse_args()
+    device = torch.device("cpu")
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+
+    rows, rates = [], {}
+    for s in args.sets:
+        r, rate = score_set(s, str(Path(args.data_root) / s), Path(args.hc_root) / s, args.max_cases, device)
+        rows += r
+        rates[s] = rate
+
+    with open(out.with_suffix(".csv"), "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=FIELDS)
+        w.writeheader()
+        w.writerows(rows)
+
+    lines = [f"{'set':<10} {'genes':>5} {'subset':<7} {'cases':>5} {'solved':>6} {'count':>6} {'fp_hd':>6} "
+             f"{'fp_lse':>6} {'stab':>6} {'extra':>5} {'median s':>9} {'mean s':>9} {'ms/path':>7} "
+             f"{'proj med s':>11} {'proj max s':>11} {'med paths':>10} {'diverg':>6} {'failed':>6}"]
+    for s in args.sets:
+        g = [r for r in rows if r["set"] == s]
+        lines.append(summary_line(s, g[0]["genes"], "all", g, rates[s]))
+        lines.append(summary_line(s, g[0]["genes"], "solved", [r for r in g if r["solved"]], rates[s]))
+    lines.append("\nfp_lse: fp_hd with roots of imaginary part below 1e-3; extra: cases with a positive real root that "
+                 "matches no label; diverg / failed: shares of tracked paths that diverged (at infinity or zero) / failed; "
+                 "proj: measured seconds, or mixed volume x ms/path for unsolved cases")
+    with open(out.with_suffix(".txt"), "w") as fh:
+        fh.write("\n".join(lines) + "\n")
+    print("\n".join(lines))
+
+
+if __name__ == "__main__":
+    main()===== exhaust_gen/gen_composition_eval_N.py =====
+"""Composition dataset generator: SCC_A (na genes, root) -> SCC_B (nb genes, forced).
+
+    PYTHONPATH=$REPO python exhaust_gen/gen_composition_eval_N.py \
+        --corpus_cache $SCRATCH/corpus_exhaust_A/cache --out_dir <dir> \
+        --split test --na 4 --nb 5 --n_cases 500 --n_cross 2 --seed 3101
+
+Each case
+  SCC_A, SCC_B  two parameterized samples of Corpus A (genes 0..na-1 and na..na+nb-1), drawn
+                from one Corpus A topology split
+  cross edges   n_cross distinct A -> B edges (no B -> A, so the condensation has two SCCs);
+                Hill parameters drawn with the Corpus A switch-phase prior (generate.py phase 1):
+                threshold within a factor 10^0.8 of the geometric middle of the source gene's
+                expression range, fold-change 10..100 (activation) or 0.01..0.2 (repression),
+                Hill coefficient from the phase-1 weights
+  ground truth  the full (na + nb)-gene system solved with the Corpus A solver; n_cert records
+                whether the solve is Brouwer-certified
+
+Splits (--split is required)
+  Corpus A splits are disjoint by topology isomorphism class and Layer I trains on the train
+  split only. Use train for fine-tuning data, val for checkpoint selection and test for reported
+  results: a test-split case contains SCC topologies Layer I never trained on. The Corpus A
+  sample indices of both SCCs are stored in source.npy, so overlap between datasets is checkable.
+
+Output: composition_dataset layout (fp_state in float64) plus meta.json with the arguments.
+"""
+import argparse
+import math
+import sys
+from collections import Counter
+from pathlib import Path
+
+import numpy as np
+import torch
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO_ROOT))
+
+from composition_dataset import save_dataset
+from data import SPLIT_TEST, SPLIT_TRAIN, SPLIT_VAL, open_cache
+from solver import SolverConfig, solve_draws
+
+SPLIT_CODES = {"train": SPLIT_TRAIN, "val": SPLIT_VAL, "test": SPLIT_TEST}
+MAX_TOTAL_GENES = 12
+# seeds[n - 2] random seeds in the first two rounds for an n-gene system, n = 2 .. 12
+SCFG = SolverConfig(seeds=tuple(96 + 32 * i for i in range(MAX_TOTAL_GENES - 1)), rounds=10,
+                    newton_steps=200, tol=1e-12, accept_tol=1e-9, eps_box=0.05,
+                    max_corners=256, confirm=True)
+# generate.py phase-1 Hill coefficient weights for n_Hill = 1 .. 5
+HILL_WEIGHTS_SWITCH = (0.00, 0.10, 0.30, 0.35, 0.25)
+
+
+def split_samples(a, n_genes, split):
+    """Corpus A samples with n_genes genes, in the topology split, with at least one fixed point."""
+    s_graph = np.asarray(a["s_graph"]).astype(np.int64)
+    g_n = np.asarray(a["g_n"]).astype(np.int64)[s_graph]
+    g_split = np.asarray(a["g_split"]).astype(np.int64)[s_graph]
+    n_fp = np.asarray(a["s_n_fp"]).astype(np.int64)
+    idx = np.nonzero((g_n == n_genes) & (g_split == SPLIT_CODES[split]) & (n_fp >= 1))[0]
+    print(f"  {idx.size} {n_genes}-gene samples in the {split} split")
+    if idx.size < 2:
+        raise RuntimeError(f"fewer than two {n_genes}-gene samples in the {split} split")
+    return idx
+
+
+def scc_params(a, si):
+    """(adj, P, K, T, nh, F) of Corpus A sample si: [n, n] and [n] arrays in float64."""
+    g = int(a["s_graph"][si])
+    n = int(a["g_n"][g])
+    ne = int(a["g_n_edges"][g])
+    e0 = int(a["g_edge_ptr"][g])
+    p0 = int(a["s_ep_ptr"][si])
+    src = np.asarray(a["e_src"][e0:e0 + ne], dtype=np.int64)
+    tgt = np.asarray(a["e_tgt"][e0:e0 + ne], dtype=np.int64)
+    adj = np.zeros((n, n))
+    T, nh, F = np.ones((n, n)), np.ones((n, n)), np.ones((n, n))
+    adj[src, tgt] = a["e_sgn"][e0:e0 + ne]
+    T[src, tgt] = a["ep_T"][p0:p0 + ne]
+    nh[src, tgt] = a["ep_nh"][p0:p0 + ne]
+    F[src, tgt] = a["ep_F"][p0:p0 + ne]
+    P = np.asarray(a["s_P"][si, :n], dtype=np.float64)
+    K = np.asarray(a["s_K"][si, :n], dtype=np.float64)
+    return adj, P, K, T, nh, F
+
+
+def draw_cross_edges(na, nb, n_cross, rng):
+    """n_cross distinct (source in A, target in B, sign) triples."""
+    if n_cross > na * nb:
+        raise ValueError(f"n_cross={n_cross} exceeds the {na * nb} possible A -> B edges")
+    pairs = rng.choice(na * nb, size=n_cross, replace=False)
+    return [(int(p // nb), int(p % nb), float(rng.choice([-1.0, 1.0]))) for p in pairs]
+
+
+def compose(block_a, block_b, cross_edges, rng):
+    """Full system (adj, P, K, T, nh, F) of SCC_A -> SCC_B with fresh cross-edge parameters."""
+    adj_a, P_a, K_a, T_a, nh_a, F_a = block_a
+    adj_b, P_b, K_b, T_b, nh_b, F_b = block_b
+    na, nb = P_a.shape[0], P_b.shape[0]
+    n = na + nb
+    adj = np.zeros((n, n))
+    T, nh, F = np.ones((n, n)), np.ones((n, n)), np.ones((n, n))
+    for M, ma, mb in ((adj, adj_a, adj_b), (T, T_a, T_b), (nh, nh_a, nh_b), (F, F_a, F_b)):
+        M[:na, :na] = ma
+        M[na:, na:] = mb
+    P = np.concatenate([P_a, P_b])
+    K = np.concatenate([K_a, K_b])
+    # expression range of every SCC_A gene: P/K times the product of the fold-changes into it
+    gain_in = np.where(adj_a != 0, F_a, 1.0).prod(axis=0)
+    for sa, tb, sg in cross_edges:
+        tgt = na + tb
+        middle = P_a[sa] / K_a[sa] * math.sqrt(gain_in[sa])
+        adj[sa, tgt] = sg
+        T[sa, tgt] = float(np.clip(middle * 10.0 ** rng.uniform(-0.8, 0.8), 1e-3, 1e9))
+        nh[sa, tgt] = float(rng.choice(5, p=HILL_WEIGHTS_SWITCH) + 1)
+        if sg > 0:
+            F[sa, tgt] = float(math.exp(rng.uniform(math.log(10.0), math.log(100.0))))
+        else:
+            F[sa, tgt] = float(math.exp(rng.uniform(math.log(0.01), math.log(0.2))))
+    return adj, P, K, T, nh, F
+
+
+def solve_case(adj, P, K, T, nh, F, seed, device):
+    """(fp_state [k, n] float64, fp_stab [k] uint8, certified) of the full system."""
+    gen = torch.Generator(device=device)
+    gen.manual_seed(seed)
+    par = {"P": P[None], "K": K[None], "adj": adj[None], "T": T[None], "nh": nh[None], "F": F[None]}
+    res = solve_draws(par, SCFG, P.shape[0], gen, device)
+    k = int(res["counts"][0])
+    states = res["state"][:k].astype(np.float64).reshape(k, P.shape[0])
+    return states, res["stab"][:k].astype(np.uint8), bool(res["cons"][0])
+
+
+def parse_args(argv=None):
+    ap = argparse.ArgumentParser(description="Composition dataset SCC_A -> SCC_B")
+    ap.add_argument("--corpus_cache", required=True, help="Corpus A cache directory")
+    ap.add_argument("--out_dir", required=True)
+    ap.add_argument("--split", required=True, choices=sorted(SPLIT_CODES),
+                    help="Corpus A topology split both SCCs are drawn from")
+    ap.add_argument("--na", type=int, required=True, help="genes in SCC_A (root)")
+    ap.add_argument("--nb", type=int, required=True, help="genes in SCC_B (forced)")
+    ap.add_argument("--n_cases", type=int, default=500)
+    ap.add_argument("--n_cross", type=int, default=2, help="A -> B edges per case")
+    ap.add_argument("--seed", type=int, required=True)
+    ap.add_argument("--no_cuda", action="store_true")
+    return ap.parse_args(argv)
+
+
+def main(argv=None):
+    args = parse_args(argv)
+    na, nb = args.na, args.nb
+    if na + nb > MAX_TOTAL_GENES:
+        raise ValueError(f"na + nb = {na + nb} exceeds {MAX_TOTAL_GENES} (solver seed table)")
+    device = torch.device("cpu" if args.no_cuda or not torch.cuda.is_available() else "cuda")
+    print(f"Device: {device}  SCC sizes {na}+{nb}  split {args.split}  seed {args.seed}")
+
+    a = open_cache(args.corpus_cache)
+    pool_a = split_samples(a, na, args.split)
+    pool_b = pool_a if nb == na else split_samples(a, nb, args.split)
+    rng = np.random.default_rng(args.seed)
+
+    rows = {k: [] for k in ("adj", "P", "K", "T", "nh", "F", "n_fp", "n_cert", "source")}
+    fps_all, stab_all = [], []
+    for case_i in range(args.n_cases):
+        if nb == na:
+            ia, ib = rng.choice(pool_a.size, size=2, replace=False)
+            si_a, si_b = int(pool_a[ia]), int(pool_a[ib])
+        else:
+            si_a = int(pool_a[rng.integers(pool_a.size)])
+            si_b = int(pool_b[rng.integers(pool_b.size)])
+        cross = draw_cross_edges(na, nb, args.n_cross, rng)
+        adj, P, K, T, nh, F = compose(scc_params(a, si_a), scc_params(a, si_b), cross, rng)
+        fps, stab, cert = solve_case(adj, P, K, T, nh, F, args.seed * 1_000_003 + case_i, device)
+
+        rows["adj"].append(adj.astype(np.float32))
+        for key, v in (("P", P), ("K", K), ("T", T), ("nh", nh), ("F", F)):
+            rows[key].append(v)
+        rows["n_fp"].append(fps.shape[0])
+        rows["n_cert"].append(int(cert))
+        rows["source"].append((si_a, si_b))
+        fps_all.append(fps)
+        stab_all.append(stab)
+
+        if (case_i + 1) % 50 == 0:
+            print(f"  {case_i + 1}/{args.n_cases}  fixed points {sum(rows['n_fp'])}  "
+                  f"certified {np.mean(rows['n_cert']):.1%}", flush=True)
+
+    n_total = na + nb
+    ds = {
+        "adj": np.stack(rows["adj"]),
+        "P": np.stack(rows["P"]), "K": np.stack(rows["K"]),
+        "T": np.stack(rows["T"]), "nh": np.stack(rows["nh"]), "F": np.stack(rows["F"]),
+        "n_fp": np.asarray(rows["n_fp"], dtype=np.int32),
+        "n_cert": np.asarray(rows["n_cert"], dtype=np.uint8),
+        "source": np.asarray(rows["source"], dtype=np.int64),
+        "fp_state": (np.concatenate(fps_all) if fps_all else np.zeros((0, n_total))),
+        "fp_stab": (np.concatenate(stab_all) if stab_all else np.zeros(0, dtype=np.uint8)),
+    }
+    save_dataset(args.out_dir, ds, meta={"generator": "gen_composition_eval_N", **vars(args)})
+
+    n_fp = ds["n_fp"]
+    print(f"\nGenerated {n_fp.size} cases, {int(n_fp.sum())} fixed points")
+    print(f"  Brouwer-certified: {int(ds['n_cert'].sum())}/{n_fp.size} ({ds['n_cert'].mean():.1%})")
+    print(f"  even or zero ground-truth counts: {int((n_fp % 2 == 0).sum())}")
+    for k, c in sorted(Counter(n_fp.tolist()).items()):
+        print(f"    gt={k}: {c} cases")
+    print(f"Saved to {args.out_dir}")
+
+
+if __name__ == "__main__":
+    main()
+===== exhaust_gen/gen_composition_eval.py =====
+"""3+3 composition dataset: gen_composition_eval_N.py with --na 3 --nb 3.
+
+    PYTHONPATH=$REPO python exhaust_gen/gen_composition_eval.py \
+        --corpus_cache $SCRATCH/corpus_exhaust_A/cache --out_dir <dir> \
+        --split test --n_cases 500 --n_cross 2 --seed 3101
+
+Every other argument and the output layout are those of gen_composition_eval_N.py, the single
+implementation of composition generation.
+"""
+import sys
+
+from gen_composition_eval_N import main
+
+if __name__ == "__main__":
+    main(["--na", "3", "--nb", "3"] + sys.argv[1:])
+===== exhaust_gen/gen_dag_eval.py =====
+"""Composition datasets on a condensation DAG of several SCCs.
+
+    PYTHONPATH=$REPO python exhaust_gen/gen_dag_eval.py \
+        --corpus_cache work/full/corpusA/cache --out_dir work/full/compositions/test_dag_diamond3333 \
+        --split test --sizes 3 3 3 3 --edges 0-1 0-2 1-3 2-3 --n_cases 500 --n_cross 2 --seed 5106 --no_cuda
+
+Each case
+  SCCs          one parameterized Corpus A sample per entry of --sizes, drawn from one topology split
+                (distinct samples among SCCs of the same size); SCC i holds the next sizes[i] genes
+  cross edges   for every DAG edge i-j (i < j), n_cross distinct edges from SCC i to SCC j, with the
+                Hill-parameter prior of gen_composition_eval_N. The threshold is centred on the
+                source gene's expression range including the cross edges into it drawn before (edges
+                are drawn in order of source SCC), so a two-SCC DAG uses exactly the prior of
+                gen_composition_eval_N
+  ground truth  the full system solved with gen_composition_eval_N.SCFG; n_cert records whether the
+                solve is Brouwer-certified
+Every Corpus A sample is strongly connected and edges go from lower to higher index, so the
+condensation of every case is exactly the given DAG.
+
+Output: composition_dataset layout (fp_state in float64), source [cases, n_scc] holding the Corpus A
+sample index of every SCC, plus meta.json with the arguments.
+"""
+import argparse
+import math
+import sys
+from collections import Counter
+from pathlib import Path
+
+import numpy as np
+import torch
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO_ROOT))
+
+from composition_dataset import save_dataset
+from data import open_cache
+from exhaust_gen.gen_composition_eval_N import (HILL_WEIGHTS_SWITCH, MAX_TOTAL_GENES, SPLIT_CODES,
+                                                scc_params, solve_case, split_samples)
+
+
+def parse_edges(edges, n_scc):
+    """Sorted (i, j) pairs from 'i-j' strings; every SCC must take part in an edge."""
+    out = []
+    for e in edges:
+        i, j = (int(v) for v in e.split("-"))
+        if not 0 <= i < j < n_scc:
+            raise ValueError(f"edge {e}: need 0 <= i < j < {n_scc}")
+        out.append((i, j))
+    if len(set(out)) != len(out):
+        raise ValueError("repeated edge")
+    if n_scc > 1 and {v for e in out for v in e} != set(range(n_scc)):
+        raise ValueError("every SCC must be the source or target of an edge")
+    return sorted(out)
+
+
+def draw_sccs(pools, sizes, rng):
+    """Corpus A sample index of every SCC; SCCs of the same size get distinct samples."""
+    picks = {}
+    for size in dict.fromkeys(sizes):
+        m = sizes.count(size)
+        pool = pools[size]
+        if m > pool.size:
+            raise RuntimeError(f"{m} SCCs of {size} genes but only {pool.size} samples")
+        picks[size] = [int(v) for v in pool[rng.choice(pool.size, size=m, replace=False)]]
+    return [picks[size].pop(0) for size in sizes]
+
+
+def compose_dag(blocks, edges, n_cross, rng):
+    """Full system (adj, P, K, T, nh, F) of the SCC blocks joined by cross edges along the DAG edges."""
+    sizes = [b[1].shape[0] for b in blocks]
+    off = np.concatenate([[0], np.cumsum(sizes)]).astype(int)
+    n = int(off[-1])
+    adj = np.zeros((n, n))
+    T, nh, F = np.ones((n, n)), np.ones((n, n)), np.ones((n, n))
+    for i, (adj_b, _, _, T_b, nh_b, F_b) in enumerate(blocks):
+        s = slice(off[i], off[i + 1])
+        adj[s, s], T[s, s], nh[s, s], F[s, s] = adj_b, T_b, nh_b, F_b
+    P = np.concatenate([b[1] for b in blocks])
+    K = np.concatenate([b[2] for b in blocks])
+    for i, j in edges:
+        ni, nj = sizes[i], sizes[j]
+        if n_cross > ni * nj:
+            raise ValueError(f"n_cross={n_cross} exceeds the {ni * nj} possible edges {i} -> {j}")
+        for p in rng.choice(ni * nj, size=n_cross, replace=False):
+            src, tgt = int(off[i] + p // nj), int(off[j] + p % nj)
+            sg = float(rng.choice([-1.0, 1.0]))
+            # expression range of the source gene: P/K times the product of the fold-changes into it
+            gain_in = float(np.where(adj[:, src] != 0, F[:, src], 1.0).prod())
+            middle = P[src] / K[src] * math.sqrt(gain_in)
+            adj[src, tgt] = sg
+            T[src, tgt] = float(np.clip(middle * 10.0 ** rng.uniform(-0.8, 0.8), 1e-3, 1e9))
+            nh[src, tgt] = float(rng.choice(5, p=HILL_WEIGHTS_SWITCH) + 1)
+            if sg > 0:
+                F[src, tgt] = float(math.exp(rng.uniform(math.log(10.0), math.log(100.0))))
+            else:
+                F[src, tgt] = float(math.exp(rng.uniform(math.log(0.01), math.log(0.2))))
+    return adj, P, K, T, nh, F
+
+
+def parse_args(argv=None):
+    ap = argparse.ArgumentParser(description="Composition dataset on a DAG of SCCs")
+    ap.add_argument("--corpus_cache", required=True, help="Corpus A cache directory")
+    ap.add_argument("--out_dir", required=True)
+    ap.add_argument("--split", required=True, choices=sorted(SPLIT_CODES),
+                    help="Corpus A topology split every SCC is drawn from")
+    ap.add_argument("--sizes", type=int, nargs="+", required=True, help="genes per SCC, in topological order")
+    ap.add_argument("--edges", nargs="+", required=True, help="DAG edges i-j between SCC indices, i < j")
+    ap.add_argument("--n_cases", type=int, default=500)
+    ap.add_argument("--n_cross", type=int, default=2, help="cross edges per DAG edge")
+    ap.add_argument("--seed", type=int, required=True)
+    ap.add_argument("--no_cuda", action="store_true")
+    return ap.parse_args(argv)
+
+
+def main(argv=None):
+    args = parse_args(argv)
+    sizes = list(args.sizes)
+    if min(sizes) < 2:
+        raise ValueError("Corpus A SCCs have at least 2 genes")
+    if sum(sizes) > MAX_TOTAL_GENES:
+        raise ValueError(f"{sum(sizes)} genes exceed {MAX_TOTAL_GENES} (solver seed table)")
+    edges = parse_edges(args.edges, len(sizes))
+    device = torch.device("cpu" if args.no_cuda or not torch.cuda.is_available() else "cuda")
+    if device.type == "cpu":
+        torch.set_num_threads(1)
+    print(f"Device: {device}  SCC sizes {sizes}  edges {edges}  split {args.split}  seed {args.seed}")
+
+    a = open_cache(args.corpus_cache)
+    pools = {size: split_samples(a, size, args.split) for size in dict.fromkeys(sizes)}
+    rng = np.random.default_rng(args.seed)
+
+    rows = {k: [] for k in ("adj", "P", "K", "T", "nh", "F", "n_fp", "n_cert", "source")}
+    fps_all, stab_all = [], []
+    for case_i in range(args.n_cases):
+        samples = draw_sccs(pools, sizes, rng)
+        blocks = [scc_params(a, si) for si in samples]
+        adj, P, K, T, nh, F = compose_dag(blocks, edges, args.n_cross, rng)
+        fps, stab, cert = solve_case(adj, P, K, T, nh, F, args.seed * 1_000_003 + case_i, device)
+
+        rows["adj"].append(adj.astype(np.float32))
+        for key, v in (("P", P), ("K", K), ("T", T), ("nh", nh), ("F", F)):
+            rows[key].append(v)
+        rows["n_fp"].append(fps.shape[0])
+        rows["n_cert"].append(int(cert))
+        rows["source"].append(samples)
+        fps_all.append(fps)
+        stab_all.append(stab)
+
+        if (case_i + 1) % 50 == 0:
+            print(f"  {case_i + 1}/{args.n_cases}  fixed points {sum(rows['n_fp'])}  "
+                  f"certified {np.mean(rows['n_cert']):.1%}", flush=True)
+
+    n_total = sum(sizes)
+    ds = {
+        "adj": np.stack(rows["adj"]),
+        "P": np.stack(rows["P"]), "K": np.stack(rows["K"]),
+        "T": np.stack(rows["T"]), "nh": np.stack(rows["nh"]), "F": np.stack(rows["F"]),
+        "n_fp": np.asarray(rows["n_fp"], dtype=np.int32),
+        "n_cert": np.asarray(rows["n_cert"], dtype=np.uint8),
+        "source": np.asarray(rows["source"], dtype=np.int64),
+        "fp_state": (np.concatenate(fps_all) if fps_all else np.zeros((0, n_total))),
+        "fp_stab": (np.concatenate(stab_all) if stab_all else np.zeros(0, dtype=np.uint8)),
+    }
+    save_dataset(args.out_dir, ds, meta={"generator": "gen_dag_eval", **vars(args)})
+
+    n_fp = ds["n_fp"]
+    print(f"\nGenerated {n_fp.size} cases, {int(n_fp.sum())} fixed points")
+    print(f"  Brouwer-certified: {int(ds['n_cert'].sum())}/{n_fp.size} ({ds['n_cert'].mean():.1%})")
+    print(f"  even or zero ground-truth counts: {int((n_fp % 2 == 0).sum())}")
+    for k, c in sorted(Counter(n_fp.tolist()).items()):
+        print(f"    gt={k}: {c} cases")
+    print(f"Saved to {args.out_dir}")
+
+
+if __name__ == "__main__":
+    main()===== exhaust_gen/filter_hard_negatives.py =====
+"""Hard negatives: the certified cases of a mining pool on which a model fails.
+
+    PYTHONPATH=$REPO python exhaust_gen/filter_hard_negatives.py \
+        --eval_csv <eval_composition2 per-case CSV> --dataset_dir <mining pool> --out_dir <dir>
+
+A case is a hard negative when its ground-truth solve is Brouwer-certified and the model's count is
+wrong (or, with --fp_hd_thresh, its fp_hd is below the threshold). Uncertified cases are never
+selected: a model "fails" on them because the label is incomplete (zero or even counts included).
+
+Protocol: the mining pool is training data. Generate it from the Corpus A train split, and never
+evaluate on it or on any dataset derived from it; reported results come from separately generated
+test-split datasets. The output records the pool and the selected indices in meta.json.
+
+The CSV must come from eval_composition2.py run on the same dataset: one row per case, columns
+case and count_exact (and fp_hd for --fp_hd_thresh).
+"""
+import argparse
+import csv
+import sys
+from pathlib import Path
+
+import numpy as np
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO_ROOT))
+
+from composition_dataset import load_dataset, n_cases, save_dataset, subset
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Filter a mining pool to its hard negatives")
+    ap.add_argument("--eval_csv", required=True, help="Per-case CSV of eval_composition2.py")
+    ap.add_argument("--dataset_dir", required=True, help="Mining pool (composition dataset)")
+    ap.add_argument("--out_dir", required=True)
+    ap.add_argument("--fp_hd_thresh", type=float, default=None,
+                    help="Also select certified cases with fp_hd below this threshold")
+    args = ap.parse_args(argv)
+
+    ds = load_dataset(args.dataset_dir)
+    n = n_cases(ds)
+    if "n_cert" not in ds:
+        raise RuntimeError(f"{args.dataset_dir} has no n_cert.npy; hard negatives need certified "
+                           "labels, regenerate the pool with gen_composition_eval_N.py")
+
+    with open(args.eval_csv, newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    cases = sorted(int(r["case"]) for r in rows)
+    if cases != list(range(n)):
+        raise RuntimeError(f"{args.eval_csv} does not hold exactly one row per case of "
+                           f"{args.dataset_dir} ({len(rows)} rows, {n} cases)")
+
+    selected = []
+    for r in rows:
+        i = int(r["case"])
+        if not ds["n_cert"][i]:
+            continue
+        wrong_count = int(float(r["count_exact"])) == 0
+        weak_pos = (args.fp_hd_thresh is not None and r["fp_hd"] not in ("", "nan")
+                    and float(r["fp_hd"]) < args.fp_hd_thresh)
+        if wrong_count or weak_pos:
+            selected.append(i)
+    selected.sort()
+    n_cert = int(ds["n_cert"].sum())
+    print(f"Hard negatives: {len(selected)} of {n_cert} certified cases "
+          f"({100.0 * len(selected) / max(n_cert, 1):.1f}%), pool {n} cases")
+    if not selected:
+        print("Nothing selected; no dataset written.")
+        return
+
+    out = subset(ds, np.asarray(selected, dtype=np.int64))
+    save_dataset(args.out_dir, out, meta={
+        "generator": "filter_hard_negatives",
+        "pool": str(Path(args.dataset_dir).resolve()),
+        "eval_csv": str(Path(args.eval_csv).resolve()),
+        "criterion": {"count_wrong": True, "fp_hd_thresh": args.fp_hd_thresh, "certified_only": True},
+        "pool_index": selected,
+    })
+    print(f"Written {len(selected)} cases, {int(out['n_fp'].sum())} fixed points -> {args.out_dir}")
+
+
+if __name__ == "__main__":
+    main()
+===== exhaust_gen/merge_datasets.py =====
+"""Concatenate composition datasets (composition_dataset layout) into one.
+
+    PYTHONPATH=$REPO python exhaust_gen/merge_datasets.py --in_dirs <dir> [<dir> ...] --out_dir <dir>
+
+Every per-case array (including n_cert and source) is carried over and fp_ptr is rebuilt; the
+input directories are recorded in meta.json. Datasets must have the same gene count, and n_cert /
+source must be present in all inputs or in none.
+"""
+import argparse
+import sys
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO_ROOT))
+
+from composition_dataset import concat, load_dataset, n_cases, save_dataset
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Concatenate composition datasets")
+    ap.add_argument("--in_dirs", required=True, nargs="+")
+    ap.add_argument("--out_dir", required=True)
+    args = ap.parse_args(argv)
+
+    dss = [load_dataset(d) for d in args.in_dirs]
+    for d, ds in zip(args.in_dirs, dss):
+        print(f"  {d}: {n_cases(ds)} cases")
+    out = concat(dss)
+    save_dataset(args.out_dir, out, meta={"generator": "merge_datasets",
+                                          "parents": [str(Path(d).resolve()) for d in args.in_dirs],
+                                          "cases_per_parent": [n_cases(ds) for ds in dss]})
+    print(f"Merged {n_cases(out)} cases, {int(out['n_fp'].sum())} fixed points -> {args.out_dir}")
+
+
+if __name__ == "__main__":
+    main()
+===== exhaust_gen/gen_corpus_d.py =====
+"""Corpus D: composition training data for Layer III, written as Corpus C shards.
+
+    PYTHONPATH=$REPO python exhaust_gen/gen_corpus_d.py \
+        --corpus_cache $SCRATCH/corpus_exhaust_A/cache --out_dir $SCRATCH/corpus_d/shards \
+        --split train --na 3 --nb 3 --n_cases 50000 --n_cross 2 --shard_size 1000 --seed 0
+
+Each case is an SCC_A -> SCC_B composition drawn and solved exactly as in
+gen_composition_eval_N.py (same split rules, same cross-edge prior, same solver settings). Its
+branches come from branch_labels.extract_case_labels, the labels the end-to-end fine-tuning uses:
+the root branch, then one branch of SCC_B for EVERY distinct SCC_A fixed point (stable or not,
+since the inference pipeline forces SCC_B from every root fixed point), each with the fixed points,
+stability classes, characteristic polynomials, residuals and Brouwer index sum of its own block.
+Cases whose solve is not certified or whose branch labels are not valid are skipped and counted.
+
+Run several jobs into one shard directory with distinct --shard_offset values (for example one per
+size pair); data_c.build_cache_c merges every corpus_c_shard_XXXX.npz it finds there.
+"""
+import argparse
+import sys
+from collections import Counter, defaultdict
+from pathlib import Path
+
+import numpy as np
+import torch
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO_ROOT))
+
+from assemble import decompose_grn, thomas_class
+from branch_labels import extract_case_labels
+from data import N_MAX, open_cache
+from gen_composition_eval_N import (SPLIT_CODES, compose, draw_cross_edges, scc_params, solve_case,
+                                    split_samples)
+
+SCHEMA_VERSION = 2
+
+# (key, dtype, trailing shape) of every per-row array of a Corpus C shard
+FIELDS = (
+    ("dag_n_sccs", np.int32, ()), ("dag_n_edges", np.int32, ()), ("dag_family", np.int32, ()),
+    ("dag_shape", np.int32, ()), ("dag_depth", np.int32, ()), ("dag_max_fanin", np.int32, ()),
+    ("dag_n_reconv", np.int32, ()), ("dag_n_roots", np.int32, ()), ("dag_all_solved", np.bool_, ()),
+    ("scc_n", np.int32, ()), ("scc_tc", np.int32, ()), ("scc_dag_id", np.int32, ()),
+    ("scc_topo_rank", np.int32, ()), ("scc_depth", np.int32, ()), ("scc_n_parents", np.int32, ()),
+    ("scc_truncated", np.bool_, ()), ("scc_sign", np.float32, (N_MAX, N_MAX)),
+    ("scc_P", np.float32, (N_MAX,)), ("scc_K", np.float32, (N_MAX,)),
+    ("scc_ep_T", np.float32, (N_MAX, N_MAX)), ("scc_ep_nh", np.float32, (N_MAX, N_MAX)),
+    ("scc_ep_F", np.float32, (N_MAX, N_MAX)),
+    ("iedge_src_scc", np.int32, ()), ("iedge_src_gene", np.int32, ()),
+    ("iedge_tgt_scc", np.int32, ()), ("iedge_tgt_gene", np.int32, ()),
+    ("iedge_T", np.float32, ()), ("iedge_nh", np.float32, ()), ("iedge_F", np.float32, ()),
+    ("branch_scc", np.int32, ()), ("branch_key", np.int64, ()), ("branch_cons", np.bool_, ()),
+    ("branch_bsum", np.float32, ()), ("branch_u", np.float32, (N_MAX,)),
+    ("link_parent_branch", np.int32, ()), ("link_parent_fp", np.int32, ()),
+    ("bfp_x", np.float32, (N_MAX,)), ("bfp_charpoly", np.float32, (N_MAX,)),
+    ("bfp_stab", np.int32, ()), ("bfp_hopf", np.float32, ()), ("bfp_zeroeig", np.float32, ()),
+    ("bfp_resid", np.float32, ()),
+)
+
+
+def _pad1(a, fill):
+    out = np.full(N_MAX, fill, dtype=np.float32)
+    out[:a.shape[0]] = a
+    return out
+
+
+def _pad2(a, fill):
+    out = np.full((N_MAX, N_MAX), fill, dtype=np.float32)
+    out[:a.shape[0], :a.shape[1]] = a
+    return out
+
+
+def _ptr(counts):
+    p = np.zeros(len(counts) + 1, dtype=np.int64)
+    np.cumsum(np.asarray(counts, dtype=np.int64), out=p[1:])
+    return p
+
+
+class ShardWriter:
+    """Accumulates cases in the Corpus C shard layout (indices local to the shard; build_cache_c
+    shifts them when merging). SCCs of a DAG, iedges of a DAG, branches of an SCC, fixed points
+    and links of a branch are stored contiguously, so the CSR pointers are running sums."""
+
+    def __init__(self):
+        self.rows = defaultdict(list)
+        self.dag_scc, self.dag_edge, self.scc_branch, self.branch_fp, self.branch_link = [], [], [], [], []
+        self.n_cases = 0
+
+    def add_case(self, case, dag, labels):
+        r = self.rows
+        dag_id = len(self.dag_scc)
+        scc0 = len(r["scc_n"])
+        branch0 = len(r["branch_scc"])
+
+        depth = {}
+        for scc in dag.sccs:                                         # topological order
+            depth[scc.scc_id] = 0 if not scc.parents else 1 + max(depth[p] for p in scc.parents)
+        iedges = [(sa, sb, lj, gi, gj) for (sa, sb), m in dag.inter_edges.items()
+                  for lj, lst in m.items() for gi, gj in lst]
+
+        r["dag_n_sccs"].append(len(dag.sccs))
+        r["dag_n_edges"].append(len(iedges))
+        r["dag_family"].append(0)
+        r["dag_shape"].append(0)
+        r["dag_depth"].append(max(depth.values()) + 1)
+        r["dag_max_fanin"].append(max(len(s.parents) for s in dag.sccs))
+        r["dag_n_reconv"].append(sum(len(s.parents) > 1 for s in dag.sccs))
+        r["dag_n_roots"].append(len(dag.roots))
+        r["dag_all_solved"].append(True)
+        self.dag_scc.append(len(dag.sccs))
+        self.dag_edge.append(len(iedges))
+
+        n_branches = Counter(b.scc_id for b in labels.branches)
+        for scc in dag.sccs:
+            tc, _ = thomas_class(scc.adj_intra)
+            r["scc_n"].append(scc.n)
+            r["scc_tc"].append(tc)
+            r["scc_dag_id"].append(dag_id)
+            r["scc_topo_rank"].append(scc.scc_id)
+            r["scc_depth"].append(depth[scc.scc_id])
+            r["scc_n_parents"].append(len(scc.parents))
+            r["scc_truncated"].append(False)
+            r["scc_sign"].append(_pad2(scc.adj_intra.astype(np.float32), 0.0))
+            r["scc_P"].append(_pad1(scc.P, 1.0))
+            r["scc_K"].append(_pad1(scc.K, 1.0))
+            r["scc_ep_T"].append(_pad2(scc.T, 1.0))
+            r["scc_ep_nh"].append(_pad2(scc.nh, 1.0))
+            r["scc_ep_F"].append(_pad2(scc.F, 1.0))
+            self.scc_branch.append(n_branches[scc.scc_id])
+
+        for sa, sb, lj, gi, gj in iedges:
+            r["iedge_src_scc"].append(scc0 + sa)
+            r["iedge_src_gene"].append(dag.sccs[sa].genes.index(gi))
+            r["iedge_tgt_scc"].append(scc0 + sb)
+            r["iedge_tgt_gene"].append(lj)
+            r["iedge_T"].append(case["T"][gi, gj])
+            r["iedge_nh"].append(case["nh"][gi, gj])
+            r["iedge_F"].append(case["F"][gi, gj])
+
+        for bi, b in enumerate(labels.branches):
+            r["branch_scc"].append(scc0 + b.scc_id)
+            r["branch_key"].append(bi)
+            r["branch_cons"].append(b.consistent)
+            r["branch_bsum"].append(b.bsum)
+            r["branch_u"].append(_pad1(b.u, 1.0))
+            for pid, x_par in b.parent_states.items():
+                pb = b.parent_branch[pid]
+                parent_fps = labels.branches[pb].fps
+                d = np.abs(np.log(np.maximum(parent_fps, 1e-300)) -
+                           np.log(np.maximum(x_par, 1e-300))[None]).max(axis=1)
+                r["link_parent_branch"].append(branch0 + pb)
+                r["link_parent_fp"].append(int(d.argmin()))
+            for j in range(b.k):
+                r["bfp_x"].append(_pad1(b.fps[j], 0.0))
+                r["bfp_charpoly"].append(_pad1(b.charpoly[j], 0.0))
+                r["bfp_stab"].append(int(b.stab[j]))
+                r["bfp_hopf"].append(b.hopf[j])
+                r["bfp_zeroeig"].append(b.zeroeig[j])
+                r["bfp_resid"].append(b.resid[j])
+            self.branch_fp.append(b.k)
+            self.branch_link.append(len(b.parent_states))
+        self.n_cases += 1
+
+    def save(self, path):
+        r = self.rows
+        arrays = {
+            "_sizes": np.array([len(r["dag_n_sccs"]), len(r["scc_n"]), len(r["iedge_src_scc"]),
+                                len(r["branch_scc"]), len(r["link_parent_branch"]), len(r["bfp_x"])],
+                               dtype=np.int64),
+            "schema_version": np.int64(SCHEMA_VERSION),
+            "dag_scc_ptr": _ptr(self.dag_scc), "dag_edge_ptr": _ptr(self.dag_edge),
+            "scc_branch_ptr": _ptr(self.scc_branch), "branch_fp_ptr": _ptr(self.branch_fp),
+            "branch_link_ptr": _ptr(self.branch_link),
+        }
+        for key, dtype, shape in FIELDS:
+            arrays[key] = np.asarray(r[key], dtype=dtype).reshape((-1,) + shape)
+        np.savez_compressed(path, **arrays)
+
+
+def parse_args(argv=None):
+    ap = argparse.ArgumentParser(description="Corpus D (Layer III composition branches)")
+    ap.add_argument("--corpus_cache", required=True, help="Corpus A cache directory")
+    ap.add_argument("--out_dir", required=True, help="Directory for corpus_c_shard_XXXX.npz files")
+    ap.add_argument("--split", required=True, choices=sorted(SPLIT_CODES),
+                    help="Corpus A topology split both SCCs are drawn from (train for training data)")
+    ap.add_argument("--na", type=int, default=3)
+    ap.add_argument("--nb", type=int, default=3)
+    ap.add_argument("--n_cases", type=int, default=50000, help="Compositions drawn (some are skipped)")
+    ap.add_argument("--n_cross", type=int, default=2)
+    ap.add_argument("--shard_size", type=int, default=1000, help="Kept cases per shard")
+    ap.add_argument("--shard_offset", type=int, default=0, help="Index of the first shard written")
+    ap.add_argument("--seed", type=int, required=True)
+    ap.add_argument("--label_log_tol", type=float, default=1e-4)
+    ap.add_argument("--max_k", type=int, default=16, help="Largest branch count kept (decoder slots)")
+    ap.add_argument("--no_cuda", action="store_true")
+    return ap.parse_args(argv)
+
+
+def main(argv=None):
+    args = parse_args(argv)
+    device = torch.device("cpu" if args.no_cuda or not torch.cuda.is_available() else "cuda")
+    print(f"Device: {device}  SCC sizes {args.na}+{args.nb}  split {args.split}  seed {args.seed}")
+    out_dir = Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    a = open_cache(args.corpus_cache)
+    pool_a = split_samples(a, args.na, args.split)
+    pool_b = pool_a if args.nb == args.na else split_samples(a, args.nb, args.split)
+    rng = np.random.default_rng(args.seed)
+
+    writer = ShardWriter()
+    shard_idx = args.shard_offset
+    skipped = Counter()
+    kept = n_branches = n_bfps = 0
+
+    def flush():
+        nonlocal writer, shard_idx
+        path = out_dir / f"corpus_c_shard_{shard_idx:04d}.npz"
+        writer.save(path)
+        print(f"  shard {shard_idx:04d}: {writer.n_cases} cases, {len(writer.rows['branch_scc'])} "
+              f"branches, {len(writer.rows['bfp_x'])} fixed points -> {path.name}", flush=True)
+        shard_idx += 1
+        writer = ShardWriter()
+
+    for case_i in range(args.n_cases):
+        if args.nb == args.na:
+            ia, ib = rng.choice(pool_a.size, size=2, replace=False)
+            si_a, si_b = int(pool_a[ia]), int(pool_a[ib])
+        else:
+            si_a = int(pool_a[rng.integers(pool_a.size)])
+            si_b = int(pool_b[rng.integers(pool_b.size)])
+        cross = draw_cross_edges(args.na, args.nb, args.n_cross, rng)
+        adj, P, K, T, nh, F = compose(scc_params(a, si_a), scc_params(a, si_b), cross, rng)
+        fps, _, cert = solve_case(adj, P, K, T, nh, F, args.seed * 1_000_003 + case_i, device)
+
+        case = {"adj": adj, "P": P, "K": K, "T": T, "nh": nh, "F": F,
+                "fp_state": fps, "n_cert": int(cert)}
+        dag = decompose_grn(adj, P, K, T, nh, F)
+        labels = extract_case_labels(case, dag, args.label_log_tol, args.max_k)
+        if not labels.valid:
+            skipped[labels.reason] += 1
+            continue
+        writer.add_case(case, dag, labels)
+        kept += 1
+        n_branches += len(labels.branches)
+        n_bfps += sum(b.k for b in labels.branches)
+        if writer.n_cases >= args.shard_size:
+            flush()
+        if (case_i + 1) % 1000 == 0:
+            print(f"  {case_i + 1}/{args.n_cases}  kept {kept}  branches {n_branches}  "
+                  f"fixed points {n_bfps}  skipped {sum(skipped.values())}", flush=True)
+
+    if writer.n_cases > 0:
+        flush()
+    print(f"\nDone: {kept}/{args.n_cases} cases kept, {n_branches} branches, {n_bfps} fixed points")
+    for reason, cnt in skipped.most_common():
+        print(f"  skipped ({cnt}): {reason}")
+    print(f"Shards in {out_dir}; merge with data_c.build_cache_c(<parent of shards dir>, <cache dir>).")
+
+
+if __name__ == "__main__":
+    main()
+===== exhaust_gen/gen_whole_corpus.py =====
+"""Whole-network corpus: composed SCC_A -> SCC_B networks with all their fixed points, written as
+Corpus A shards so that data.build_cache, SccDataset and train.py read them unchanged. It is the
+training data of the whole-network baseline, which trains the Layer I architecture on whole
+networks instead of decomposing them into SCCs.
+
+    PYTHONPATH=$REPO python exhaust_gen/gen_whole_corpus.py \
+        --corpus_cache work/full/corpusA/cache --out_dir work/full/corpusW \
+        --split train --shard 0 --n_cases 2000 --seed 70000 --no_cuda
+
+Cases
+  Built as in gen_composition_eval_N: two Corpus A samples of one topology split, n_cross A -> B
+  edges with the switch-phase prior, the full system solved with the composition label solver
+  (gen_composition_eval_N.SCFG). Shapes 3+3, 2+4 and 4+2 in the Corpus D proportions 4:1:1, so
+  the baseline is trained on the compositions Layer III was trained on. The cases of one shard
+  are solved together in batches of --batch draws (every case has 6 genes, and solve_draws
+  solves draws of one gene count together). Every batch is checked with solver.verify_batch.
+
+Shard (data.py cache layout, pointers local to the shard, one graph and one sample per case)
+  g_n, g_n_edges, g_pos_fb, g_split, g_edge_ptr
+  e_src, e_tgt, e_sgn                 edges in row-major (source, target) order
+  s_graph, s_P, s_K, s_xmax, s_n_fp, s_cons, s_phase, s_ep_ptr, s_fp_ptr
+  ep_T, ep_nh, ep_F                   Hill parameters of every edge
+  fp_state, fp_charpoly, fp_stab, fp_bidx
+  _sizes                              graphs, edges, samples, edge parameters, fixed points
+  Per-gene arrays have width N_MAX (padding 1 for rates, 0 for states and coefficients).
+  g_pos_fb is the positive-feedback flag of either SCC: cross edges go from A to B only, so they
+  close no cycle. s_phase is the larger Corpus A draw phase of the two SCC samples.
+  shard_<shard>.npz is written under a temporary name and renamed when complete; an existing
+  shard is skipped, so a rerun resumes.
+"""
+import argparse
+import os
+import sys
+import time
+from collections import Counter
+from pathlib import Path
+
+import numpy as np
+import torch
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO_ROOT))
+
+from data import N_MAX, open_cache
+from exhaust_gen.gen_composition_eval_N import (SCFG, SPLIT_CODES, compose, draw_cross_edges,
+                                                scc_params, split_samples)
+from solver import solve_draws, verify_batch
+
+SHAPES = ((3, 3), (2, 4), (4, 2))
+SHAPE_WEIGHTS = (4 / 6, 1 / 6, 1 / 6)
+N_GENES = 6
+PAR_KEYS = ("adj", "P", "K", "T", "nh", "F")
+RESULT_KEYS = ("counts", "cons", "xmax", "state", "charpoly", "stab", "bidx")
+
+
+def draw_cases(a, pools, n_cases, n_cross, rng):
+    """n_cases composed systems: (Corpus A sample of SCC_A, of SCC_B, (adj, P, K, T, nh, F))."""
+    cases = []
+    for s in rng.choice(len(SHAPES), size=n_cases, p=SHAPE_WEIGHTS):
+        na, nb = SHAPES[int(s)]
+        if na == nb:
+            ia, ib = rng.choice(pools[na].size, size=2, replace=False)
+            si_a, si_b = int(pools[na][ia]), int(pools[na][ib])
+        else:
+            si_a = int(pools[na][rng.integers(pools[na].size)])
+            si_b = int(pools[nb][rng.integers(pools[nb].size)])
+        cross = draw_cross_edges(na, nb, n_cross, rng)
+        cases.append((si_a, si_b, compose(scc_params(a, si_a), scc_params(a, si_b), cross, rng)))
+    return cases
+
+
+def solve_cases(cases, seed, device):
+    """solve_draws on a batch of cases with the label solver, then the independent checks."""
+    par = {k: np.stack([c[2][j] for c in cases]) for j, k in enumerate(PAR_KEYS)}
+    gen = torch.Generator(device=device)
+    gen.manual_seed(seed)
+    res = solve_draws(par, SCFG, N_GENES, gen, device)
+    verify_batch(par, res, SCFG, device, max_points=64, seed=seed)
+    return {k: np.asarray(res[k]) for k in RESULT_KEYS}
+
+
+def shard_arrays(a, cases, res, split_code):
+    """Corpus A shard arrays of the solved cases."""
+    S, n = len(cases), N_GENES
+    counts = res["counts"].astype(np.int64)
+    M = int(counts.sum())
+    s_graph_a = np.asarray(a["s_graph"]).astype(np.int64)
+    pos_a = np.asarray(a["g_pos_fb"]).astype(bool)
+    phase_a = np.asarray(a["s_phase"]).astype(np.int64)
+
+    src, tgt, sgn, T, nh, F, n_edges, pos, phase = ([] for _ in range(9))
+    for si_a, si_b, (adj_c, _P, _K, T_c, nh_c, F_c) in cases:
+        s, t = np.nonzero(adj_c)                     # row-major (source, target) order
+        src.append(s)
+        tgt.append(t)
+        sgn.append(adj_c[s, t])
+        T.append(T_c[s, t])
+        nh.append(nh_c[s, t])
+        F.append(F_c[s, t])
+        n_edges.append(s.size)
+        pos.append(bool(pos_a[s_graph_a[si_a]]) or bool(pos_a[s_graph_a[si_b]]))
+        phase.append(max(int(phase_a[si_a]), int(phase_a[si_b])))
+    n_edges = np.asarray(n_edges, dtype=np.int64)
+    E = int(n_edges.sum())
+    edge_ptr = np.concatenate([[0], np.cumsum(n_edges)[:-1]]).astype(np.int64)
+    fp_ptr = np.concatenate([[0], np.cumsum(counts)[:-1]]).astype(np.int64)
+
+    def per_gene(values, fill, dtype):
+        out = np.full((values.shape[0], N_MAX), fill, dtype=dtype)
+        out[:, :n] = values
+        return out
+
+    return {
+        "g_n": np.full(S, n, dtype=np.uint8),
+        "g_n_edges": n_edges,
+        "g_pos_fb": np.asarray(pos, dtype=bool),
+        "g_split": np.full(S, split_code, dtype=np.uint8),
+        "g_edge_ptr": edge_ptr,
+        "e_src": np.concatenate(src).astype(np.uint8),
+        "e_tgt": np.concatenate(tgt).astype(np.uint8),
+        "e_sgn": np.concatenate(sgn).astype(np.int8),
+        "s_graph": np.arange(S, dtype=np.int64),
+        "s_P": per_gene(np.stack([c[2][1] for c in cases]), 1.0, np.float32),
+        "s_K": per_gene(np.stack([c[2][2] for c in cases]), 1.0, np.float32),
+        "s_xmax": per_gene(res["xmax"], 1.0, np.float32),
+        "s_n_fp": counts,
+        "s_cons": res["cons"].astype(bool),
+        "s_phase": np.asarray(phase, dtype=np.uint8),
+        "s_ep_ptr": edge_ptr.copy(),
+        "s_fp_ptr": fp_ptr,
+        "ep_T": np.concatenate(T).astype(np.float32),
+        "ep_nh": np.concatenate(nh).astype(np.float32),
+        "ep_F": np.concatenate(F).astype(np.float32),
+        "fp_state": per_gene(res["state"].reshape(M, n), 0.0, np.float64),
+        "fp_charpoly": per_gene(np.nan_to_num(res["charpoly"].reshape(M, n)), 0.0, np.float32),
+        "fp_stab": res["stab"].astype(np.uint8),
+        "fp_bidx": res["bidx"].astype(np.int8),
+        "_sizes": np.array([S, E, S, E, M], dtype=np.int64),
+    }
+
+
+def parse_args(argv=None):
+    ap = argparse.ArgumentParser(description="Whole-network corpus (Corpus A shard layout)")
+    ap.add_argument("--corpus_cache", required=True, help="Corpus A cache directory")
+    ap.add_argument("--out_dir", required=True, help="corpus directory; shards go to out_dir/shards")
+    ap.add_argument("--split", required=True, choices=sorted(SPLIT_CODES),
+                    help="Corpus A topology split of both SCCs, stored as the graph split")
+    ap.add_argument("--shard", type=int, required=True)
+    ap.add_argument("--n_cases", type=int, default=2000)
+    ap.add_argument("--n_cross", type=int, default=2, help="A -> B edges per case")
+    ap.add_argument("--batch", type=int, default=250, help="cases per solve_draws call")
+    ap.add_argument("--seed", type=int, required=True)
+    ap.add_argument("--no_cuda", action="store_true")
+    return ap.parse_args(argv)
+
+
+def main(argv=None):
+    args = parse_args(argv)
+    shard_dir = Path(args.out_dir) / "shards"
+    shard_dir.mkdir(parents=True, exist_ok=True)
+    final = shard_dir / f"shard_{args.shard:04d}.npz"
+    if final.exists():
+        print(f"{final} exists; skipped")
+        return
+    device = torch.device("cpu" if args.no_cuda or not torch.cuda.is_available() else "cuda")
+    print(f"Device: {device}  shard {args.shard}  split {args.split}  cases {args.n_cases}  "
+          f"n_cross {args.n_cross}  seed {args.seed}", flush=True)
+    t0 = time.time()
+
+    a = open_cache(args.corpus_cache)
+    pools = {n: split_samples(a, n, args.split) for n in sorted({n for s in SHAPES for n in s})}
+    rng = np.random.default_rng(args.seed)
+    cases = draw_cases(a, pools, args.n_cases, args.n_cross, rng)
+
+    parts = []
+    for b0 in range(0, len(cases), args.batch):
+        batch = cases[b0:b0 + args.batch]
+        parts.append(solve_cases(batch, args.seed * 1_000_003 + b0, device))
+        print(f"  solved {b0 + len(batch)}/{len(cases)}  {time.time() - t0:.0f} s", flush=True)
+    res = {k: np.concatenate([p[k] for p in parts], axis=0) for k in RESULT_KEYS}
+
+    arrays = shard_arrays(a, cases, res, SPLIT_CODES[args.split])
+    tmp = shard_dir / f"shard_{args.shard:04d}.part.npz"
+    np.savez(tmp, **arrays)
+    os.replace(tmp, final)
+
+    n_fp = arrays["s_n_fp"]
+    print(f"wrote {final}: {len(cases)} cases, {int(n_fp.sum())} fixed points, "
+          f"certified {arrays['s_cons'].mean():.1%}, zero {int((n_fp == 0).sum())}, "
+          f"even {int(((n_fp % 2 == 0) & (n_fp > 0)).sum())}, above 16 {int((n_fp > 16).sum())}, "
+          f"{(time.time() - t0) / len(cases):.3f} s per case")
+    print("  counts: " + " ".join(f"{k}:{c}" for k, c in sorted(Counter(n_fp.tolist()).items())))
+
+
+if __name__ == "__main__":
+    main()===== exhaust_gen/generate.py =====
+"""Corpus A generation driver.
+
+    python generate.py --preset quick --out_dir corpusQ --workers 4
+    python generate.py --preset full  --out_dir corpusA --device cuda --workers 4
+    python generate.py --mode audit   --preset full --out_dir corpusA --device cuda
+
+Sections
+  1. Presets and configuration
+  2. Parameter samplers for the three draw phases
+  3. Boundary-guided continuation (phase 2)
+  4. Shard assembly
+  5. Per-shard generation, the multiprocess driver, and the completeness audit
+
+Draw phases (every sample is an independent parameter draw with its own complete label set)
+  0 broad       independent log-uniform parameters, the naive prior
+  1 switch      high cooperativity, strong fold-changes, and thresholds placed inside the
+                expression range of the regulating gene, so the regulation is actually used
+  2 boundary    one parameter of a phase-1 draw is scanned along a line, the change of the
+                fixed-point count is bracketed by bisection on the SAME parameter vector, and
+                samples are emitted on either side at distances from 1% to 50% of the scan
+                half-width, so near-boundary labels stay learnable. Every emitted sample is
+                then solved from scratch with the full seed budget, so its labels do not
+                depend on how it was found.
+
+Where the time goes
+  A phase-2 sample costs far more than a phase-0 or phase-1 sample because locating a boundary
+  takes about 8 + 6 probe solves per base draw. Three things keep that cheap: probes are
+  warm-started from the base draw's own fixed points plus a few random seeds, so they need a
+  fraction of the full seed budget; half of the base draws are chosen among the multistable
+  phase-1 draws, which have a boundary nearby; and the probe grid is coarse.
+
+Output layout: <out_dir>/topologies.npz and <out_dir>/shards/shard_XXXX.npz, which
+data.build_cache merges into the memory-mapped training cache.
+"""
+import argparse
+import math
+import multiprocessing as mp
+import os
+import time
+from dataclasses import asdict, dataclass, fields, replace
+
+# One thread per worker process. Without this every worker's BLAS (used by numpy's
+# eigenvalue routine) starts one thread per core and the workers fight over the machine.
+# Set before numpy and torch are imported; spawned workers inherit it.
+for _var in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_var, "1")
+
+import numpy as np
+import torch
+
+import topology
+from data import N_MAX, load_sample, open_cache
+from solver import (SolverConfig, corner_count, solve_draws, summarize_solution,
+                    verify_batch)
+
+# ---------------------------------------------------------------------------
+# 1. Presets and configuration
+# ---------------------------------------------------------------------------
+PRESETS = {
+    # topos: quota for n = 4 .. 10 (n = 2, 3 are enumerated); draws, seeds: n = 2 .. 10
+    "quick": dict(topos=[12, 12, 8, 8, 8, 8, 8], draws=[16] * 9, seeds=[48] * 9),
+    "valid": dict(topos=[150, 150, 100, 80, 80, 60, 60],
+                  draws=[20, 6, 32, 28, 24, 20, 16, 16, 12],
+                  seeds=[96, 128, 160, 192, 224, 256, 288, 320, 352]),
+    "full": dict(topos=[6000, 10000, 7000, 5000, 4000, 3000, 2400],
+                 draws=[120, 100, 80, 30, 25, 20, 16, 12, 10],
+                 seeds=[96, 128, 160, 192, 224, 320, 448, 512, 576]),
+    # exhaust: n=2..6 only — quota for n=7-10 redirected into n=4-6 (~2x "full"),
+    #          draws doubled from "full" for dynamical breadth.
+    #          draws/seeds still have 9 entries for n=2..10 but n=7-10 are never
+    #          accessed because build_graphs stops at n_max=6.
+    "exhaust": dict(
+        topos=[10000, 15000, 12000, 0, 0, 0, 0],  # n=4,5,6 boosted; n=7-10 unused
+        draws=[240, 200, 160, 60, 50, 0, 0, 0, 0],
+        seeds=[96, 128, 160, 192, 224, 224, 224, 224, 224],  # n=7-10 dummy, never used
+        n_max=6,
+    ),
+    # exhaust_v2: same topology budget as exhaust, but with a heavier boundary-phase
+    #   fraction (0.40 vs 0.20) to produce more near-bifurcation samples at n=2,3
+    #   where L1 undercounts bistable / tristable SCCs.  Broad phase trimmed to
+    #   compensate so total draws per graph stay the same.
+    "exhaust_v2": dict(
+        topos=[10000, 15000, 12000, 0, 0, 0, 0],
+        draws=[240, 200, 160, 60, 50, 0, 0, 0, 0],
+        seeds=[96, 128, 160, 192, 224, 224, 224, 224, 224],
+        n_max=6,
+        phase_fracs=(0.20, 0.40, 0.40),  # 40 % boundary (vs 20 % in exhaust)
+    ),
+}
+PHASE_FRACS = (0.30, 0.50, 0.20)
+HILL_WEIGHTS = {0: [0.10, 0.20, 0.30, 0.25, 0.15],      # probability of n_Hill = 1 .. 5
+                1: [0.00, 0.10, 0.30, 0.35, 0.25]}
+GRID_POINTS = 8                                           # scan points per boundary search
+BISECT_STEPS = 4                                          # bracket of 2 / 7 / 2**4 of the scan half-width
+MIN_BOUNDARY_DISTANCE = 0.01                              # emitted samples lie this far (fraction of the scan
+MAX_BOUNDARY_DISTANCE = 0.5                               # half-width) to this far from the located boundary
+PROBE_SEEDS = 24                                          # random seeds per probe solve (12 in its one round)
+PROBE_CORNERS = 16
+KIND_LIMITS = (math.log(5.0), math.log(6.0), math.log(8.0))   # scan half-width: edge F, edge T, gene P
+
+
+@dataclass
+class GenConfig:
+    preset: str = "quick"
+    out_dir: str = "corpusA"
+    mode: str = "generate"            # generate | audit
+    seed: int = 0
+    workers: int = 8
+    threads: int = 1                  # torch threads per worker
+    device: str = "cpu"               # cpu | cuda
+    graphs_per_shard: int = 64
+    elements_per_batch: int = 0       # draws x seeds x n^2 solved together; 0 = automatic by device
+    rounds: int = 5
+    newton_steps: int = 60
+    eps_box: float = 0.05
+    verify: bool = True               # independent checks on the first batch of every shard
+    audit_samples: int = 2000         # samples re-solved by --mode audit
+
+
+def as_bool(s):
+    return str(s).lower() in ("1", "true", "yes", "y")
+
+
+def parse_config(argv=None):
+    parser = argparse.ArgumentParser()
+    for f in fields(GenConfig):
+        kind = as_bool if isinstance(f.default, bool) else type(f.default)
+        parser.add_argument(f"--{f.name}", type=kind, default=f.default)
+    cfg = GenConfig(**vars(parser.parse_args(argv)))
+    if cfg.preset not in PRESETS:
+        raise ValueError(f"preset must be one of {sorted(PRESETS)}")
+    if cfg.mode not in ("generate", "audit"):
+        raise ValueError("mode must be generate or audit")
+    return cfg
+
+
+def phase_counts(total, fracs=None):
+    f = fracs if fracs is not None else PHASE_FRACS
+    n0 = int(round(f[0] * total))
+    n1 = int(round(f[1] * total))
+    return n0, n1, max(total - n0 - n1, 0)
+
+
+def elements_budget(cfg):
+    """Elements of one [B, K, N, N] tensor per solve. The memory of a solve is about fifteen
+    such tensors in float64: 600k elements is cache-sized for a CPU core, 12M is about 1.5 GB."""
+    if cfg.elements_per_batch > 0:
+        return cfg.elements_per_batch
+    return 12_000_000 if cfg.device.startswith("cuda") else 600_000
+
+
+def batch_size(n, scfg, elements):
+    """Draws per solve for gene count n: round-0 seeds are seeds / 2 random plus the corners."""
+    k = max(scfg.seeds[n - 2] // 2, 8) + corner_count(n, scfg.max_corners)
+    return int(np.clip(elements // (n * n * k), 8, 8192))
+
+
+def probe_config(scfg):
+    """Cheap solver settings for locating boundaries: one round, few random seeds, few corners."""
+    return replace(scfg, seeds=(PROBE_SEEDS,) * len(scfg.seeds), rounds=1, confirm=False,
+                   max_corners=PROBE_CORNERS)
+
+
+# ---------------------------------------------------------------------------
+# 2. Parameter samplers
+# ---------------------------------------------------------------------------
+def quantize(par):
+    """Round parameters through float32. The cache stores float32, so rounding before the
+    solve makes the stored parameters identical to the ones the fixed points belong to."""
+    for k in ("P", "K", "T", "F"):
+        par[k] = par[k].astype(np.float32).astype(np.float64)
+    return par
+
+
+def sample_params(phase, adj, rng):
+    """Parameters for B draws of graphs with signed adjacency adj [B, N, N] (int8).
+
+    P in [0.01, 100], K in [0.01, 10]. Activation fold-changes F > 1, repression F < 1.
+    Phase 0 draws the threshold T log-uniformly in [0.1, 10], independent of the expression
+    scale; for most draws the regulation then sits entirely above or below the expression
+    range and the network is trivially monostable. Phases 1 and 2 place T within a factor 6
+    of the geometric middle of the regulating gene's expression range,
+    (P / K) * sqrt(product of the fold-changes into that gene)."""
+    B, N, _ = adj.shape
+    edge, act = adj != 0, adj > 0
+
+    def logu(lo, hi, shape):
+        return np.exp(rng.uniform(math.log(lo), math.log(hi), shape))
+
+    P = logu(0.01, 100.0, (B, N))
+    Kd = logu(0.01, 10.0, (B, N))
+    if phase == 0:
+        f_act, f_rep = (2.0, 100.0), (0.01, 0.5)
+    else:
+        f_act, f_rep = (10.0, 100.0), (0.01, 0.2)
+    F = np.where(edge, np.where(act, logu(*f_act, (B, N, N)), logu(*f_rep, (B, N, N))), 1.0)
+    nh = rng.choice(5, size=(B, N, N), p=HILL_WEIGHTS[min(phase, 1)]) + 1.0
+    nh = np.where(edge, nh, 1.0)
+    if phase == 0:
+        T = logu(0.1, 10.0, (B, N, N))
+    else:
+        middle = P / Kd * np.sqrt(F.prod(axis=1))
+        T = middle[:, :, None] * 10.0 ** rng.uniform(-0.8, 0.8, (B, N, N))
+    T = np.where(edge, np.clip(T, 1e-3, 1e9), 1.0)
+    return quantize({"P": P, "K": Kd, "adj": adj, "T": T, "nh": nh, "F": F})
+
+
+# ---------------------------------------------------------------------------
+# 3. Boundary-guided continuation
+# ---------------------------------------------------------------------------
+def apply_multiplier(par, kind, src, tgt, node, mult):
+    """Copy of par with one parameter of each row scaled by mult.
+
+    kind 0 scales the fold-change of edge (src, tgt) while keeping it on its side of 1, so an
+    activation stays an activation; kind 1 scales the threshold of that edge; kind 2 scales
+    the production rate of gene `node`."""
+    out = {k: v.copy() for k, v in par.items()}
+    r = np.arange(mult.shape[0])
+    m0, m1, m2 = kind == 0, kind == 1, kind == 2
+    if m0.any():
+        F = out["F"][r[m0], src[m0], tgt[m0]]
+        scaled = F * mult[m0]
+        out["F"][r[m0], src[m0], tgt[m0]] = np.where(F > 1.0, np.maximum(scaled, 1.05), np.minimum(scaled, 0.95))
+    if m1.any():
+        out["T"][r[m1], src[m1], tgt[m1]] *= mult[m1]
+    if m2.any():
+        out["P"][r[m2], node[m2]] *= mult[m2]
+    return quantize(out)
+
+
+def locate_boundaries(base, warm, n, probe, gen, device, rng):
+    """Samples straddling a change of the fixed-point count of each base draw.
+
+    For every base draw one parameter is scanned over GRID_POINTS values; between two adjacent
+    certified grid points whose fixed-point counts differ, the interval is bisected
+    BISECT_STEPS times. Every probe solve is warm-started from the fixed points of the base
+    draw (warm: list of arrays [c, N]), which follow the scan until a fold; random seeds
+    catch the roots that are born at the fold. Two parameter sets per located boundary are
+    returned, each on a random side of it at a distance between MIN_BOUNDARY_DISTANCE and
+    MAX_BOUNDARY_DISTANCE of the scan half-width. Returns (params, base_index) or None if no
+    base draw showed a change."""
+    Bb = base["P"].shape[0]
+    kind = rng.integers(0, 3, Bb)
+    flat = (rng.random(base["adj"].shape) * (base["adj"] != 0)).reshape(Bb, -1).argmax(axis=1)
+    src, tgt, node = flat // n, flat % n, rng.integers(0, n, Bb)
+    limit = np.array(KIND_LIMITS)[kind]
+    grid = np.linspace(-1.0, 1.0, GRID_POINTS)
+    rep = np.repeat(np.arange(Bb), GRID_POINTS)
+    scan = apply_multiplier({k: v[rep] for k, v in base.items()}, kind[rep], src[rep], tgt[rep],
+                            node[rep], np.exp(limit[rep] * np.tile(grid, Bb)))
+    res = solve_draws(scan, probe, n, gen, device, warm=[warm[i] for i in rep])
+    count = res["counts"].reshape(Bb, GRID_POINTS)
+    good = res["cons"].reshape(Bb, GRID_POINTS)
+    change = good[:, :-1] & good[:, 1:] & (count[:, :-1] != count[:, 1:])
+    sel = np.nonzero(change.any(axis=1))[0]
+    if sel.size == 0:
+        return None
+    j = (rng.random(change.shape) * change).argmax(axis=1)[sel]
+    lo, hi = grid[j], grid[j + 1]
+    c_lo = count[sel, j]
+    pb = {k: v[sel] for k, v in base.items()}
+    kk, ss, tt, nn, ll = kind[sel], src[sel], tgt[sel], node[sel], limit[sel]
+    warm_sel = [warm[i] for i in sel]
+    for _ in range(BISECT_STEPS):
+        mid = 0.5 * (lo + hi)
+        rm = solve_draws(apply_multiplier(pb, kk, ss, tt, nn, np.exp(ll * mid)), probe, n, gen, device,
+                         warm=warm_sel)
+        same = rm["cons"] & (rm["counts"] == c_lo)
+        lo, hi = np.where(same, mid, lo), np.where(same, hi, mid)
+    # Two samples per boundary, each on a random side at a log-uniform distance from it. Samples
+    # at the bracket ends themselves would come in pairs with nearly identical inputs and
+    # different fixed-point counts, a label that no model can predict and that a large one
+    # memorizes. Spread over distances, the label depends on the input in a learnable way.
+    mid = 0.5 * (lo + hi)
+    idx = np.concatenate([np.arange(sel.size), np.arange(sel.size)])
+    dist = np.exp(rng.uniform(math.log(MIN_BOUNDARY_DISTANCE), math.log(MAX_BOUNDARY_DISTANCE), idx.size))
+    t = np.clip(mid[idx] + rng.choice([-1.0, 1.0], size=idx.size) * dist, -1.5, 1.5)
+    par = apply_multiplier({k: v[idx] for k, v in pb.items()}, kk[idx], ss[idx], tt[idx], nn[idx],
+                           np.exp(ll[idx] * t))
+    return par, np.concatenate([sel, sel])
+
+
+# ---------------------------------------------------------------------------
+# 4. Shard assembly
+# ---------------------------------------------------------------------------
+class ShardBuilder:
+    """Accumulates solved batches and writes them in the layout data.build_cache merges.
+
+    Samples of a shard are stored batch after batch; the fixed points and edge parameters of
+    each sample are contiguous and reached through start pointers."""
+
+    def __init__(self, topo, graph_ids):
+        self.topo = topo
+        self.ids = np.asarray(graph_ids, dtype=np.int64)
+        self.local = {int(g): i for i, g in enumerate(self.ids)}
+        self.parts = {}
+
+    def _put(self, key, value):
+        self.parts.setdefault(key, []).append(value)
+
+    def add(self, n, g_b, phase, par, res):
+        B = len(g_b)
+        mask = par["adj"] != 0
+
+        def pad(a, rows):
+            out = np.full((rows, N_MAX), np.nan, dtype=np.float32)
+            out[:, :n] = a
+            return out
+
+        self._put("s_graph", np.array([self.local[int(g)] for g in g_b], dtype=np.int64))
+        self._put("s_P", pad(par["P"], B))
+        self._put("s_K", pad(par["K"], B))
+        self._put("s_xmax", pad(res["xmax"], B))
+        self._put("s_n_fp", res["counts"].astype(np.int32))
+        self._put("s_cons", res["cons"].astype(bool))
+        self._put("s_bsum", res["bsum"].astype(np.float32))
+        self._put("s_phase", np.full(B, phase, dtype=np.uint8))
+        self._put("ep_len", mask.sum(axis=(1, 2)).astype(np.int64))
+        self._put("ep_T", par["T"][mask].astype(np.float32))
+        self._put("ep_nh", par["nh"][mask].astype(np.uint8))
+        self._put("ep_F", par["F"][mask].astype(np.float32))
+        M = res["state"].shape[0]
+        self._put("fp_state", pad(res["state"], M))
+        self._put("fp_charpoly", pad(res["charpoly"], M))
+        self._put("fp_stab", res["stab"].astype(np.uint8))
+        self._put("fp_bidx", res["bidx"].astype(np.int8))
+        self._put("fp_hopf", res["hopf"].astype(np.float32))
+        self._put("fp_zeroeig", res["zeroeig"].astype(np.float32))
+        self._put("fp_res", res["resid"].astype(np.float32))
+
+    def finalize(self):
+        t, ids = self.topo, self.ids
+        cat = {k: np.concatenate(v, axis=0) for k, v in self.parts.items()}
+        ptr = t["t_edge_ptr"]
+        n_e = (ptr[ids + 1] - ptr[ids]).astype(np.int64)
+        starts = lambda lengths: np.concatenate([[0], np.cumsum(lengths)[:-1]]).astype(np.int64)
+        take = lambda key: np.concatenate([t[key][ptr[g]:ptr[g + 1]] for g in ids])
+        out = {
+            "g_n": t["t_n"][ids], "g_n_edges": n_e.astype(np.uint8), "g_tc": t["t_tc"][ids],
+            "g_pos_fb": t["t_pos"][ids], "g_neg_fb": t["t_neg"][ids], "g_dt": t["t_dt"][ids],
+            "g_split": t["t_split"][ids], "g_edge_ptr": starts(n_e),
+            "e_src": take("t_src"), "e_tgt": take("t_tgt"), "e_sgn": take("t_sgn"),
+            "s_ep_ptr": starts(cat.pop("ep_len")), "s_fp_ptr": starts(cat["s_n_fp"]),
+        }
+        out.update(cat)
+        out["_sizes"] = np.array([ids.size, out["e_src"].shape[0], out["s_graph"].shape[0],
+                                  out["ep_T"].shape[0], out["fp_state"].shape[0]], dtype=np.int64)
+        return out
+
+
+# ---------------------------------------------------------------------------
+# 5. Shard generation, driver, audit
+# ---------------------------------------------------------------------------
+def split_roots(res):
+    """Per-draw arrays of fixed points from the flat arrays of a solve."""
+    return np.split(res["state"], np.cumsum(res["counts"])[:-1])
+
+
+def run_boundary_phase(builder, n, per_graph, n_graphs, pool, scfg, probe, bsz, probe_bsz, gen, device, rng):
+    """Phase 2: bases are phase-1 draws, half of them multistable when such draws exist.
+
+    pool entries are (graphs, params, roots per draw, counts, certified flags). Emitted
+    boundary samples are solved from scratch with the full solver settings."""
+    g_pool = np.concatenate([e[0] for e in pool])
+    par_pool = {k: np.concatenate([e[1][k] for e in pool]) for k in pool[0][1]}
+    roots_pool = [r for e in pool for r in e[2]]
+    multi = np.nonzero(np.concatenate([e[4] & (e[3] >= 3) for e in pool]))[0]
+    target = n_graphs * per_graph
+    cap = max(1, probe_bsz // GRID_POINTS)           # each base becomes GRID_POINTS probe draws
+    per_base, n_bases = 0.8, 0                       # emitted samples per base draw, updated as bases are used
+    got_par, got_g, n_got = [], [], 0
+    for _ in range(30):
+        if n_got >= target:
+            break
+        # Only as many bases as the samples still missing require. Sizing by batch capacity
+        # instead computes up to a thousand bases when a shard needs a handful of samples.
+        bases = int(np.clip(math.ceil(1.25 * (target - n_got) / per_base), 4, cap))
+        n_bases += bases
+        n_multi = bases // 2 if multi.size else 0
+        pick = np.concatenate([rng.choice(multi, n_multi) if n_multi else np.zeros(0, dtype=np.int64),
+                               rng.integers(0, g_pool.shape[0], bases - n_multi)])
+        out = locate_boundaries({k: v[pick] for k, v in par_pool.items()}, [roots_pool[i] for i in pick],
+                                n, probe, gen, device, rng)
+        if out is not None:
+            par_e, src_idx = out
+            got_par.append(par_e)
+            got_g.append(g_pool[pick][src_idx])
+            n_got += src_idx.shape[0]
+        per_base = max(n_got / n_bases, 0.05)
+    if n_got == 0:
+        return
+    par_e = {k: np.concatenate([p[k] for p in got_par])[:target] for k in got_par[0]}
+    g_e = np.concatenate(got_g)[:target]
+    for s in range(0, g_e.shape[0], bsz):
+        par = {k: v[s:s + bsz] for k, v in par_e.items()}
+        builder.add(n, g_e[s:s + bsz], 2, par, solve_draws(par, scfg, n, gen, device))
+
+
+def run_shard(shard_id, graph_ids, topo, cfg):
+    preset = PRESETS[cfg.preset]
+    rng = np.random.default_rng([cfg.seed, shard_id])
+    device = torch.device(cfg.device)
+    gen = torch.Generator(device=device)
+    gen.manual_seed(int(rng.integers(0, 2 ** 62)))
+    scfg = SolverConfig(seeds=tuple(preset["seeds"]), rounds=cfg.rounds,
+                        newton_steps=cfg.newton_steps, eps_box=cfg.eps_box)
+    probe = probe_config(scfg)
+    elements = elements_budget(cfg)
+    builder = ShardBuilder(topo, graph_ids)
+    ns = topo["t_n"][graph_ids].astype(np.int64)
+    checked = False
+    clock = np.zeros((N_MAX + 1, 3))        # seconds by (n, phase)
+    phase_fracs = preset.get("phase_fracs", None)
+    for n in range(topology.N_MIN, N_MAX + 1):
+        gn = graph_ids[ns == n]
+        if gn.size == 0:
+            continue
+        adj_g = topology.dense_adjacency(topo, gn, n)
+        bsz = batch_size(n, scfg, elements)
+        counts = phase_counts(preset["draws"][n - 2], fracs=phase_fracs)
+        pool = []
+        for phase in (0, 1):
+            if counts[phase] == 0:
+                continue
+            g_rep = np.repeat(gn, counts[phase])
+            a_rep = np.repeat(adj_g, counts[phase], axis=0)
+            for s in range(0, g_rep.shape[0], bsz):
+                t0 = time.time()
+                par = sample_params(phase, a_rep[s:s + bsz], rng)
+                res = solve_draws(par, scfg, n, gen, device)
+                if cfg.verify and not checked:
+                    verify_batch(par, res, scfg, device)
+                    st = summarize_solution(res)
+                    print(f"  shard {shard_id} verified on n={n}: mean_fp {st['mean_fp']:.2f} max_fp {st['max_fp']} "
+                          f"certified {100 * st['certified']:.1f}% multistable {100 * st['multistable']:.1f}% "
+                          f"seeds converged {100 * st['seed_ok']:.1f}%", flush=True)
+                    checked = True
+                builder.add(n, g_rep[s:s + bsz], phase, par, res)
+                if phase == 1:
+                    pool.append((g_rep[s:s + bsz], par, split_roots(res), res["counts"], res["cons"]))
+                clock[n, phase] += time.time() - t0
+        if counts[2] > 0 and pool:
+            t0 = time.time()
+            run_boundary_phase(builder, n, counts[2], gn.size, pool, scfg, probe, bsz,
+                               batch_size(n, probe, elements), gen, device, rng)
+            clock[n, 2] += time.time() - t0
+    return builder.finalize(), clock
+
+
+_TOPO = None
+_CFG = None
+
+
+def _init_worker(topo_path, cfg_dict, threads):
+    global _TOPO, _CFG
+    torch.set_num_threads(threads)
+    _TOPO = topology.load_topologies(topo_path)
+    _CFG = GenConfig(**cfg_dict)
+
+
+def _work(job):
+    shard_id, ids, path = job
+    t0 = time.time()
+    arrays, clock = run_shard(shard_id, ids, _TOPO, _CFG)
+    tmp = path[:-4] + ".tmp.npz"
+    np.savez(tmp, **arrays)
+    os.replace(tmp, path)
+    sizes = arrays["_sizes"]
+    cons = float(arrays["s_cons"].mean())
+    return shard_id, int(sizes[2]), int(sizes[4]), cons, time.time() - t0, clock
+
+
+def print_clock(clock_total):
+    print("core-seconds by n:  broad    switch  boundary   (all workers summed)")
+    for n in range(topology.N_MIN, N_MAX + 1):
+        if clock_total[n].sum() > 0:
+            print(f"  n={n:2d}: {clock_total[n, 0]:9.0f} {clock_total[n, 1]:9.0f} {clock_total[n, 2]:9.0f}")
+    print(f"  total: {clock_total.sum():9.0f} core-seconds", flush=True)
+
+
+def generate(cfg):
+    preset = PRESETS[cfg.preset]
+    shard_dir = os.path.join(cfg.out_dir, "shards")
+    os.makedirs(shard_dir, exist_ok=True)
+    topo_path = os.path.join(cfg.out_dir, "topologies.npz")
+    if not os.path.exists(topo_path):
+        exhaust_n = preset.get("exhaust_n", 3)
+        n_max = preset.get("n_max", topology.N_MAX)
+        topology.build_and_save(preset["topos"], cfg.seed, topo_path, exhaust_n=exhaust_n, n_max=n_max)
+    topo = topology.load_topologies(topo_path)
+    n_graphs = int(topo["t_n"].shape[0])
+    order = np.random.default_rng(cfg.seed).permutation(n_graphs)
+    chunks = [np.sort(order[i:i + cfg.graphs_per_shard]) for i in range(0, n_graphs, cfg.graphs_per_shard)]
+    jobs = [(i, ids, os.path.join(shard_dir, f"shard_{i:04d}.npz")) for i, ids in enumerate(chunks)
+            if not os.path.exists(os.path.join(shard_dir, f"shard_{i:04d}.npz"))]
+    print(f"{n_graphs} graphs, {len(chunks)} shards, {len(jobs)} to generate "
+          f"({len(chunks) - len(jobs)} already present), device {cfg.device}", flush=True)
+
+    t_start, done, n_samples = time.time(), 0, 0
+    clock_total = np.zeros((N_MAX + 1, 3))
+
+    def report(r):
+        nonlocal done, n_samples
+        done += 1
+        n_samples += r[1]
+        clock_total[:] += r[5]
+        rate = (time.time() - t_start) / done
+        print(f"shard {r[0]:4d}: {r[1]:7d} samples, {r[2]:8d} fixed points, certified {100 * r[3]:5.1f}%, "
+              f"{r[4]:6.1f}s | {done}/{len(jobs)} done, eta {rate * (len(jobs) - done) / 60:6.1f} min", flush=True)
+        if done % 20 == 0:
+            print_clock(clock_total)
+
+    if cfg.workers <= 1:
+        _init_worker(topo_path, asdict(cfg), cfg.threads)
+        for job in jobs:
+            report(_work(job))
+    else:
+        ctx = mp.get_context("spawn")
+        with ctx.Pool(cfg.workers, initializer=_init_worker,
+                      initargs=(topo_path, asdict(cfg), cfg.threads)) as pool:
+            for r in pool.imap_unordered(_work, jobs):
+                report(r)
+    print(f"generated {n_samples} samples in {(time.time() - t_start) / 60:.1f} min", flush=True)
+    print_clock(clock_total)
+
+
+def audit(cfg):
+    """Estimate how many fixed points the production seed budget misses.
+
+    A random subset of cached samples is solved again with four times the production seeds
+    and up to three rounds. Reported per n: the share of samples in which the larger budget
+    found additional fixed points, the mean number found, the share in which it found fewer
+    (clustering differences), and the share certified. The index sum cannot see a missed
+    saddle-node pair, so this is the measurement of label completeness. It needs the cache
+    built from <out_dir> (train.py --mode cache)."""
+    preset = PRESETS[cfg.preset]
+    device = torch.device(cfg.device)
+    a = open_cache(os.path.join(cfg.out_dir, "cache"))
+    n_fp = np.asarray(a["s_n_fp"])
+    g_n = np.asarray(a["g_n"])[np.asarray(a["s_graph"])]
+    rng = np.random.default_rng(cfg.seed + 1)
+    cand = np.nonzero(n_fp >= 1)[0]
+    pick = rng.choice(cand, size=min(cfg.audit_samples, cand.size), replace=False)
+    gen = torch.Generator(device=device)
+    gen.manual_seed(cfg.seed + 2)
+    heavy = SolverConfig(seeds=tuple(4 * s for s in preset["seeds"]), rounds=3,
+                         newton_steps=cfg.newton_steps, eps_box=cfg.eps_box)
+    elements = elements_budget(cfg)
+    print(f"audit: {pick.size} samples re-solved with 4x seeds")
+    print("  n | samples | gained fixed points % | mean gained | fewer % | certified now %")
+    gained_total, count_total = 0, 0
+    for n in range(topology.N_MIN, N_MAX + 1):
+        sel = pick[g_n[pick] == n]
+        if sel.size == 0:
+            continue
+        d = [load_sample(a, int(s), int(n_fp[s])) for s in sel]
+        P = np.stack([x["P"][:n] for x in d]).astype(np.float64)
+        Kd = np.stack([x["K"][:n] for x in d]).astype(np.float64)
+        adj = np.stack([x["adj"][:n, :n] for x in d]).astype(np.int8)
+        T, nh, F = (np.stack([x[k][:n, :n] for x in d]).astype(np.float64) for k in ("T", "nh", "F"))
+        bsz = batch_size(n, heavy, elements)
+        counts, cons = [], []
+        for s in range(0, sel.size, bsz):
+            sl = slice(s, s + bsz)
+            res = solve_draws({"P": P[sl], "K": Kd[sl], "adj": adj[sl], "T": T[sl], "nh": nh[sl], "F": F[sl]},
+                              heavy, n, gen, device)
+            counts.append(res["counts"])
+            cons.append(res["cons"])
+        diff = np.concatenate(counts) - n_fp[sel].astype(np.int64)
+        gained_total += int((diff > 0).sum())
+        count_total += int(sel.size)
+        print(f" {n:2d} | {sel.size:7d} | {100 * (diff > 0).mean():21.2f} | {diff[diff > 0].mean() if (diff > 0).any() else 0.0:11.2f}"
+              f" | {100 * (diff < 0).mean():7.2f} | {100 * np.concatenate(cons).mean():15.1f}", flush=True)
+    print(f"overall: {100 * gained_total / max(count_total, 1):.2f}% of samples gain fixed points under the larger budget")
+
+
+def main():
+    cfg = parse_config()
+    if cfg.mode == "audit":
+        audit(cfg)
+    else:
+        generate(cfg)
+
+
+if __name__ == "__main__":
+    main()===== real_grn/gap_gene_params.py =====
+"""
+Drosophila gap gene network parameters for GNN testing.
+
+Two topologies (reference: Gap_Gene_Network_Reference.md):
+
+  Model A — Reinitz/Manu 2009: single 4-gene SCC {Hb, Kr, Gt, Kni}
+    Contains Kr⊣Hb (THE CRITICAL EDGE), Hb autoactivation.
+    Expected: 2–4 coexisting attractors at central AP positions.
+
+  Model B — Papatsenko-Levine 2011: two 2-gene toggle switches
+    SCC_A = {Hb, Kni}  (mutual repressor, root SCC)
+    SCC_B = {Kr, Gt}   (mutual repressor, forced by Hb from SCC_A)
+    Kr⊣Hb is OMITTED — this is what makes it 2-SCC, not 1-SCC.
+    Expected: product bistability (up to 4 attractors: 2×2 product).
+
+Parameterisation:
+  Hill-function ODE: dx_i/dt = P_i * prod_j H_{ji}(x_j) - K_i * x_i
+  H(x, T, n, F) = (F * r + 1) / (r + 1),   r = (x/T)^n
+  F > 1: activator,  F < 1: repressor.
+
+AP-position encoding:
+  External inputs (Bcd morphogen, Cad morphogen, Tll) drive differential gene
+  production along the anterior-posterior axis.  Rather than computing P_eff
+  from explicit Hill-function activations (which compounds large fold-changes
+  and breaks internal toggle calibration), we encode the AP-position effect
+  directly as EFFECTIVE PRODUCTION RATES P[gene] per position.
+
+  This is biologically honest: at a given AP position, each gap gene has a net
+  production rate determined by all external inputs at that position.  The P
+  values below are chosen so that:
+    1) All genes have P > 1.9  (required for bistability with T_rep=0.3)
+    2) P ratios match the known biology (Bcd gradient → Hb/Kr high anteriorly;
+       Cad gradient → Kni/Gt high posteriorly)
+    3) T_rep = 0.3 gives clean bistability: x_on ≈ P/K ≈ 2–4,
+       x_off = F_rep * P/K ≈ 0.01–0.04 ≪ T_rep
+
+  Three AP positions tested:
+    37% EL — Hb/Kr boundary (anterior): Bcd dominant → Hb(3.0), Kr(2.5)
+    45% EL — Kr/Kni boundary (central): balanced → all ≈ 2.5
+    55% EL — Kni/Gt domain (posterior): Cad dominant → Kni(3.5), Gt(3.0)
+
+Node ordering:
+  Model A: [0=Hb, 1=Kr, 2=Gt, 3=Kni]  (classical order)
+  Model B: [0=Hb, 1=Kni, 2=Kr, 3=Gt]  (composition format: SCC_A first)
+
+Bistability check (symmetric toggle with P=2, T=0.3, n=4, F=0.01):
+  x_on ≈ P/K = 2.0
+  x_off = F * P/K = 0.02   (fully repressed by partner)
+  T_rep = 0.3 : 0.02 ≪ 0.3 ≪ 2.0  → clean bistable toggle ✓
+  Critical threshold: P/K > 2T/F^(1/n) = 2*0.3/0.316 ≈ 1.90  → P=2.0 > 1.90 ✓
+"""
+
+import numpy as np
+
+# ---------------------------------------------------------------------------
+# 1. AP-position parameters: effective production rates per gene
+# ---------------------------------------------------------------------------
+# Key biology:
+#   37% EL: near Hb/Kr boundary; Bcd still strong → Hb and Kr activated
+#   45% EL: near Kr/Kni boundary; Bcd weaker, Cad growing → balanced
+#   55% EL: deep in Kr/Kni overlap; Cad dominates → Kni/Gt activated
+
+AP_POSITIONS = {
+    "37pct": {
+        "label": "37% EL — Hb/Kr boundary (anterior)",
+        "P_genes": {"Hb": 3.0, "Kr": 2.5, "Gt": 2.0, "Kni": 2.0},
+    },
+    "45pct": {
+        "label": "45% EL — Kr/Kni boundary (central)",
+        "P_genes": {"Hb": 2.0, "Kr": 2.5, "Gt": 2.0, "Kni": 2.5},
+    },
+    "55pct": {
+        "label": "55% EL — Kni/Gt domain (posterior)",
+        "P_genes": {"Hb": 2.0, "Kr": 2.0, "Gt": 3.0, "Kni": 3.5},
+    },
+}
+
+K_BASE = 1.0  # degradation rate (all genes)
+
+# ---------------------------------------------------------------------------
+# 2. Internal kinetics
+# ---------------------------------------------------------------------------
+# Strong mutual repression — both toggle switches, all confident gap–gap edges
+T_REP    = 0.30  # half-saturation threshold
+N_REP    = 4     # Hill coefficient (cooperative; n≥2 for bistability)
+F_REP    = 0.01  # fold-change at saturation (1% residual production)
+
+# Weak / disputed edges (Model A only: Kr⊣Hb, Kni⊣Kr)
+# Jaeger 2011: "weak, possibly redundant"; Ashyraliyev 2009: T_Kr,hb ≈ 0 in 37/39 fitted solutions
+T_WEAK   = 0.80  # higher threshold → weaker effective repression at typical expression
+N_WEAK   = 3
+F_WEAK   = 0.15  # mild repressor; significantly less than strong (F=0.01)
+
+# Cross-module feedforward: Hb → Kr (confirmed strong), Hb → Gt (confirmed, slightly weaker)
+T_CROSS_KR = 0.60  # threshold for Hb repression of Kr
+N_CROSS_KR = 3
+F_CROSS_KR = 0.01  # strong repression (same strength as toggle repressions)
+
+T_CROSS_GT = 0.60  # threshold for Hb repression of Gt
+N_CROSS_GT = 3
+F_CROSS_GT = 0.05  # moderate repression (Gt can survive partial Hb expression)
+
+# Hb autoactivation (P1 promoter; confirmed strong in Jaeger 2011)
+T_SELF_HB  = 0.60
+N_SELF_HB  = 3
+F_SELF_HB  = 2.5   # 2.5× fold-gain at saturation; keeps Hb-ON robust without over-dominating
+
+# ---------------------------------------------------------------------------
+# 3. Topology / parameter builders
+# ---------------------------------------------------------------------------
+def _make_par(N):
+    return (
+        np.zeros((N, N), dtype=np.float32),   # adj
+        np.ones((N, N), dtype=np.float64),    # T
+        np.ones((N, N), dtype=np.float64),    # nh
+        np.ones((N, N), dtype=np.float64),    # F
+    )
+
+
+def _edge(adj, T, nh, F, src, tgt, sign, t, n, f):
+    adj[src, tgt] = sign
+    T[src, tgt]   = t
+    nh[src, tgt]  = n
+    F[src, tgt]   = f
+
+
+# ── Model A ─────────────────────────────────────────────────────────────────
+# Node order: [0=Hb, 1=Kr, 2=Gt, 3=Kni]
+
+MODEL_A_GENE_NAMES = ["Hb", "Kr", "Gt", "Kni"]
+MODEL_A_IDX = {g: i for i, g in enumerate(MODEL_A_GENE_NAMES)}
+
+
+def build_model_a(ap_key: str):
+    """Model A (Reinitz/Manu 2009): single 4-gene SCC {Hb, Kr, Gt, Kni}.
+
+    All confirmed gap–gap edges + Kr⊣Hb (THE CRITICAL EDGE, weak) + Hb autoactivation.
+    Returns (P, K, adj, T, nh, F) with shapes [4], [4], [4,4], [4,4], [4,4], [4,4].
+    """
+    p_map = AP_POSITIONS[ap_key]["P_genes"]
+    idx   = MODEL_A_IDX
+
+    P   = np.array([p_map[g] for g in MODEL_A_GENE_NAMES], dtype=np.float64)
+    K   = np.full(4, K_BASE, dtype=np.float64)
+    adj, T, nh, Fm = _make_par(4)
+
+    # {Hb(0), Kni(3)} mutual repression — strong toggle
+    _edge(adj, T, nh, Fm, idx["Hb"],  idx["Kni"], -1, T_REP, N_REP, F_REP)
+    _edge(adj, T, nh, Fm, idx["Kni"], idx["Hb"],  -1, T_REP, N_REP, F_REP)
+
+    # {Kr(1), Gt(2)} mutual repression — strong toggle
+    _edge(adj, T, nh, Fm, idx["Kr"], idx["Gt"], -1, T_REP, N_REP, F_REP)
+    _edge(adj, T, nh, Fm, idx["Gt"], idx["Kr"], -1, T_REP, N_REP, F_REP)
+
+    # Cross-module edges from Hb to {Kr, Gt} (confirmed strong)
+    _edge(adj, T, nh, Fm, idx["Hb"], idx["Kr"], -1, T_CROSS_KR, N_CROSS_KR, F_CROSS_KR)
+    _edge(adj, T, nh, Fm, idx["Hb"], idx["Gt"], -1, T_CROSS_GT, N_CROSS_GT, F_CROSS_GT)
+
+    # THE CRITICAL EDGE: Kr⊣Hb — weak, creates the single 4-gene SCC
+    # (absent in Model B; this edge is what makes A a 1-SCC, B a 2-SCC)
+    _edge(adj, T, nh, Fm, idx["Kr"], idx["Hb"], -1, T_WEAK, N_WEAK, F_WEAK)
+
+    # Weak: Kni⊣Kr (disputed, present in some fitted circuits)
+    _edge(adj, T, nh, Fm, idx["Kni"], idx["Kr"], -1, T_WEAK, N_WEAK, F_WEAK)
+
+    # Hb autoactivation via P1 promoter (confirmed strong)
+    _edge(adj, T, nh, Fm, idx["Hb"], idx["Hb"], +1, T_SELF_HB, N_SELF_HB, F_SELF_HB)
+
+    return P, K, adj, T, nh, Fm
+
+
+# ── Model B ─────────────────────────────────────────────────────────────────
+# Node order: [0=Hb, 1=Kni, 2=Kr, 3=Gt]  (composition format: SCC_A first)
+
+MODEL_B_GENE_NAMES = ["Hb", "Kni", "Kr", "Gt"]
+MODEL_B_IDX = {g: i for i, g in enumerate(MODEL_B_GENE_NAMES)}
+
+
+def build_model_b(ap_key: str):
+    """Model B (Papatsenko-Levine 2011): two 2-gene toggle switches.
+
+    SCC_A = {Hb(0), Kni(1)} — mutual repressor (root SCC, no forcing)
+    SCC_B = {Kr(2), Gt(3)}  — mutual repressor (forced by Hb from SCC_A)
+    Kr⊣Hb OMITTED — this is what makes it 2-SCC, not 1-SCC.
+    Hb autoactivation INCLUDED (Papatsenko-Levine includes it in their model).
+    Returns (P, K, adj, T, nh, F) with shapes [4], [4], [4,4], [4,4], [4,4], [4,4].
+    """
+    p_map = AP_POSITIONS[ap_key]["P_genes"]
+    idx   = MODEL_B_IDX
+
+    P   = np.array([p_map[g] for g in MODEL_B_GENE_NAMES], dtype=np.float64)
+    K   = np.full(4, K_BASE, dtype=np.float64)
+    adj, T, nh, Fm = _make_par(4)
+
+    # SCC_A: {Hb(0), Kni(1)} mutual repression
+    _edge(adj, T, nh, Fm, idx["Hb"],  idx["Kni"], -1, T_REP, N_REP, F_REP)
+    _edge(adj, T, nh, Fm, idx["Kni"], idx["Hb"],  -1, T_REP, N_REP, F_REP)
+
+    # SCC_B: {Kr(2), Gt(3)} mutual repression
+    _edge(adj, T, nh, Fm, idx["Kr"], idx["Gt"], -1, T_REP, N_REP, F_REP)
+    _edge(adj, T, nh, Fm, idx["Gt"], idx["Kr"], -1, T_REP, N_REP, F_REP)
+
+    # Cross-edges SCC_A → SCC_B: Hb represses Kr and Gt
+    # Tarjan SCC: no B→A edges → clean 2-SCC structure
+    _edge(adj, T, nh, Fm, idx["Hb"], idx["Kr"], -1, T_CROSS_KR, N_CROSS_KR, F_CROSS_KR)
+    _edge(adj, T, nh, Fm, idx["Hb"], idx["Gt"], -1, T_CROSS_GT, N_CROSS_GT, F_CROSS_GT)
+
+    # Hb autoactivation (Papatsenko-Levine include this)
+    _edge(adj, T, nh, Fm, idx["Hb"], idx["Hb"], +1, T_SELF_HB, N_SELF_HB, F_SELF_HB)
+
+    # Kr⊣Hb is intentionally OMITTED
+    # Kni⊣Kr is intentionally OMITTED (Papatsenko minimalist design)
+
+    return P, K, adj, T, nh, Fm
+===== real_grn/gen_gap_gene_dataset.py =====
+"""Ground-truth fixed-point datasets for the Drosophila gap gene network.
+
+    PYTHONPATH=$REPO python real_grn/gen_gap_gene_dataset.py --out_base $SCRATCH/runs/real_grn
+
+One dataset per model (gap_gene_model_a/, gap_gene_model_b/) in the composition_dataset layout,
+one case per AP position (gap_gene_params.AP_POSITIONS).
+
+Certification (n_cert)
+  Every case is solved twice: the production solve (SCFG) and an audit with four times the random
+  seeds and an independent generator (AUDIT). n_cert = 1 when both solves are Brouwer-consistent
+  (index sum 1, every point hyperbolic, a confirmation round found nothing new) and the audit finds
+  the same number of fixed points. The index sum cannot see a missed saddle-node pair; the audit is
+  the check against that. The production solve's fixed points are stored.
+"""
+import argparse
+import json
+import sys
+from dataclasses import replace
+from pathlib import Path
+
+import numpy as np
+import torch
+
+_REPO = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(_REPO))
+
+from composition_dataset import case_fixed_points, load_dataset, save_dataset
+from real_grn.gap_gene_params import (AP_POSITIONS, MODEL_A_GENE_NAMES, MODEL_B_GENE_NAMES,
+                                      build_model_a, build_model_b)
+from solver import SolverConfig, solve_draws
+
+SCFG = SolverConfig(seeds=(96, 128, 160, 192, 224, 256), rounds=12, newton_steps=200, tol=1e-12,
+                    accept_tol=1e-9, eps_box=0.05, max_corners=256, confirm=True)
+AUDIT = replace(SCFG, seeds=tuple(4 * s for s in SCFG.seeds), rounds=6)
+
+STAB_NAMES = ["stable-node", "stable-spiral", "unstable-node", "unstable-spiral", "saddle",
+              "non-hyperbolic"]
+
+
+def _solve(P, K, adj, T, nh, F, scfg, seed, device):
+    par = {"P": P[None].astype(np.float64), "K": K[None].astype(np.float64),
+           "adj": adj[None].astype(np.float64), "T": T[None].astype(np.float64),
+           "nh": nh[None].astype(np.float64), "F": F[None].astype(np.float64)}
+    gen = torch.Generator(device=device)
+    gen.manual_seed(seed)
+    return solve_draws(par, scfg, len(P), gen, device)
+
+
+def generate_model(model_name, out_base, device):
+    build_fn = build_model_a if model_name == "A" else build_model_b
+    gene_names = MODEL_A_GENE_NAMES if model_name == "A" else MODEL_B_GENE_NAMES
+    out_dir = Path(out_base) / f"gap_gene_model_{model_name.lower()}"
+    title = "Model A - Reinitz/Manu 1-SCC" if model_name == "A" else "Model B - Papatsenko-Levine 2-SCC"
+    print(f"\n{'=' * 60}\n  {title}\n  Genes (node order): {gene_names}\n{'=' * 60}")
+
+    rows = {k: [] for k in ("adj", "P", "K", "T", "nh", "F", "n_fp", "n_cert", "source")}
+    fps_all, stab_all = [], []
+    for ap_name in AP_POSITIONS:
+        P, K, adj, T, nh, F = build_fn(ap_name)
+        res = _solve(P, K, adj, T, nh, F, SCFG, 42, device)
+        audit = _solve(P, K, adj, T, nh, F, AUDIT, 7, device)
+        k = int(res["counts"][0])
+        k_audit = int(audit["counts"][0])
+        cert = bool(res["cons"][0]) and bool(audit["cons"][0]) and k == k_audit
+        states = res["state"][:k].astype(np.float64).reshape(k, len(P))
+        stabs = res["stab"][:k].astype(np.uint8)
+
+        print(f"\n  AP position {ap_name} ({AP_POSITIONS[ap_name]['label']})")
+        print("  P: " + "  ".join(f"{g}={v:.2f}" for g, v in zip(gene_names, P)))
+        print(f"  {k} fixed points ({int((stabs <= 1).sum())} stable), Brouwer sum {int(res['bsum'][0])}, "
+              f"audit {k_audit} fixed points, certified {cert}")
+        for j in range(k):
+            on = [gene_names[g] for g in range(len(P)) if states[j, g] > 0.5 * P[g] / K[g]]
+            print(f"    FP{j + 1} [{STAB_NAMES[stabs[j]]}]: ON={on}  "
+                  f"x={[f'{states[j, g]:.3f}' for g in range(len(P))]}")
+
+        rows["adj"].append(adj.astype(np.float32))
+        for key, v in (("P", P), ("K", K), ("T", T), ("nh", nh), ("F", F)):
+            rows[key].append(np.asarray(v, dtype=np.float64))
+        rows["n_fp"].append(k)
+        rows["n_cert"].append(int(cert))
+        rows["source"].append((-1, -1))
+        fps_all.append(states)
+        stab_all.append(stabs)
+
+    ds = {
+        "adj": np.stack(rows["adj"]), "P": np.stack(rows["P"]), "K": np.stack(rows["K"]),
+        "T": np.stack(rows["T"]), "nh": np.stack(rows["nh"]), "F": np.stack(rows["F"]),
+        "n_fp": np.asarray(rows["n_fp"], dtype=np.int32),
+        "n_cert": np.asarray(rows["n_cert"], dtype=np.uint8),
+        "source": np.asarray(rows["source"], dtype=np.int64),
+        "fp_state": np.concatenate(fps_all), "fp_stab": np.concatenate(stab_all),
+    }
+    save_dataset(out_dir, ds, meta={"generator": "gen_gap_gene_dataset", "model": model_name,
+                                    "gene_order": gene_names, "ap_positions": list(AP_POSITIONS)})
+    write_summary(out_dir, model_name, gene_names)
+    print(f"\n  Saved -> {out_dir}  ({len(AP_POSITIONS)} cases, {int(ds['n_fp'].sum())} fixed points)")
+    return out_dir
+
+
+def write_summary(out_dir, model_name, gene_names):
+    """Human-readable ground truth (ground_truth_summary.json)."""
+    ds = load_dataset(out_dir)
+    summary = {"model": f"Model {model_name}", "gene_order": gene_names,
+               "ap_positions": list(AP_POSITIONS), "cases": []}
+    for i, ap_name in enumerate(AP_POSITIONS):
+        states, stabs = case_fixed_points(ds, i)
+        summary["cases"].append({
+            "ap_position": ap_name,
+            "n_fp": int(ds["n_fp"][i]),
+            "n_stable": int((stabs <= 1).sum()),
+            "certified": bool(ds["n_cert"][i]),
+            "fixed_points": [{"stability": STAB_NAMES[int(s)], "state": [round(float(x), 4) for x in st]}
+                             for st, s in zip(states, stabs)],
+        })
+    with open(out_dir / "ground_truth_summary.json", "w") as fh:
+        json.dump(summary, fh, indent=2)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Gap gene ground-truth datasets")
+    ap.add_argument("--model", choices=["A", "B", "both"], default="both")
+    ap.add_argument("--out_base", required=True, help="Parent directory of the dataset directories")
+    ap.add_argument("--no_cuda", action="store_true")
+    args = ap.parse_args(argv)
+    device = torch.device("cpu" if args.no_cuda or not torch.cuda.is_available() else "cuda")
+    print(f"Device: {device}")
+    for m in (["A", "B"] if args.model == "both" else [args.model]):
+        generate_model(m, args.out_base, device)
+
+
+if __name__ == "__main__":
+    main()
+===== real_grn/eval_gap_gene.py =====
+"""Evaluate the composition pipeline on the Drosophila gap gene network datasets.
+
+    PYTHONPATH=$REPO python real_grn/eval_gap_gene.py \
+        --l1_ckpt $SCRATCH/runs/e2e_v11/l1_best.pt --l3_ckpt $SCRATCH/runs/e2e_v11/l3_best.pt \
+        --data_base $SCRATCH/runs/real_grn --model both --refine_steps 0
+
+The datasets come from gen_gap_gene_dataset.py (one case per AP position). The pipeline runs in
+the same pure-ML configuration as exhaust_gen/eval_composition2.py (dedup fill, no rescue, no
+parity drop, no solver fallback, no global Newton steps unless --global_newton_steps > 0), and the
+metrics are the same (eval_metrics.py), including the random-seed baseline fp_hd_random.
+
+  --refine_steps 0  : count, positions and stability are pure network outputs.
+  --refine_steps >0 : fp_hd and stable_acc credit Newton polishing of the network's seeds; forced
+                      SCCs are driven by refined parent points.
+
+The three AP positions of each model share one fixed-point structure, so each model is one
+qualitative test case, not three independent ones.
+"""
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import torch
+
+_REPO = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(_REPO))
+
+from assemble import INFER_STATS, GRNPredictor, InferenceOptions, load_l1_model, load_l3_model
+from composition_dataset import case_fixed_points, load_dataset, n_cases
+from eval_metrics import case_metrics, random_seed_hits, summarize
+from real_grn.gap_gene_params import AP_POSITIONS, MODEL_A_GENE_NAMES, MODEL_B_GENE_NAMES
+
+STAB_NAMES = ["stable-node", "stable-spiral", "unstable-node", "unstable-spiral", "saddle",
+              "non-hyperbolic", "unknown"]
+
+
+def eval_model(model_name, predictor, args, gen, device):
+    gene_names = MODEL_A_GENE_NAMES if model_name == "A" else MODEL_B_GENE_NAMES
+    data_dir = Path(args.data_base) / f"gap_gene_model_{model_name.lower()}"
+    ds = load_dataset(data_dir)
+    ap_names = list(AP_POSITIONS.keys())
+    if n_cases(ds) != len(ap_names):
+        raise RuntimeError(f"{data_dir} has {n_cases(ds)} cases for {len(ap_names)} AP positions")
+
+    title = ("Model A - Reinitz/Manu 1-SCC {Hb,Kr,Gt,Kni}" if model_name == "A"
+             else "Model B - Papatsenko-Levine 2-SCC {Hb,Kni}->{Kr,Gt}")
+    print(f"\n{'=' * 78}\n  {title}  (refine_steps={args.refine_steps})\n  Genes: {gene_names}\n{'=' * 78}")
+    print(f"  {'AP pos':<8} {'cert':>4} {'GT':>3} {'Pred':>4} {'count':>5} {'fp_hd':>6} "
+          f"{'random':>6} {'stab_acc':>8} {'stab_cnt':>8}")
+
+    rows = []
+    for i, ap_name in enumerate(ap_names):
+        adj, P, K = ds["adj"][i], ds["P"][i], ds["K"][i]
+        T, nh, F = ds["T"][i], ds["nh"][i], ds["F"][i]
+        gt_fps, gt_stab = case_fixed_points(ds, i)
+        with torch.no_grad():
+            result = predictor.predict(adj, P, K, T, nh, F, verbose=False)
+        pred_fps = result["fps_refined"] if args.global_newton_steps > 0 else result["global_fps"]
+        pred_stab = result["global_stab"]
+        row = {"model": model_name, "ap_position": ap_name,
+               "certified": int(ds["n_cert"][i]) if "n_cert" in ds else -1}
+        row.update(case_metrics(pred_fps, pred_stab, gt_fps, gt_stab, args.hd_tol))
+        row["fp_hits_random"] = random_seed_hits(adj, P, K, T, nh, F, row["n_pred"],
+                                                 args.refine_steps, gt_fps, args.hd_tol, gen, device)
+        rows.append(row)
+        print(f"  {ap_name:<8} {row['certified']:>4} {row['n_gt']:>3} {row['n_pred']:>4} "
+              f"{row['count_exact']:>5} {row['fp_hd']:>6.3f} "
+              f"{row['fp_hits_random'] / max(row['n_gt'], 1):>6.3f} {row['stable_acc']:>8.3f} "
+              f"{row['stable_count_exact']:>8}")
+
+        on_cutoff = 0.5      # a gene is ON above half of its unregulated level P / K
+        for j, (x, s) in enumerate(zip(pred_fps, pred_stab)):
+            on = [gene_names[k] for k in range(len(gene_names)) if x[k] > on_cutoff * P[k] / K[k]]
+            print(f"    pred FP{j + 1} [{STAB_NAMES[int(s)]}]: ON={on}  "
+                  f"x={[f'{x[k]:.3f}' for k in range(len(gene_names))]}")
+        for j, (x, s) in enumerate(zip(gt_fps, gt_stab)):
+            on = [gene_names[k] for k in range(len(gene_names)) if x[k] > on_cutoff * P[k] / K[k]]
+            print(f"    GT   FP{j + 1} [{STAB_NAMES[int(s)]}]: ON={on}  "
+                  f"x={[f'{x[k]:.3f}' for k in range(len(gene_names))]}")
+
+    s = summarize(rows)
+    print(f"\n  Model {model_name}: count_exact {s['count_exact']:.3f}  fp_hd {s['fp_hd']:.3f} "
+          f"(random seeds {s['fp_hd_random']:.3f})  stable_acc {s['stable_acc']:.3f}  "
+          f"stable_count_exact {s['stable_count_exact']:.3f}")
+    return rows, s
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Gap gene network evaluation")
+    ap.add_argument("--l1_ckpt", required=True)
+    ap.add_argument("--l3_ckpt", required=True)
+    ap.add_argument("--data_base", required=True,
+                    help="Directory containing gap_gene_model_a/ and gap_gene_model_b/")
+    ap.add_argument("--model", choices=["A", "B", "both"], default="both")
+    ap.add_argument("--refine_steps", type=int, default=0, help="Newton steps per SCC (0 = pure ML)")
+    ap.add_argument("--global_newton_steps", type=int, default=0)
+    ap.add_argument("--hd_tol", type=float, default=0.5)
+    ap.add_argument("--baseline_seed", type=int, default=0)
+    ap.add_argument("--out_json", default=None, help="Default REPO_ROOT/logs/gap_gene_<run>_r<steps>.json")
+    ap.add_argument("--no_cuda", action="store_true")
+    args = ap.parse_args(argv)
+
+    device = torch.device("cpu" if args.no_cuda or not torch.cuda.is_available() else "cuda")
+    print(f"Device: {device}\nL1 checkpoint: {args.l1_ckpt}\nL3 checkpoint: {args.l3_ckpt}")
+    print(f"Pipeline: dedup=fill rescue=False parity_drop=False solver_fallback=False "
+          f"refine_steps={args.refine_steps} global_newton_steps={args.global_newton_steps}")
+
+    l1_model = load_l1_model(args.l1_ckpt, device)
+    l3_model = load_l3_model(args.l3_ckpt, l1_model, device)
+    opts = InferenceOptions(l3_frame="forced", forced_model="l3", pass_tc=True, solver_fallback=False,
+                            rescue=False, dedup="fill", parity_drop=False)
+    predictor = GRNPredictor(l1_model, l3_model, device=device, refine_steps=args.refine_steps,
+                             newton_steps=args.global_newton_steps, newton_restarts=0, opts=opts)
+    for k in INFER_STATS:
+        INFER_STATS[k] = 0
+    gen = torch.Generator(device=device)
+    gen.manual_seed(args.baseline_seed)
+
+    out = {"config": vars(args), "models": {}}
+    for m in (["A", "B"] if args.model == "both" else [args.model]):
+        rows, s = eval_model(m, predictor, args, gen, device)
+        out["models"][m] = {"rows": rows, "summary": s}
+    out["infer_stats"] = dict(INFER_STATS)
+    print(f"\nInference calls: L1 {INFER_STATS['l1_calls']}  L3 {INFER_STATS['l3_calls']}  "
+          f"solver fallback {INFER_STATS['solver_fallback']}")
+
+    run = Path(args.l1_ckpt).resolve().parent.name
+    out_json = Path(args.out_json) if args.out_json else _REPO / "logs" / f"gap_gene_{run}_r{args.refine_steps}.json"
+    out_json.parent.mkdir(parents=True, exist_ok=True)
+    with open(out_json, "w") as fh:
+        json.dump(out, fh, indent=2)
+    print(f"Results saved to {out_json}")
+
+
+if __name__ == "__main__":
+    main()
+===== tests/conftest.py =====
+import sys
+from pathlib import Path
+
+# Add the GNN root to sys.path so all imports resolve correctly
+sys.path.insert(0, str(Path(__file__).parent.parent))
+===== tests/test_composition_fixes.py =====
+"""Regression tests for the composition inference inputs.
+
+  - the SCC batch carries tc, has_pos_fb and the physical (forced) parameters
+  - Layer III count-head inputs do not depend on padding, for both forcing statistics
+  - the Corpus C collate path and the assembly path give the count head the same inputs
+  - the forcing statistics: log_abs_u is monotone in the forcing strength, legacy is unchanged
+
+Per-branch labels (sum over branches) are covered by tests/test_smoke_composition.py.
+
+    python -m pytest -q tests/test_composition_fixes.py
+"""
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+import torch
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from assemble import SccNode, _make_scc_batch, thomas_class
+from data import N_MAX
+
+CPU = torch.device("cpu")
+CFG = dict(d_model=32, n_heads=4, n_gnn_layers=2, n_attn_layers=1, n_dec_layers=2,
+           dropout=0.0, max_fp=8, max_ports_c=4)
+
+
+def _scc():
+    adj = np.array([[0, -1, 0], [-1, 0, 1], [1, 0, 0]], dtype=np.float32)
+    return SccNode(scc_id=1, genes=[3, 4, 5], n=3, adj_intra=adj,
+                   P=np.array([2.0, 3.0, 1.5], np.float32), K=np.ones(3, np.float32),
+                   T=np.full((3, 3), 0.7, np.float32), nh=np.full((3, 3), 2.0, np.float32),
+                   F=np.where(adj > 0, 20.0, np.where(adj < 0, 0.05, 1.0)).astype(np.float32),
+                   parents=[0])
+
+
+@pytest.fixture(scope="module", params=["legacy", "log_abs_u"])
+def l3_model(request):
+    from model import SccFixedPointNet
+    from model_c import CorpusCNet
+    torch.manual_seed(0)
+    cfg = SimpleNamespace(**CFG, forcing_stats=request.param)
+    l1 = SccFixedPointNet(cfg).eval()
+    return CorpusCNet(l1, cfg).eval()
+
+
+def _head_inputs(l3, batch):
+    rows = []
+    hook = l3.forcing_count_head.register_forward_hook(lambda m, a, o: rows.append(a))
+    with torch.no_grad():
+        l3(batch, freeze_backbone=True)
+    hook.remove()
+    return rows[0]
+
+
+class TestSccBatch:
+    def test_thomas_class(self):
+        assert thomas_class(np.array([[0, 1], [1, 0]]))[0] == 2      # positive loop only
+        assert thomas_class(np.array([[0, 1], [-1, 0]]))[0] == 1     # negative loop only
+        assert thomas_class(_scc().adj_intra) == (3, True)
+
+    def test_batch_carries_tc_and_physics(self):
+        scc = _scc()
+        u = np.array([4.0, 1.0, 0.5], np.float32)
+        raw = _make_scc_batch(scc, u, CPU, frame="raw")
+        forced = _make_scc_batch(scc, u, CPU, frame="forced")
+        assert int(raw["tc"]) == 3 and bool(raw["has_pos_fb"])
+        assert raw["P"].shape == (1, 3)
+        np.testing.assert_allclose(raw["P"][0].numpy(), scc.P)
+        np.testing.assert_allclose(forced["P"][0].numpy(), scc.P * u, rtol=1e-6)
+        for b in (raw, forced):
+            np.testing.assert_allclose(b["P_phys"][0].numpy(), scc.P * u, rtol=1e-6)
+        assert torch.allclose(forced["xmax"], forced["xmax_phys"])
+
+
+class TestPaddingInvariance:
+    @pytest.mark.parametrize("frame", ["raw", "forced"])
+    def test_l3_count_inputs_do_not_depend_on_padding(self, l3_model, frame):
+        scc = _scc()
+        u = np.array([1.0, 1.02, 30.0], np.float32)
+        a = _head_inputs(l3_model, _make_scc_batch(scc, u, CPU, frame=frame))
+        b = _head_inputs(l3_model, _make_scc_batch(scc, u, CPU, frame=frame, pad_to=N_MAX))
+        for x, y in zip(a, b):
+            assert torch.allclose(x.float(), y.float(), atol=1e-5)
+
+    def test_corpus_c_collate_matches_assembly_batch(self, l3_model):
+        import data_c
+        scc = _scc()
+        u = np.array([3.0, 1.0, 0.2], np.float32)
+
+        def pad(a, fill):
+            return np.pad(a.astype(np.float32), [(0, N_MAX - 3)] * a.ndim, constant_values=fill)
+
+        item = {"n": 3, "k": 1, "P": pad(scc.P, 1), "K": pad(scc.K, 1),
+                "adj": pad(scc.adj_intra, 0), "T": pad(scc.T, 1), "nh": pad(scc.nh, 1),
+                "F": pad(scc.F, 1), "u": pad(u, 1),
+                "fp_state": np.zeros((8, N_MAX), np.float32),
+                "fp_charpoly": np.zeros((8, N_MAX), np.float32),
+                "fp_stab": np.full(8, -1, np.int64), "consistent": True, "tc": 3,
+                "n_parents": 1, "is_root": False, "dag_all_solved": True}
+        # A second, larger SCC in the batch forces padding of the first one.
+        big = dict(item, n=5, adj=np.pad(np.ones((5, 5), np.float32) - np.eye(5, dtype=np.float32),
+                                         [(0, N_MAX - 5)] * 2))
+        for frame in ("raw", "forced"):
+            batch = data_c.apply_frame(data_c.collate_c([item, big]), frame)
+            a = _head_inputs(l3_model, batch)
+            b = _head_inputs(l3_model, _make_scc_batch(scc, u, CPU, frame=frame))
+            for x, y in zip(a, b):
+                assert torch.allclose(x[0].float(), y[0].float(), atol=1e-4), frame
+
+
+class TestForcingStats:
+    def _stats(self, u_values, mode):
+        from model_c import _forcing_stats
+        u = torch.tensor([u_values], dtype=torch.float32)
+        mask = torch.ones_like(u, dtype=torch.bool)
+        return _forcing_stats(u, torch.tensor([u.shape[1]]), mask, mode)[0]
+
+    def test_log_abs_u_is_monotone_and_symmetric(self):
+        strong, weak = self._stats([0.05, 1.0], "log_abs_u"), self._stats([0.95, 1.0], "log_abs_u")
+        assert strong[0] > weak[0]
+        np.testing.assert_allclose(self._stats([2.0, 1.0], "log_abs_u")[0].item(),
+                                   self._stats([0.5, 1.0], "log_abs_u")[0].item(), rtol=1e-6)
+        s = self._stats([0.05, 1.0], "log_abs_u")
+        np.testing.assert_allclose(s.numpy(), [abs(np.log(0.05)), abs(np.log(0.05)), 0.5], rtol=1e-5)
+
+    def test_no_forcing_gives_zeros(self):
+        np.testing.assert_allclose(self._stats([1.0, 1.0, 1.0], "log_abs_u").numpy(), [0, 0, 0])
+
+    def test_legacy_matches_original_formula(self):
+        u = [0.05, 1.0, 3.0]
+        lg = np.clip(np.log(np.maximum(np.abs(np.array(u) - 1.0), 1e-9)), -10, 10)
+        np.testing.assert_allclose(self._stats(u, "legacy").numpy(),
+                                   [lg.max(), lg.sum() / 3, 2 / 3], rtol=1e-5)
+===== tests/test_smoke_composition.py =====
+"""Smoke checks of the composition pipeline without cluster data.
+
+The gap gene networks (real_grn) give two small ground-truth datasets (Model A: one 4-gene SCC,
+Model B: 2-gene SCC -> 2-gene SCC). Small untrained L1 / L3 models are saved as checkpoints. The
+checks run every new code path on them: dataset I/O, branch labels, evaluation (composition and
+gap gene), hard-negative filtering, merging, end-to-end fine-tuning with resume, and Corpus D
+shards through the Corpus C cache and its topology split.
+
+    python -m pytest -q -s tests/test_smoke_composition.py
+
+Outputs go to REPO_ROOT/logs/smoke/ (recreated on every run).
+"""
+import json
+import shutil
+import sys
+from dataclasses import asdict
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+import torch
+
+REPO = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO))
+sys.path.insert(1, str(REPO / "exhaust_gen"))
+
+SMOKE = REPO / "logs" / "smoke"
+DEV = torch.device("cpu")
+
+
+@pytest.fixture(scope="module")
+def gap_data():
+    from real_grn.gen_gap_gene_dataset import generate_model
+    if SMOKE.exists():
+        shutil.rmtree(SMOKE)
+    SMOKE.mkdir(parents=True)
+    return {m: generate_model(m, SMOKE / "real_grn", DEV) for m in ("A", "B")}
+
+
+@pytest.fixture(scope="module")
+def ckpts(gap_data):
+    import train
+    import train_layer3
+    from model import SccFixedPointNet
+    from model_c import CorpusCNet
+    torch.manual_seed(0)
+    small = dict(d_model=32, n_gnn_layers=2, n_attn_layers=1, n_dec_layers=2, n_heads=4, dropout=0.0)
+    c1 = asdict(train.Config(**small))
+    c3 = asdict(train_layer3.Config(**small, m_dim=32))
+    l1 = SccFixedPointNet(SimpleNamespace(**c1))
+    l3 = CorpusCNet(l1, SimpleNamespace(**c3))
+    d = SMOKE / "ckpt_untrained"
+    d.mkdir(parents=True)
+    torch.save({"cfg": c1, "model": l1.state_dict(), "ema": l1.state_dict()}, d / "l1_best.pt")
+    torch.save({"cfg": c3, "model": l3.state_dict(), "ema": l3.state_dict()}, d / "l3_best.pt")
+    return d
+
+
+def _cases_with_labels(dirs):
+    from assemble import decompose_grn
+    from branch_labels import extract_case_labels
+    from finetune_e2e_composition import gather_cases
+    out = []
+    for c in gather_cases(dirs):
+        dag = decompose_grn(c["adj"], c["P"], c["K"], c["T"], c["nh"], c["F"])
+        out.append((c, dag, extract_case_labels(c, dag, 1e-4, 16)))
+    return out
+
+
+def test_dataset_roundtrip(gap_data):
+    from composition_dataset import concat, load_dataset, n_cases, save_dataset, subset
+    ds = load_dataset(gap_data["B"])
+    assert n_cases(ds) == 3 and "n_cert" in ds and "source" in ds
+    both = concat([ds, subset(ds, [2, 0])])
+    save_dataset(SMOKE / "roundtrip", both)
+    back = load_dataset(SMOKE / "roundtrip")
+    assert n_cases(back) == 5
+    assert np.array_equal(back["fp_state"][:ds["fp_state"].shape[0]], ds["fp_state"])
+    assert np.array_equal(back["n_fp"][3:], ds["n_fp"][[2, 0]])
+
+
+def test_branch_labels(gap_data):
+    for m, n_sccs in (("A", 1), ("B", 2)):
+        for c, dag, lab in _cases_with_labels([gap_data[m]]):
+            print(f"\n  model {m}: n_fp {c['n_fp_gt']} certified {c['n_cert']} valid {lab.valid} "
+                  f"{lab.reason!r} branches {[(b.scc_id, b.k) for b in lab.branches]}")
+            assert len(dag.sccs) == n_sccs
+            assert lab.valid, lab.reason
+            last = max(b.scc_id for b in lab.branches)
+            assert sum(b.k for b in lab.branches if b.scc_id == last) == c["n_fp_gt"]
+
+
+def test_load_l1_from_l3_checkpoint(ckpts):
+    from assemble import load_l1_model
+    a = load_l1_model(str(ckpts / "l1_best.pt"), DEV).state_dict()
+    b = load_l1_model(str(ckpts / "l3_best.pt"), DEV).state_dict()
+    assert a.keys() == b.keys() and all(torch.equal(a[k], b[k]) for k in a)
+
+
+def test_eval_filter_merge(gap_data, ckpts):
+    import eval_composition2
+    import filter_hard_negatives
+    import merge_datasets
+    from composition_dataset import load_dataset, n_cases
+    csv_path = SMOKE / "eval_untrained_B_r5.csv"
+    eval_composition2.main(["--l1_ckpt", str(ckpts / "l1_best.pt"), "--l3_ckpt", str(ckpts / "l3_best.pt"),
+                            "--eval_dir", str(gap_data["B"]), "--refine_steps", "5",
+                            "--out_csv", str(csv_path), "--no_cuda"])
+    s = json.loads(csv_path.with_suffix(".json").read_text())
+    assert s["all"]["cases"] == 3 and s["infer_stats"]["solver_fallback"] == 0
+    filter_hard_negatives.main(["--eval_csv", str(csv_path), "--dataset_dir", str(gap_data["B"]),
+                                "--out_dir", str(SMOKE / "hardneg_B")])
+    merge_datasets.main(["--in_dirs", str(gap_data["A"]), str(gap_data["B"]),
+                         "--out_dir", str(SMOKE / "merged_AB")])
+    assert n_cases(load_dataset(SMOKE / "merged_AB")) == 6
+
+
+def test_eval_gap_gene(gap_data, ckpts):
+    from real_grn import eval_gap_gene
+    out = SMOKE / "gap_gene_untrained_r0.json"
+    eval_gap_gene.main(["--l1_ckpt", str(ckpts / "l1_best.pt"), "--l3_ckpt", str(ckpts / "l3_best.pt"),
+                        "--data_base", str(SMOKE / "real_grn"), "--model", "both", "--refine_steps", "0",
+                        "--out_json", str(out), "--no_cuda"])
+    res = json.loads(out.read_text())
+    assert set(res["models"]) == {"A", "B"} and res["infer_stats"]["solver_fallback"] == 0
+
+
+def test_finetune_and_resume(gap_data, ckpts, monkeypatch):
+    import finetune_e2e_composition as ft
+    out = SMOKE / "e2e_smoke"
+    base = ["finetune_e2e_composition.py",
+            "--l1_ckpt", str(ckpts / "l1_best.pt"), "--l3_ckpt", str(ckpts / "l3_best.pt"),
+            "--train_dirs", str(gap_data["B"]), str(gap_data["A"]),
+            "--val_dir", str(gap_data["B"]), "--out_dir", str(out),
+            "--lr", "1e-4", "--lr_backbone", "1e-5", "--use_margin_loss", "--l1_count_no_detach",
+            "--scc_reg_weight", "0.5", "--pos_reg_weight", "0.3", "--exist_consistency_weight", "1.0",
+            "--set_reg_weight", "0.5", "--p_predicted", "1.0", "--refine_steps", "5",
+            "--accumulate", "2", "--no_cuda"]
+    monkeypatch.setattr(sys, "argv", base + ["--epochs", "2"])
+    ft.main()
+    for f in ("l1_best.pt", "l3_best.pt", "l1_last.pt", "l3_last.pt", "state_last.pt"):
+        assert (out / f).exists(), f
+    assert torch.load(out / "state_last.pt", weights_only=False)["epoch"] == 2
+    monkeypatch.setattr(sys, "argv", base + ["--epochs", "3", "--resume"])
+    ft.main()
+    assert torch.load(out / "state_last.pt", weights_only=False)["epoch"] == 3
+    assert (REPO / "logs" / "finetune_e2e_e2e_smoke.csv").exists()
+
+
+def test_layer3_from_layer1_checkpoint(ckpts):
+    """train_layer3 warm start from Layer I: after EMA updates the frozen backbone in the Layer III
+    checkpoint is bit-identical to Layer I, so the end-to-end loader accepts the pair, while the
+    trainable modules are averaged."""
+    import train_layer3
+    from finetune_e2e_composition import load_l1, load_l3
+    cfg = train_layer3.Config(layer1_ckpt=str(ckpts / "l1_best.pt"))
+    model = train_layer3.build_l3_model(cfg, DEV)
+    assert cfg.d_model == 32
+    ema = train_layer3.EMA(model, 0.999)
+    with torch.no_grad():
+        for p in model.parameters():
+            if p.requires_grad:
+                p.add_(0.01)
+    for _ in range(5):
+        ema.update(model)
+    d = SMOKE / "ckpt_l3_from_l1"
+    d.mkdir(parents=True)
+    torch.save({"cfg": asdict(cfg), "model": model.state_dict(), "ema": ema.shadow}, d / "l3_best.pt")
+    l1, _, _ = load_l1(ckpts / "l1_best.pt", DEV)
+    load_l3(d / "l3_best.pt", l1, DEV)
+    name = next(n for n, p in model.named_parameters() if p.requires_grad)
+    assert not torch.equal(ema.shadow[name], model.state_dict()[name])
+
+
+def test_corpus_d_shards_and_split(gap_data):
+    import data_c
+    from gen_corpus_d import ShardWriter
+    root = SMOKE / "corpus_d"
+    (root / "shards").mkdir(parents=True)
+    writer = ShardWriter()
+    n_branches = 0
+    for c, dag, lab in _cases_with_labels([gap_data["B"], gap_data["A"]]):
+        assert lab.valid, lab.reason
+        writer.add_case(c, dag, lab)
+        n_branches += len(lab.branches)
+    writer.save(root / "shards" / "corpus_c_shard_0000.npz")
+    data_c.build_cache_c(str(root), str(root / "cache"))
+    full = data_c.CorpusCDataset(str(root / "cache"), 16, split="all")
+    assert len(full) == n_branches
+    batch = data_c.collate_c([full[i] for i in range(len(full))])
+    assert batch["P"].shape[0] == n_branches
+    tr = data_c.CorpusCDataset(str(root / "cache"), 16, split="train", val_topo_frac=0.5)
+    va = data_c.CorpusCDataset(str(root / "cache"), 16, split="val", val_topo_frac=0.5)
+    assert len(tr) + len(va) == n_branches
+===== tests/test_pipeline.py =====
+"""Unit tests for the assembly pipeline (no checkpoints, no cluster data).
+
+    python -m pytest -q tests/test_pipeline.py
+"""
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+import torch
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+CPU = torch.device("cpu")
+SMALL_CFG = dict(d_model=64, n_heads=4, n_gnn_layers=2, n_attn_layers=1, n_dec_layers=2,
+                 dropout=0.0, max_fp=8, max_ports_c=4)
+
+
+def _make_out(count_logit, exist_logit):
+    """Minimal model-output dict for _model_is_degenerate."""
+    return {
+        "count_logit": torch.tensor(count_logit, dtype=torch.float32).unsqueeze(0),
+        "exist_logit": torch.tensor(exist_logit, dtype=torch.float32).unsqueeze(0),
+    }
+
+
+def _bistable_toggle_scc():
+    """2-gene mutual repression: P=2, K=1, T=1.5, nh=4, F=0.02 -> two stable fixed points."""
+    from assemble import SccNode
+    adj = np.array([[0, -1], [-1, 0]], dtype=np.float32)
+    F = np.ones((2, 2), dtype=np.float32)
+    F[0, 1] = F[1, 0] = 0.02
+    return SccNode(scc_id=0, genes=[0, 1], n=2, adj_intra=adj,
+                   P=np.full(2, 2.0, np.float32), K=np.ones(2, np.float32),
+                   T=np.full((2, 2), 1.5, np.float32), nh=np.full((2, 2), 4.0, np.float32),
+                   F=F, parents=[], children=[])
+
+
+@pytest.fixture(scope="module")
+def random_models():
+    from model import SccFixedPointNet
+    from model_c import CorpusCNet
+    torch.manual_seed(0)
+    l1 = SccFixedPointNet(SimpleNamespace(**SMALL_CFG)).eval()
+    l3 = CorpusCNet(l1, SimpleNamespace(**SMALL_CFG)).eval()
+    return l1, l3
+
+
+@pytest.fixture(scope="module")
+def two_scc_grn():
+    """Gap gene Model B at 45% EL: {Hb, Kni} -> {Kr, Gt}."""
+    from real_grn.gap_gene_params import build_model_b
+    P, K, adj, T, nh, F = build_model_b("45pct")
+    return {"adj": adj, "P": P, "K": K, "T": T, "nh": nh, "F": F}
+
+
+# ---------------------------------------------------------------------------
+# 1. _model_is_degenerate
+# ---------------------------------------------------------------------------
+class TestModelIsDegenerate:
+    def test_all_zero_logits_is_degenerate(self):
+        from assemble import _model_is_degenerate
+        assert _model_is_degenerate(_make_out([0.0] * 5, [0.0] * 8))
+
+    def test_uniform_half_probs_is_degenerate(self):
+        from assemble import _model_is_degenerate
+        assert _model_is_degenerate(_make_out([0.0, 0.001, 0.0, 0.0, 0.0], [0.0] * 16))
+
+    def test_decision_uses_the_top_k_slots(self):
+        """k = 1: only the most confident slot is read. Its logit 0.05 is below 0.1 ->
+        degenerate; raising it above 0.1 makes the output non-degenerate."""
+        from assemble import _model_is_degenerate
+        exist = [-2.0] * 16
+        exist[5] = 0.05
+        count = [0.0, 0.5, 0.0, 0.3, 0.0, 0.1, 0.0, 0.0, 0.0]
+        assert _model_is_degenerate(_make_out(count, exist))
+        exist[5] = 0.5
+        assert not _model_is_degenerate(_make_out(count, exist))
+
+    def test_real_signal_not_degenerate(self):
+        from assemble import _model_is_degenerate
+        exist = [-1.0] * 16
+        exist[0], exist[1], exist[2] = 3.5, 2.8, 2.1
+        assert not _model_is_degenerate(_make_out([0.0, 0.1, 0.0, 4.5, 0.0, 0.2, 0.0, 0.0, 0.0], exist))
+
+    def test_single_fp_prediction_not_degenerate(self):
+        from assemble import _model_is_degenerate
+        exist = [0.0] * 8
+        exist[0] = 2.0
+        assert not _model_is_degenerate(_make_out([0.0, 3.0, 0.0, 0.1, 0.0], exist))
+
+
+# ---------------------------------------------------------------------------
+# 2. Exact solver for one SCC (used only with InferenceOptions(solver_fallback=True))
+# ---------------------------------------------------------------------------
+class TestSolverFallback:
+    def test_bistable_toggle(self):
+        from assemble import STABLE_CLASSES, _solver_fallback_scc
+        scc = _bistable_toggle_scc()
+        fps = _solver_fallback_scc(scc, np.ones(scc.n, dtype=np.float32), CPU)
+        stable = sorted((fp[0] for fp in fps if fp[1] in STABLE_CLASSES), key=lambda x: x[0], reverse=True)
+        assert len(stable) == 2
+        assert stable[0][0] > stable[0][1] and stable[1][0] < stable[1][1]
+
+
+# ---------------------------------------------------------------------------
+# 3. SCC decomposition
+# ---------------------------------------------------------------------------
+class TestDecomposeGrn:
+    def test_single_toggle_is_one_scc(self):
+        from assemble import decompose_grn
+        s = _bistable_toggle_scc()
+        dag = decompose_grn(s.adj_intra, s.P, s.K, s.T, s.nh, s.F)
+        assert len(dag.sccs) == 1 and dag.sccs[0].n == 2
+
+    def test_three_gene_chain_is_three_sccs(self):
+        from assemble import decompose_grn
+        adj = np.array([[0, 1, 0], [0, 0, -1], [0, 0, 0]], dtype=np.float32)
+        F = np.where(adj > 0, 3.0, np.where(adj < 0, 0.1, 1.0)).astype(np.float32)
+        ones = np.ones((3, 3), np.float32)
+        dag = decompose_grn(adj, np.ones(3, np.float32), np.ones(3, np.float32), ones, ones, F)
+        assert len(dag.sccs) == 3 and dag.roots == [0]
+        assert [s.genes for s in dag.sccs] == [[0], [1], [2]]
+        assert dag.sccs[1].parents == [0] and dag.sccs[2].parents == [1]
+
+    def test_gap_gene_model_b_is_two_sccs(self, two_scc_grn):
+        from assemble import decompose_grn
+        g = two_scc_grn
+        dag = decompose_grn(g["adj"], g["P"], g["K"], g["T"], g["nh"], g["F"])
+        assert [s.genes for s in dag.sccs] == [[0, 1], [2, 3]]
+        assert dag.sccs[1].parents == [0]
+
+
+# ---------------------------------------------------------------------------
+# 4. GRNPredictor with random weights
+# ---------------------------------------------------------------------------
+class TestGRNPredictor:
+    def _predict(self, l1, l3, g, opts):
+        from assemble import INFER_STATS, GRNPredictor
+        for k in INFER_STATS:
+            INFER_STATS[k] = 0
+        pred = GRNPredictor(l1, l3, device=CPU, refine_steps=0, newton_steps=0, opts=opts)
+        with torch.no_grad():
+            res = pred.predict(g["adj"], g["P"], g["K"], g["T"], g["nh"], g["F"], verbose=False)
+        return res, dict(INFER_STATS)
+
+    def test_pure_ml_defaults(self, random_models, two_scc_grn):
+        from assemble import InferenceOptions
+        opts = InferenceOptions()
+        assert (opts.solver_fallback, opts.rescue, opts.dedup, opts.parity_drop) == (False, False, "fill", False)
+        res, stats = self._predict(*random_models, two_scc_grn, opts)
+        assert stats["solver_fallback"] == 0
+        assert res["n_fps"] >= 1 and res["global_fps"].shape == (res["n_fps"], 4)
+        assert len(res["global_stab"]) == res["n_fps"]
+
+    def test_solver_fallback_is_opt_in(self, random_models, two_scc_grn):
+        """With every existence logit at 0 the output is degenerate; only the opt-in fallback
+        replaces it by the exact solver."""
+        import copy
+        from assemble import InferenceOptions
+        from model_c import CorpusCNet
+        l1 = copy.deepcopy(random_models[0])
+        last = l1.exist_head.net[-1]
+        with torch.no_grad():
+            last.weight.zero_()
+            last.bias.zero_()
+        l3 = CorpusCNet(l1, SimpleNamespace(**SMALL_CFG)).eval()
+        _, stats = self._predict(l1, l3, two_scc_grn, InferenceOptions())
+        assert stats["solver_fallback"] == 0
+        res, stats = self._predict(l1, l3, two_scc_grn, InferenceOptions(solver_fallback=True))
+        assert stats["solver_fallback"] > 0 and res["n_fps"] >= 3
+
+
+# ---------------------------------------------------------------------------
+# 5. Data and model pieces
+# ---------------------------------------------------------------------------
+def test_corpus_b_shard_glob_pattern():
+    import fnmatch
+    from data_b import SHARD_GLOB_B
+    assert fnmatch.fnmatch("shard_b_0000.npz", SHARD_GLOB_B)
+    assert fnmatch.fnmatch("shard_b_9999.npz", SHARD_GLOB_B)
+    assert not fnmatch.fnmatch("shard_0000.npz", SHARD_GLOB_B)
+
+
+def test_film_injection_masked_ports():
+    from model_b import FiLMInjection
+    torch.manual_seed(0)
+    B, N, d, m = 2, 6, 16, 8
+    film = FiLMInjection(m, d)
+    h = torch.randn(B, N, d)
+    M = torch.randn(B, m)
+    port_gene = torch.tensor([[0, 2, -1], [1, -1, -1]], dtype=torch.long)
+    out = film(h, M, port_gene, port_gene >= 0)
+    assert out.shape == h.shape and torch.isfinite(out).all()
+    untouched = torch.ones(B, N, dtype=torch.bool)
+    untouched[0, 0] = untouched[0, 2] = untouched[1, 1] = False
+    assert torch.equal(out[untouched], h[untouched])
+===== paper/results.py =====
+"""Consolidated results of the paper: every number the figures and the text use, from the per-case
+evaluation outputs, into paper/results/*.csv.
+
+    PYTHONPATH=$REPO python paper/results.py
+
+Methods
+  v2        the released model (three-seed ensemble), logs/select/ensemble
+  whole     whole-network GNN, same architecture and training budget, logs/whole
+  majority  always one fixed point
+  seed0, seed1, seed2   the ensemble's members (logs/large, logs/large_s1, logs/large_s2), used only
+            for seeds.csv and the v2 - members comparison
+Test sets <a>p<b>: a root SCC of a genes forcing a downstream SCC of b genes, 500 cases each.
+Groups: every set; pool_train (3p3, 2p4, 4p2), pool_unseen (the other eight); g6 .. g12 (the sets of
+one network size); nov_train, nov_pair (SCC sizes seen by Layer III, new pairing), nov_root (root size
+unseen by Layer III), nov_down (forced size unseen by Layer III), nov_both (both unseen).
+Metrics: count (count_exact), fp_hd (recovered / true points, recall), fp_prec (recovered / predicted
+points, precision), fp_hd_random, stable_acc.
+Intervals: percentile bootstrap over cases, 10000 resamples, one resampling per set shared by every
+method and R, so differences are paired; groups resample within each set.
+
+Outputs (set names without the test_ prefix)
+  main.csv               method, R, set, genes, cases, metric, value, lo, hi
+  paired.csv             comparison (v2-whole, v2-majority, v2-members), R, set, metric, diff, lo, hi
+  seeds.csv              R, set, metric, seed0, seed1, seed2, mean, sd, v2
+  per_k.csv              method, R, pool, k (true count 1, 3, 5, 7, 9+), cases, value, lo, hi
+  count_bias.csv         method, R, set, genes, mean_pred, mean_gt, over, under, pred_one
+  count_distribution.csv set, k (1, 3, 5, 7, 9+, even), cases, share
+  confusion.csv          method, set, k_true, k_pred, cases (R = 0, sets 3p3 and 6p6)
+  selective.csv          run, R, set, alpha, threshold, cal_cov, cal_risk, test_cov, test_risk, accepted
+                         (v2; per-set thresholds, pooled rows aggregate them)
+  aurc.csv               run, R, set, error, aurc
+  risk_coverage.csv      run, R, set, coverage, risk (200 points per curve)
+  homotopy_cases.csv     set, genes, case, mixed_volume (+ solved, seconds, projected_seconds, n_gt, n_hc,
+                         fp_hits, extra when logs/homotopy/summary.csv exists)
+  homotopy_compare.csv   set, method (hc, v2), solved_cases, count, fp_hd, missed, cases_extra
+  timing.csv             set, genes, method, device, cases, median_s, q25_s, q75_s, count, fp_hd, fp_prec
+                         (when logs/timing/time_vs_solver.csv exists)
+  dag.csv                method, R, set, genes, cases, metric, value, lo, hi for the DAG test sets
+                         (when logs/select/ensemble/7_eval_test_dag_*_r0.csv exist)
+"""
+import csv
+import sys
+from pathlib import Path
+
+import numpy as np
+
+REPO = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO))
+
+from selective_count import aurc, ltt_threshold, selective
+from selective_count import load as load_scores
+
+OUT = REPO / "paper" / "results"
+SETS = ("3p3", "2p4", "4p2", "3p4", "4p3", "4p4", "3p5", "5p3", "4p5", "5p5", "6p6")
+POOLS = {"pool_train": SETS[:3], "pool_unseen": SETS[3:]}
+GENE_POOLS = {"g6": ("3p3", "2p4", "4p2"), "g7": ("3p4", "4p3"), "g8": ("4p4", "3p5", "5p3"),
+              "g9": ("4p5",), "g10": ("5p5",), "g12": ("6p6",)}
+NOVELTY = {"nov_train": ("3p3", "2p4", "4p2"), "nov_pair": ("3p4", "4p3", "4p4"), "nov_root": ("5p3",),
+           "nov_down": ("3p5", "4p5"), "nov_both": ("5p5", "6p6")}
+RUNS = {"v2": "logs/select/ensemble", "whole": "logs/whole", "seed0": "logs/large",
+        "seed1": "logs/large_s1", "seed2": "logs/large_s2"}
+MEMBERS = ("seed0", "seed1", "seed2")
+SELECT_DIR = "logs/select/ensemble"
+DAG_DIR = "logs/dag_eval/ensemble"
+DAG_SETS = {"dag_chain333": 9, "dag_chain444": 12, "dag_chain3333": 12, "dag_fanout333": 9,
+            "dag_fanin333": 9, "dag_diamond3333": 12}
+HC_SETS = ("3p3", "4p4", "5p5", "6p6")
+K_BINS = ("1", "3", "5", "7", "9+")
+METRICS = {"count": ("count_exact", None), "fp_hd": ("fp_hits", "n_gt"), "fp_prec": ("fp_hits", "n_pred"),
+           "fp_hd_random": ("fp_hits_random", "n_gt"), "stable_acc": ("sa", "sa_ok")}
+CORE = ("count", "fp_hd", "fp_prec", "stable_acc")
+COMPARISONS = (("v2", "whole"), ("v2", "majority"), ("v2", "members"))
+B = 10000
+ALPHAS = (0.05, 0.10)
+DELTA = 0.1
+RS = (0, 15)
+NAN = float("nan")
+
+
+def genes(name):
+    if name in DAG_SETS:
+        return DAG_SETS[name]
+    if name in GENE_POOLS:
+        return int(name[1:])
+    if name in SETS:
+        return int(name[0]) + int(name[2])
+    return ""
+
+
+def k_bin(k):
+    if k % 2 == 0:
+        return "even"
+    return str(k) if k <= 7 else "9+"
+
+
+def read_csv(path):
+    with open(path, newline="") as fh:
+        return list(csv.DictReader(fh))
+
+
+def write_csv(name, fields, rows):
+    OUT.mkdir(parents=True, exist_ok=True)
+    with open(OUT / name, "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=fields)
+        w.writeheader()
+        w.writerows(rows)
+    print(f"wrote {OUT / name} ({len(rows)} rows)")
+
+
+def load_cases(path):
+    rows = read_csv(path)
+
+    def col(k, t=float):
+        return np.array([t(r[k]) for r in rows])
+
+    sa = col("stable_acc")
+    return {"case": col("case", int), "n_gt": col("n_gt", int), "n_pred": col("n_pred", int),
+            "count_exact": col("count_exact", int), "fp_hits": col("fp_hits", int),
+            "fp_hits_random": col("fp_hits_random", int), "sa": np.nan_to_num(sa),
+            "sa_ok": (~np.isnan(sa)).astype(int)}
+
+
+def majority(d):
+    return {"case": d["case"], "n_gt": d["n_gt"], "count_exact": (d["n_gt"] == 1).astype(int)}
+
+
+def metrics_of(d):
+    return tuple(METRICS) if "fp_hits" in d else ("count",)
+
+
+def num_den(d, metric):
+    n, dn = METRICS[metric]
+    num = d[n].astype(float)
+    return num, (d[dn].astype(float) if dn else np.ones(num.size))
+
+
+def ratio(num, den):
+    num, den = np.asarray(num, dtype=float), np.asarray(den, dtype=float)
+    return np.divide(num, den, out=np.full(num.shape, np.nan), where=den > 0)
+
+
+def interval(values):
+    v = np.asarray(values, dtype=float)
+    v = v[np.isfinite(v)]
+    if v.size == 0:
+        return NAN, NAN
+    lo, hi = np.percentile(v, [2.5, 97.5])
+    return float(lo), float(hi)
+
+
+def bootstrap(data, set_order, seed0, k_methods=()):
+    """(method, R, set, metric) -> (num_b [B], den_b [B], num, den); one resampling of the cases of a set
+    shared by every method and R in data."""
+    boot = {}
+    for si, s in enumerate(set_order):
+        keys = [key for key in data if key[2] == s]
+        if not keys:
+            continue
+        n = data[keys[0]]["n_gt"].size
+        idx = np.random.default_rng(seed0 + si).integers(0, n, size=(B, n), dtype=np.int32)
+        for key in keys:
+            d = data[key]
+            for metric in metrics_of(d):
+                num, den = num_den(d, metric)
+                boot[key + (metric,)] = (num[idx].sum(1), den[idx].sum(1), float(num.sum()), float(den.sum()))
+            if key[0] in k_methods:
+                bins = np.array([k_bin(int(k)) for k in d["n_gt"]])
+                for b in K_BINS:
+                    mask = (bins == b).astype(float)
+                    num = d["count_exact"] * mask
+                    boot[key + ("k" + b,)] = (num[idx].sum(1), mask[idx].sum(1), float(num.sum()), float(mask.sum()))
+    return boot
+
+
+def pooled(boot, m, R, sets, metric):
+    parts = [boot.get((m, R, s, metric)) for s in sets]
+    if any(p is None for p in parts):
+        return None
+    return tuple(sum(p[i] for p in parts) for i in range(4))
+
+
+def value(p):
+    return p[2] / p[3] if p is not None and p[3] > 0 else NAN
+
+
+def groups():
+    return ([(s, (s,)) for s in SETS] + list(POOLS.items()) + list(GENE_POOLS.items())
+            + list(NOVELTY.items()))
+
+
+def main():
+    data = {}
+    for m, d in RUNS.items():
+        for R in RS:
+            for s in SETS:
+                data[(m, R, s)] = load_cases(REPO / d / f"7_eval_test_{s}_r{R}.csv")
+    for R in RS:
+        for s in SETS:
+            ref = data[("v2", R, s)]
+            for m in RUNS:
+                if not np.array_equal(data[(m, R, s)]["case"], ref["case"]):
+                    raise RuntimeError(f"{m} R={R} {s}: cases are not aligned with v2")
+            data[("majority", R, s)] = majority(ref)
+    boot = bootstrap(data, SETS, 1000, k_methods=("v2", "whole"))
+    all_groups = groups()
+
+    def cases(sets):
+        return int(sum(data[("v2", 0, s)]["n_gt"].size for s in sets))
+
+    rows = []
+    for m in ("v2", "whole", "majority"):
+        for R in RS:
+            for metric in (("count",) if m == "majority" else tuple(METRICS)):
+                for name, sets in all_groups:
+                    p = pooled(boot, m, R, sets, metric)
+                    lo, hi = interval(ratio(p[0], p[1]))
+                    rows.append({"method": m, "R": R, "set": name, "genes": genes(name), "cases": cases(sets),
+                                 "metric": metric, "value": value(p), "lo": lo, "hi": hi})
+    write_csv("main.csv", ["method", "R", "set", "genes", "cases", "metric", "value", "lo", "hi"], rows)
+
+    rows = []
+    for a, b in COMPARISONS:
+        for R in RS:
+            for metric in (("count",) if b == "majority" else CORE):
+                for name, sets in all_groups:
+                    pa = pooled(boot, a, R, sets, metric)
+                    ra_b, ra = ratio(pa[0], pa[1]), value(pa)
+                    if b == "members":
+                        parts = [pooled(boot, mm, R, sets, metric) for mm in MEMBERS]
+                        rb_b = np.mean([ratio(p[0], p[1]) for p in parts], axis=0)
+                        rb = float(np.mean([value(p) for p in parts]))
+                    else:
+                        pb = pooled(boot, b, R, sets, metric)
+                        rb_b, rb = ratio(pb[0], pb[1]), value(pb)
+                    lo, hi = interval(ra_b - rb_b)
+                    rows.append({"comparison": f"{a}-{b}", "R": R, "set": name, "metric": metric,
+                                 "diff": ra - rb, "lo": lo, "hi": hi})
+    write_csv("paired.csv", ["comparison", "R", "set", "metric", "diff", "lo", "hi"], rows)
+
+    rows = []
+    for R in RS:
+        for name, sets in all_groups:
+            for metric in CORE:
+                vals = {m: value(pooled(boot, m, R, sets, metric)) for m in MEMBERS + ("v2",)}
+                mem = np.array([vals[m] for m in MEMBERS])
+                rows.append({"R": R, "set": name, "metric": metric, **{m: vals[m] for m in MEMBERS},
+                             "mean": float(mem.mean()), "sd": float(mem.std(ddof=1)), "v2": vals["v2"]})
+    write_csv("seeds.csv", ["R", "set", "metric", "seed0", "seed1", "seed2", "mean", "sd", "v2"], rows)
+
+    rows = []
+    for m in ("v2", "whole"):
+        for R in RS:
+            for pool, sets in POOLS.items():
+                for b in K_BINS:
+                    p = pooled(boot, m, R, sets, "k" + b)
+                    lo, hi = interval(ratio(p[0], p[1]))
+                    rows.append({"method": m, "R": R, "pool": pool, "k": b, "cases": int(p[3]),
+                                 "value": value(p), "lo": lo, "hi": hi})
+    write_csv("per_k.csv", ["method", "R", "pool", "k", "cases", "value", "lo", "hi"], rows)
+
+    rows = []
+    bias_groups = [(s, (s,)) for s in SETS] + list(GENE_POOLS.items())
+    for m in ("v2", "whole"):
+        for R in RS:
+            for name, sets in bias_groups:
+                n_pred = np.concatenate([data[(m, R, s)]["n_pred"] for s in sets])
+                n_gt = np.concatenate([data[(m, R, s)]["n_gt"] for s in sets])
+                rows.append({"method": m, "R": R, "set": name, "genes": genes(name), "mean_pred": n_pred.mean(),
+                             "mean_gt": n_gt.mean(), "over": np.mean(n_pred > n_gt), "under": np.mean(n_pred < n_gt),
+                             "pred_one": np.mean(n_pred == 1)})
+    write_csv("count_bias.csv", ["method", "R", "set", "genes", "mean_pred", "mean_gt", "over", "under",
+                                 "pred_one"], rows)
+
+    rows = []
+    for name, sets in bias_groups:
+        bins = [k_bin(int(k)) for s in sets for k in data[("v2", 0, s)]["n_gt"]]
+        for b in K_BINS + ("even",):
+            rows.append({"set": name, "k": b, "cases": bins.count(b), "share": bins.count(b) / len(bins)})
+    write_csv("count_distribution.csv", ["set", "k", "cases", "share"], rows)
+
+    rows = []
+    for m in ("v2", "whole"):
+        for s in ("3p3", "6p6"):
+            d = data[(m, 0, s)]
+            pairs = [(k_bin(int(t)), k_bin(int(p))) for t, p in zip(d["n_gt"], d["n_pred"])]
+            for bt in K_BINS + ("even",):
+                for bp in K_BINS + ("even",):
+                    rows.append({"method": m, "set": s, "k_true": bt, "k_pred": bp, "cases": pairs.count((bt, bp))})
+    write_csv("confusion.csv", ["method", "set", "k_true", "k_pred", "cases"], rows)
+
+    sel_rows, aurc_rows, rc_rows = [], [], []
+    sel_groups = list(POOLS.items()) + list(GENE_POOLS.items())
+    curve_groups = [(s, (s,)) for s in SETS] + sel_groups
+    for R in RS:
+        scores = {s: (load_scores(REPO / SELECT_DIR / f"7_cal_{s}_r{R}.csv"),
+                      load_scores(REPO / SELECT_DIR / f"7_eval_test_{s}_r{R}.csv")) for s in SETS}
+        for alpha in ALPHAS:
+            acc = {}
+            for s in SETS:
+                (cc, ce), (tc, te) = scores[s]
+                thr = ltt_threshold(cc, ce, alpha, DELTA)
+                c_cov, c_risk, _, _ = selective(cc, ce, thr)
+                t_cov, t_risk, n_acc, n_err = selective(tc, te, thr)
+                acc[s] = (tc.size, n_acc, n_err)
+                sel_rows.append({"run": "v2", "R": R, "set": s, "alpha": alpha, "threshold": thr,
+                                 "cal_cov": c_cov, "cal_risk": c_risk, "test_cov": t_cov, "test_risk": t_risk,
+                                 "accepted": n_acc})
+            for name, sets in sel_groups:
+                n = sum(acc[s][0] for s in sets)
+                n_acc = sum(acc[s][1] for s in sets)
+                n_err = sum(acc[s][2] for s in sets)
+                sel_rows.append({"run": "v2", "R": R, "set": name, "alpha": alpha, "threshold": "",
+                                 "cal_cov": "", "cal_risk": "", "test_cov": n_acc / n,
+                                 "test_risk": n_err / n_acc if n_acc else NAN, "accepted": n_acc})
+        for name, sets in curve_groups:
+            conf = np.concatenate([scores[s][1][0] for s in sets])
+            err = np.concatenate([scores[s][1][1] for s in sets])
+            aurc_rows.append({"run": "v2", "R": R, "set": name, "error": err.mean(), "aurc": aurc(conf, err)})
+            order = np.argsort(-conf, kind="stable")
+            risk = np.cumsum(err[order]) / np.arange(1, conf.size + 1)
+            for i in np.unique(np.linspace(0, conf.size - 1, 200).astype(int)):
+                rc_rows.append({"run": "v2", "R": R, "set": name, "coverage": (i + 1) / conf.size, "risk": risk[i]})
+    write_csv("selective.csv", ["run", "R", "set", "alpha", "threshold", "cal_cov", "cal_risk", "test_cov",
+                                "test_risk", "accepted"], sel_rows)
+    write_csv("aurc.csv", ["run", "R", "set", "error", "aurc"], aurc_rows)
+    write_csv("risk_coverage.csv", ["run", "R", "set", "coverage", "risk"], rc_rows)
+
+    summary_path = REPO / "logs" / "homotopy" / "summary.csv"
+    summary = {}
+    if summary_path.exists():
+        for r in read_csv(summary_path):
+            summary[(r["set"].replace("test_", ""), int(r["case"]))] = r
+    rows = []
+    for s in HC_SETS:
+        mv = np.load(REPO / "work" / "homotopy" / f"test_{s}" / "mixed_volume.npz")["mixed_volume"]
+        for i, v in enumerate(mv):
+            row = {"set": s, "genes": genes(s), "case": i, "mixed_volume": int(v)}
+            if summary:
+                r = summary[(s, i)]
+                row.update({"solved": int(r["solved"]), "seconds": float(r["seconds"]),
+                            "projected_seconds": float(r["projected_seconds"]), "n_gt": int(r["n_gt"]),
+                            "n_hc": int(r["n_pred"]), "fp_hits": int(r["fp_hits"]), "extra": int(r["extra"])})
+            rows.append(row)
+    fields = ["set", "genes", "case", "mixed_volume"]
+    if summary:
+        fields += ["solved", "seconds", "projected_seconds", "n_gt", "n_hc", "fp_hits", "extra"]
+    write_csv("homotopy_cases.csv", fields, rows)
+
+    if summary:
+        rows = []
+        for s in HC_SETS:
+            solved = [i for i in range(100) if (s, i) in summary and summary[(s, i)]["solved"] == "1"]
+            if not solved:
+                continue
+            hc = [summary[(s, i)] for i in solved]
+            n_gt = sum(int(r["n_gt"]) for r in hc)
+            hc_fp = sum(int(r["fp_hits"]) for r in hc) / max(n_gt, 1)
+            rows.append({"set": s, "method": "hc", "solved_cases": len(solved),
+                         "count": np.mean([int(r["count_exact"]) for r in hc]), "fp_hd": hc_fp,
+                         "missed": 1.0 - hc_fp, "cases_extra": sum(int(r["extra"]) > 0 for r in hc)})
+            d = data[("v2", 0, s)]
+            sel = np.array(solved)
+            rows.append({"set": s, "method": "v2", "solved_cases": len(solved),
+                         "count": d["count_exact"][sel].mean(),
+                         "fp_hd": d["fp_hits"][sel].sum() / max(d["n_gt"][sel].sum(), 1), "missed": "",
+                         "cases_extra": ""})
+        write_csv("homotopy_compare.csv", ["set", "method", "solved_cases", "count", "fp_hd", "missed",
+                                           "cases_extra"], rows)
+
+    timing_path = REPO / "logs" / "timing" / "time_vs_solver.csv"
+    if timing_path.exists():
+        t = read_csv(timing_path)
+        rows = []
+        for key in sorted({(r["set"], r["method"], r["device"]) for r in t}):
+            g = [r for r in t if (r["set"], r["method"], r["device"]) == key]
+            sec = np.array([float(r["seconds"]) for r in g])
+            n_gt = sum(int(r["n_gt"]) for r in g)
+            n_pred = sum(int(r["n_pred"]) for r in g)
+            hits = sum(int(r["fp_hits"]) for r in g)
+            rows.append({"set": key[0].replace("test_", ""), "genes": int(g[0]["genes"]), "method": key[1],
+                         "device": key[2], "cases": len(g), "median_s": float(np.median(sec)),
+                         "q25_s": float(np.percentile(sec, 25)), "q75_s": float(np.percentile(sec, 75)),
+                         "count": np.mean([int(r["count_exact"]) for r in g]),
+                         "fp_hd": hits / max(n_gt, 1), "fp_prec": hits / max(n_pred, 1)})
+        write_csv("timing.csv", ["set", "genes", "method", "device", "cases", "median_s", "q25_s", "q75_s",
+                                 "count", "fp_hd", "fp_prec"], rows)
+
+    dag_data = {}
+    for s in DAG_SETS:
+        for R in RS:
+            p = REPO / DAG_DIR / f"7_eval_test_{s}_r{R}.csv"
+            if p.exists():
+                dag_data[("v2", R, s)] = load_cases(p)
+                dag_data[("majority", R, s)] = majority(dag_data[("v2", R, s)])
+    if dag_data:
+        dboot = bootstrap(dag_data, list(DAG_SETS), 2000)
+        present = [s for s in DAG_SETS if ("v2", 0, s) in dag_data]
+        dgroups = [(s, (s,)) for s in present] + ([("dag_all", tuple(present))] if present else [])
+        rows = []
+        for m in ("v2", "majority"):
+            for R in RS:
+                for metric in (("count",) if m == "majority" else CORE):
+                    for name, sets in dgroups:
+                        p = pooled(dboot, m, R, sets, metric)
+                        if p is None:
+                            continue
+                        lo, hi = interval(ratio(p[0], p[1]))
+                        rows.append({"method": m, "R": R, "set": name, "genes": genes(name),
+                                     "cases": int(sum(dag_data[("v2", R, s)]["n_gt"].size for s in sets)),
+                                     "metric": metric, "value": value(p), "lo": lo, "hi": hi})
+        write_csv("dag.csv", ["method", "R", "set", "genes", "cases", "metric", "value", "lo", "hi"], rows)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,1408 @@
+building topologies
+  n= 2:     21 graphs
+  n= 3:   1934 graphs
+  n= 4:   8813 graphs
+  n= 5:  15000 graphs
+  n= 6:  12000 graphs
+graphs: 37768
+per n:  graphs |  neg-only  pos-only  both |  sparse  medium  dense | train/val/test
+  n= 2:     21 |        4        6    11 |     11      10      0 | 15/3/3
+  n= 3:   1934 |       96      106  1732 |     46    1888      0 | 1354/290/290
+  n= 4:   8813 |      792     1174  6847 |   2011    4597   2205 | 6169/1322/1322
+  n= 5:  15000 |     1688     3750  9562 |   6237    5442   3321 | 10500/2250/2250
+  n= 6:  12000 |     1350     3000  7650 |   4980    4353   2667 | 8400/1800/1800
+wrote /home/verma198/Desktop/GNN-main/work/full/corpusA/topologies.npz
+37768 graphs, 591 shards, 591 to generate (0 already present), device cuda
+  shard 7 verified on n=2: mean_fp 1.03 max_fp 3 certified 100.0% multistable 1.4% seeds converged 82.8%
+  shard 2 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.3% seeds converged 73.8%
+  shard 4 verified on n=3: mean_fp 1.05 max_fp 3 certified 100.0% multistable 2.5% seeds converged 61.9%
+  shard 3 verified on n=3: mean_fp 1.10 max_fp 5 certified 100.0% multistable 3.3% seeds converged 60.3%
+  shard 8 verified on n=3: mean_fp 1.10 max_fp 3 certified 100.0% multistable 5.0% seeds converged 62.2%
+  shard 10 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.3% seeds converged 64.3%
+  shard 6 verified on n=3: mean_fp 1.22 max_fp 3 certified 100.0% multistable 10.8% seeds converged 53.7%
+  shard 0 verified on n=3: mean_fp 1.07 max_fp 5 certified 100.0% multistable 2.8% seeds converged 58.0%
+  shard 11 verified on n=3: mean_fp 1.06 max_fp 3 certified 100.0% multistable 2.8% seeds converged 70.1%
+  shard 9 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.3% seeds converged 68.2%
+  shard 1 verified on n=3: mean_fp 1.17 max_fp 3 certified 100.0% multistable 8.3% seeds converged 57.7%
+  shard 5 verified on n=3: mean_fp 1.14 max_fp 7 certified 100.0% multistable 6.0% seeds converged 65.2%
+shard    8:    5280 samples,     9456 fixed points, certified  99.7%,   34.3s | 1/591 done, eta  345.8 min
+shard   11:    5550 samples,     9760 fixed points, certified  99.7%,   34.9s | 2/591 done, eta  175.4 min
+shard    0:    6000 samples,    10512 fixed points, certified  99.6%,   35.9s | 3/591 done, eta  119.3 min
+shard    4:    5710 samples,    11030 fixed points, certified  99.7%,   35.9s | 4/591 done, eta   89.4 min
+shard    3:    4890 samples,     8899 fixed points, certified  99.5%,   36.4s | 5/591 done, eta   72.5 min
+shard    2:    5960 samples,    11718 fixed points, certified  99.5%,   36.9s | 6/591 done, eta   61.1 min
+shard    7:    5880 samples,    11582 fixed points, certified  99.3%,   36.9s | 7/591 done, eta   52.3 min
+  shard 13 verified on n=3: mean_fp 1.13 max_fp 3 certified 100.0% multistable 6.7% seeds converged 59.8%
+shard   10:    4830 samples,     9370 fixed points, certified  99.5%,   37.1s | 8/591 done, eta   46.1 min
+shard    6:    5220 samples,    10949 fixed points, certified  99.2%,   38.4s | 9/591 done, eta   42.1 min
+shard    1:    5810 samples,    11254 fixed points, certified  99.7%,   38.5s | 10/591 done, eta   37.9 min
+  shard 15 verified on n=3: mean_fp 1.05 max_fp 3 certified 100.0% multistable 2.5% seeds converged 69.5%
+  shard 14 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.3% seeds converged 66.1%
+shard    5:    5980 samples,    11767 fixed points, certified  99.6%,   38.8s | 11/591 done, eta   34.7 min
+  shard 12 verified on n=3: mean_fp 1.21 max_fp 5 certified 100.0% multistable 9.4% seeds converged 50.3%
+  shard 17 verified on n=3: mean_fp 1.12 max_fp 3 certified 100.0% multistable 5.8% seeds converged 60.9%
+  shard 18 verified on n=3: mean_fp 1.09 max_fp 5 certified 100.0% multistable 3.9% seeds converged 64.0%
+  shard 19 verified on n=3: mean_fp 1.11 max_fp 3 certified 100.0% multistable 5.6% seeds converged 62.7%
+  shard 16 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.6% seeds converged 62.4%
+  shard 22 verified on n=3: mean_fp 1.03 max_fp 3 certified 100.0% multistable 1.7% seeds converged 68.2%
+shard    9:    5330 samples,    10924 fixed points, certified  99.5%,   42.7s | 12/591 done, eta   35.0 min
+  shard 20 verified on n=3: mean_fp 1.03 max_fp 3 certified 100.0% multistable 1.3% seeds converged 66.9%
+  shard 21 verified on n=3: mean_fp 1.09 max_fp 3 certified 100.0% multistable 4.3% seeds converged 66.5%
+  shard 23 verified on n=3: mean_fp 1.01 max_fp 3 certified 100.0% multistable 0.6% seeds converged 71.3%
+shard   14:    5180 samples,    10065 fixed points, certified  99.4%,   31.8s | 13/591 done, eta   50.6 min
+shard   13:    5570 samples,    10795 fixed points, certified  99.7%,   35.1s | 14/591 done, eta   48.7 min
+shard   15:    5200 samples,    10316 fixed points, certified  99.3%,   36.1s | 15/591 done, eta   46.5 min
+  shard 25 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.3% seeds converged 57.6%
+shard   18:    5560 samples,    10676 fixed points, certified  99.0%,   37.1s | 16/591 done, eta   44.7 min
+  shard 24 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.3% seeds converged 62.2%
+shard   12:    6100 samples,    12466 fixed points, certified  99.5%,   41.1s | 17/591 done, eta   42.9 min
+  shard 26 verified on n=3: mean_fp 1.10 max_fp 5 certified 100.0% multistable 4.2% seeds converged 64.9%
+shard   16:    6090 samples,    12092 fixed points, certified  99.6%,   39.5s | 18/591 done, eta   40.6 min
+shard   17:    6100 samples,    11885 fixed points, certified  99.7%,   39.5s | 19/591 done, eta   38.7 min
+shard   22:    5670 samples,    10916 fixed points, certified  99.5%,   37.6s | 20/591 done, eta   36.7 min
+core-seconds by n:  broad    switch  boundary   (all workers summed)
+  n= 2:         2         0         1
+  n= 3:        54        15        50
+  n= 4:        27        50       109
+  n= 5:        37        60       132
+  n= 6:        34        59       116
+  total:       743 core-seconds
+shard   19:    4920 samples,     9531 fixed points, certified  99.6%,   39.4s | 21/591 done, eta   35.0 min
+  shard 27 verified on n=3: mean_fp 1.08 max_fp 3 certified 100.0% multistable 4.2% seeds converged 64.8%
+  shard 29 verified on n=3: mean_fp 1.03 max_fp 3 certified 100.0% multistable 1.7% seeds converged 80.9%
+shard   21:    5700 samples,    10074 fixed points, certified  99.7%,   39.1s | 22/591 done, eta   33.7 min
+shard   20:    6110 samples,    11522 fixed points, certified  99.4%,   40.4s | 23/591 done, eta   32.7 min
+  shard 28 verified on n=3: mean_fp 1.17 max_fp 3 certified 100.0% multistable 8.3% seeds converged 51.9%
+  shard 33 verified on n=3: mean_fp 1.04 max_fp 3 certified 100.0% multistable 2.2% seeds converged 64.9%
+  shard 30 verified on n=3: mean_fp 1.09 max_fp 5 certified 100.0% multistable 4.2% seeds converged 58.4%
+  shard 32 verified on n=3: mean_fp 1.10 max_fp 3 certified 100.0% multistable 5.0% seeds converged 69.2%
+  shard 31 verified on n=3: mean_fp 1.15 max_fp 5 certified 100.0% multistable 7.1% seeds converged 62.9%
+  shard 34 verified on n=3: mean_fp 1.12 max_fp 3 certified 100.0% multistable 6.1% seeds converged 63.5%
+shard   23:    5520 samples,    10376 fixed points, certified  99.5%,   41.3s | 24/591 done, eta   33.4 min
+  shard 35 verified on n=3: mean_fp 1.05 max_fp 3 certified 100.0% multistable 2.7% seeds converged 66.6%
+shard   26:    6030 samples,    11961 fixed points, certified  99.3%,   31.4s | 25/591 done, eta   39.2 min
+shard   24:    5680 samples,    10388 fixed points, certified  99.6%,   38.3s | 26/591 done, eta   38.6 min
+shard   25:    5460 samples,    10142 fixed points, certified  99.7%,   36.3s | 27/591 done, eta   37.3 min
+  shard 36 verified on n=3: mean_fp 1.21 max_fp 5 certified 99.2% multistable 9.2% seeds converged 51.4%
+shard   29:    5920 samples,    11365 fixed points, certified  99.7%,   33.6s | 28/591 done, eta   36.9 min
+  shard 38 verified on n=3: mean_fp 1.15 max_fp 3 certified 100.0% multistable 7.5% seeds converged 64.3%
+shard   28:    5230 samples,    11113 fixed points, certified  99.3%,   35.9s | 29/591 done, eta   36.2 min
+shard   27:    5380 samples,    10760 fixed points, certified  99.6%,   37.4s | 30/591 done, eta   34.9 min
+  shard 39 verified on n=3: mean_fp 1.10 max_fp 3 certified 100.0% multistable 5.0% seeds converged 72.1%
+  shard 37 verified on n=3: mean_fp 1.07 max_fp 5 certified 100.0% multistable 3.0% seeds converged 58.4%
+shard   32:    5190 samples,     9328 fixed points, certified  99.5%,   37.3s | 31/591 done, eta   34.5 min
+shard   31:    5710 samples,    11447 fixed points, certified  99.4%,   38.0s | 32/591 done, eta   33.5 min
+shard   30:    6000 samples,    11544 fixed points, certified  99.7%,   38.8s | 33/591 done, eta   32.7 min
+  shard 40 verified on n=3: mean_fp 1.22 max_fp 3 certified 100.0% multistable 11.1% seeds converged 56.2%
+shard   33:    4950 samples,     9660 fixed points, certified  99.7%,   39.0s | 34/591 done, eta   32.0 min
+  shard 41 verified on n=3: mean_fp 1.09 max_fp 3 certified 100.0% multistable 4.6% seeds converged 56.7%
+shard   34:    6000 samples,    11697 fixed points, certified  99.3%,   39.8s | 35/591 done, eta   31.6 min
+  shard 42 verified on n=3: mean_fp 1.13 max_fp 3 certified 100.0% multistable 6.7% seeds converged 64.3%
+  shard 43 verified on n=3: mean_fp 1.18 max_fp 3 certified 100.0% multistable 8.8% seeds converged 52.3%
+  shard 44 verified on n=3: mean_fp 1.13 max_fp 3 certified 100.0% multistable 6.4% seeds converged 63.5%
+  shard 45 verified on n=3: mean_fp 1.03 max_fp 3 certified 100.0% multistable 1.7% seeds converged 66.8%
+  shard 46 verified on n=3: mean_fp 1.20 max_fp 5 certified 100.0% multistable 8.0% seeds converged 56.5%
+shard   35:    6000 samples,    11156 fixed points, certified  99.6%,   43.3s | 36/591 done, eta   32.9 min
+  shard 47 verified on n=3: mean_fp 1.15 max_fp 3 certified 100.0% multistable 7.5% seeds converged 56.3%
+shard   36:    5530 samples,    11127 fixed points, certified  99.3%,   35.8s | 37/591 done, eta   34.9 min
+shard   39:    5650 samples,    11637 fixed points, certified  99.5%,   32.1s | 38/591 done, eta   34.5 min
+shard   38:    5970 samples,    11773 fixed points, certified  99.3%,   36.1s | 39/591 done, eta   33.8 min
+  shard 49 verified on n=3: mean_fp 1.17 max_fp 3 certified 100.0% multistable 8.3% seeds converged 47.7%
+  shard 48 verified on n=3: mean_fp 1.13 max_fp 5 certified 100.0% multistable 6.2% seeds converged 53.2%
+shard   37:    5720 samples,    12208 fixed points, certified  99.0%,   42.6s | 40/591 done, eta   34.3 min
+core-seconds by n:  broad    switch  boundary   (all workers summed)
+  n= 2:         2         0         1
+  n= 3:       145        38       106
+  n= 4:        54        95       209
+  n= 5:        72       114       259
+  n= 6:        66       111       226
+  total:      1499 core-seconds
+  shard 50 verified on n=3: mean_fp 1.10 max_fp 9 certified 100.0% multistable 3.3% seeds converged 60.7%
+shard   41:    5600 samples,    10313 fixed points, certified  99.7%,   38.2s | 41/591 done, eta   33.6 min
+shard   40:    5190 samples,    10739 fixed points, certified  99.5%,   38.7s | 42/591 done, eta   32.8 min
+shard   44:    6080 samples,    10877 fixed points, certified  99.7%,   37.6s | 43/591 done, eta   32.6 min
+  shard 52 verified on n=3: mean_fp 1.15 max_fp 5 certified 100.0% multistable 6.7% seeds converged 51.7%
+  shard 51 verified on n=3: mean_fp 1.10 max_fp 3 certified 100.0% multistable 5.0% seeds converged 61.5%
+shard   42:    5790 samples,    11388 fixed points, certified  99.8%,   39.8s | 44/591 done, eta   32.0 min
+shard   45:    5180 samples,     9775 fixed points, certified  99.8%,   38.2s | 45/591 done, eta   31.4 min
+  shard 54 verified on n=2: mean_fp 1.06 max_fp 3 certified 100.0% multistable 2.8% seeds converged 68.5%
+  shard 53 verified on n=3: mean_fp 1.17 max_fp 3 certified 100.0% multistable 8.3% seeds converged 53.0%
+shard   43:    5980 samples,    12912 fixed points, certified  99.2%,   41.3s | 46/591 done, eta   30.9 min
+shard   46:    5980 samples,    12026 fixed points, certified  99.4%,   41.4s | 47/591 done, eta   31.0 min
+  shard 55 verified on n=3: mean_fp 1.16 max_fp 3 certified 100.0% multistable 7.9% seeds converged 50.8%
+  shard 56 verified on n=3: mean_fp 1.08 max_fp 3 certified 100.0% multistable 4.2% seeds converged 60.6%
+  shard 57 verified on n=3: mean_fp 1.12 max_fp 3 certified 100.0% multistable 5.8% seeds converged 59.8%
+shard   47:    5930 samples,    11570 fixed points, certified  99.6%,   40.4s | 48/591 done, eta   31.8 min
+  shard 58 verified on n=3: mean_fp 1.09 max_fp 3 certified 100.0% multistable 4.7% seeds converged 63.2%
+shard   49:    5240 samples,    11361 fixed points, certified  99.4%,   32.3s | 49/591 done, eta   32.2 min
+  shard 59 verified on n=3: mean_fp 1.14 max_fp 5 certified 100.0% multistable 6.7% seeds converged 63.4%
+  shard 60 verified on n=2: mean_fp 1.19 max_fp 3 certified 100.0% multistable 9.7% seeds converged 63.6%
+shard   48:    4990 samples,     9754 fixed points, certified  99.5%,   39.2s | 50/591 done, eta   32.3 min
+shard   50:    5540 samples,    11358 fixed points, certified  99.2%,   38.1s | 51/591 done, eta   32.0 min
+shard   52:    5590 samples,    10192 fixed points, certified  99.6%,   32.7s | 52/591 done, eta   31.6 min
+shard   51:    5510 samples,    10621 fixed points, certified  99.6%,   36.3s | 53/591 done, eta   31.4 min
+  shard 61 verified on n=4: mean_fp 1.19 max_fp 9 certified 100.0% multistable 8.2% seeds converged 51.0%
+  shard 64 verified on n=3: mean_fp 1.00 max_fp 1 certified 100.0% multistable 0.0% seeds converged 79.2%
+  shard 62 verified on n=3: mean_fp 1.14 max_fp 3 certified 100.0% multistable 7.0% seeds converged 61.4%
+  shard 63 verified on n=3: mean_fp 1.10 max_fp 3 certified 100.0% multistable 5.0% seeds converged 55.2%
+shard   53:    6420 samples,    12882 fixed points, certified  99.3%,   39.0s | 54/591 done, eta   31.4 min
+shard   54:    5790 samples,    11186 fixed points, certified  99.7%,   38.1s | 55/591 done, eta   31.1 min
+  shard 65 verified on n=3: mean_fp 1.03 max_fp 3 certified 100.0% multistable 1.7% seeds converged 61.0%
+shard   56:    5370 samples,    10956 fixed points, certified  99.4%,   39.1s | 56/591 done, eta   31.0 min
+shard   55:    5590 samples,    10500 fixed points, certified  99.5%,   42.1s | 57/591 done, eta   30.7 min
+  shard 66 verified on n=3: mean_fp 1.13 max_fp 5 certified 100.0% multistable 6.0% seeds converged 60.8%
+shard   57:    6230 samples,    12893 fixed points, certified  99.6%,   43.3s | 58/591 done, eta   30.6 min
+  shard 67 verified on n=3: mean_fp 1.13 max_fp 3 certified 100.0% multistable 6.7% seeds converged 59.8%
+  shard 68 verified on n=3: mean_fp 1.04 max_fp 3 certified 100.0% multistable 2.1% seeds converged 65.8%
+shard   58:    5130 samples,     9714 fixed points, certified  99.5%,   43.5s | 59/591 done, eta   30.7 min
+  shard 70 verified on n=3: mean_fp 1.00 max_fp 1 certified 100.0% multistable 0.0% seeds converged 72.0%
+  shard 69 verified on n=4: mean_fp 1.11 max_fp 7 certified 100.0% multistable 4.9% seeds converged 52.8%
+shard   59:    5430 samples,    10056 fixed points, certified  99.8%,   43.8s | 60/591 done, eta   31.3 min
+core-seconds by n:  broad    switch  boundary   (all workers summed)
+  n= 2:         4         1         3
+  n= 3:       262        67       169
+  n= 4:        86       142       316
+  n= 5:       102       165       367
+  n= 6:        95       165       337
+  total:      2282 core-seconds
+shard   61:    5090 samples,    11088 fixed points, certified  99.2%,   34.1s | 61/591 done, eta   30.9 min
+shard   60:    5210 samples,     9681 fixed points, certified  99.6%,   38.7s | 62/591 done, eta   30.3 min
+  shard 73 verified on n=3: mean_fp 1.00 max_fp 1 certified 100.0% multistable 0.0% seeds converged 68.6%
+  shard 72 verified on n=3: mean_fp 1.08 max_fp 3 certified 100.0% multistable 3.9% seeds converged 58.2%
+  shard 71 verified on n=3: mean_fp 1.03 max_fp 3 certified 100.0% multistable 1.7% seeds converged 60.7%
+shard   64:    4740 samples,     9419 fixed points, certified  99.5%,   35.6s | 63/591 done, eta   30.9 min
+shard   62:    5340 samples,    11056 fixed points, certified  99.5%,   40.8s | 64/591 done, eta   30.5 min
+shard   63:    5120 samples,     9612 fixed points, certified  99.6%,   40.8s | 65/591 done, eta   30.2 min
+shard   65:    5500 samples,    10835 fixed points, certified  99.8%,   35.3s | 66/591 done, eta   29.8 min
+  shard 76 verified on n=3: mean_fp 1.20 max_fp 3 certified 100.0% multistable 10.0% seeds converged 58.7%
+  shard 74 verified on n=3: mean_fp 1.02 max_fp 3 certified 100.0% multistable 1.2% seeds converged 69.4%
+  shard 75 verified on n=3: mean_fp 1.08 max_fp 5 certified 100.0% multistable 3.8% seeds converged 62.7%
+  shard 77 verified on n=3: mean_fp 1.19 max_fp 5 certified 100.0% multistable 9.0% seeds converged 58.5%
+shard   66:    5770 samples,    11962 fixed points, certified  99.3%,   42.1s | 67/591 done, eta   30.5 min
+shard   68:    6140 samples,    11777 fixed points, certified  99.8%,   38.9s | 68/591 done, eta   30.2 min
+shard   67:    5600 samples,    10602 fixed points, certified  99.3%,   41.6s | 69/591 done, eta   29.8 min
+shard   69:    5520 samples,    11226 fixed points, certified  99.7%,   38.1s | 70/591 done, eta   29.5 min
+  shard 78 verified on n=3: mean_fp 1.10 max_fp 5 certified 100.0% multistable 4.4% seeds converged 68.3%
+shard   70:    5160 samples,     9394 fixed points, certified  99.5%,   35.8s | 71/591 done, eta   29.3 min
+  shard 79 verified on n=3: mean_fp 1.15 max_fp 3 certified 100.0% multistable 7.7% seeds converged 63.7%
+  shard 80 verified on n=3: mean_fp 1.12 max_fp 3 certified 100.0% multistable 6.1% seeds converged 61.9%
+  shard 81 verified on n=3: mean_fp 1.13 max_fp 3 certified 100.0% multistable 6.3% seeds converged 62.8%
+  shard 82 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.3% seeds converged 61.6%
+shard   73:    4970 samples,     9939 fixed points, certified  99.3%,   34.7s | 72/591 done, eta   29.8 min
+shard   72:    5110 samples,     9580 fixed points, certified  99.7%,   38.6s | 73/591 done, eta   29.8 min
+shard   71:    5910 samples,    10684 fixed points, certified  99.7%,   40.2s | 74/591 done, eta   29.4 min
+  shard 83 verified on n=3: mean_fp 1.12 max_fp 3 certified 100.0% multistable 6.1% seeds converged 64.6%
+shard   76:    5170 samples,    10384 fixed points, certified  99.3%,   32.5s | 75/591 done, eta   29.4 min
+  shard 85 verified on n=3: mean_fp 1.10 max_fp 3 certified 100.0% multistable 5.0% seeds converged 62.5%
+shard   74:    5260 samples,     9842 fixed points, certified  99.7%,   38.1s | 76/591 done, eta   29.3 min
+shard   75:    5860 samples,    10634 fixed points, certified  99.7%,   37.3s | 77/591 done, eta   28.9 min
+  shard 84 verified on n=4: mean_fp 1.07 max_fp 7 certified 100.0% multistable 3.3% seeds converged 57.8%
+shard   77:    5970 samples,    12048 fixed points, certified  99.6%,   35.7s | 78/591 done, eta   28.6 min
+  shard 87 verified on n=3: mean_fp 1.23 max_fp 3 certified 100.0% multistable 11.7% seeds converged 39.4%
+  shard 86 verified on n=3: mean_fp 1.10 max_fp 3 certified 100.0% multistable 5.0% seeds converged 59.2%
+  shard 89 verified on n=3: mean_fp 1.08 max_fp 3 certified 100.0% multistable 4.2% seeds converged 63.3%
+  shard 88 verified on n=3: mean_fp 1.18 max_fp 3 certified 100.0% multistable 9.2% seeds converged 56.3%
+shard   78:    6310 samples,    13290 fixed points, certified  99.8%,   38.8s | 79/591 done, eta   29.4 min
+shard   79:    5830 samples,    11319 fixed points, certified  99.7%,   39.3s | 80/591 done, eta   29.3 min
+core-seconds by n:  broad    switch  boundary   (all workers summed)
+  n= 2:         7         2         5
+  n= 3:       353        90       224
+  n= 4:       129       191       416
+  n= 5:       131       214       474
+  n= 6:       126       219       459
+  total:      3039 core-seconds
+shard   80:    6490 samples,    13050 fixed points, certified  99.7%,   41.1s | 81/591 done, eta   29.1 min
+  shard 91 verified on n=2: mean_fp 1.14 max_fp 3 certified 100.0% multistable 6.9% seeds converged 64.7%
+  shard 92 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.3% seeds converged 52.2%
+  shard 90 verified on n=3: mean_fp 1.08 max_fp 3 certified 100.0% multistable 3.9% seeds converged 64.6%
+shard   81:    6280 samples,    12383 fixed points, certified  99.3%,   43.6s | 82/591 done, eta   29.1 min
+shard   82:    5750 samples,    10863 fixed points, certified  99.6%,   43.3s | 83/591 done, eta   28.9 min
+  shard 93 verified on n=2: mean_fp 1.00 max_fp 1 certified 100.0% multistable 0.0% seeds converged 83.9%
+shard   84:    5240 samples,    10216 fixed points, certified  99.6%,   34.6s | 84/591 done, eta   28.8 min
+shard   83:    6130 samples,    12173 fixed points, certified  99.6%,   40.4s | 85/591 done, eta   28.6 min
+  shard 94 verified on n=3: mean_fp 1.16 max_fp 5 certified 100.0% multistable 7.5% seeds converged 55.9%
+shard   85:    5860 samples,    10577 fixed points, certified  99.7%,   40.4s | 86/591 done, eta   28.7 min
+  shard 95 verified on n=4: mean_fp 1.13 max_fp 5 certified 99.9% multistable 6.1% seeds converged 55.3%
+shard   87:    5530 samples,    10533 fixed points, certified  99.7%,   35.6s | 87/591 done, eta   28.5 min
+  shard 96 verified on n=3: mean_fp 1.02 max_fp 3 certified 100.0% multistable 1.2% seeds converged 71.2%
+shard   89:    5080 samples,     9794 fixed points, certified  99.6%,   35.9s | 88/591 done, eta   28.3 min
+shard   86:    5600 samples,    11298 fixed points, certified  99.5%,   41.3s | 89/591 done, eta   28.0 min
+  shard 99 verified on n=3: mean_fp 1.13 max_fp 5 certified 100.0% multistable 5.8% seeds converged 53.1%
+shard   88:    5460 samples,    10685 fixed points, certified  99.5%,   40.9s | 90/591 done, eta   27.9 min
+  shard 97 verified on n=4: mean_fp 1.13 max_fp 7 certified 100.0% multistable 6.1% seeds converged 51.9%
+  shard 98 verified on n=4: mean_fp 1.13 max_fp 5 certified 100.0% multistable 6.4% seeds converged 54.7%
+  shard 101 verified on n=3: mean_fp 1.05 max_fp 3 certified 100.0% multistable 2.5% seeds converged 69.0%
+  shard 100 verified on n=3: mean_fp 1.33 max_fp 7 certified 100.0% multistable 15.8% seeds converged 49.5%
+shard   92:    5080 samples,    10652 fixed points, certified  99.3%,   30.8s | 91/591 done, eta   28.2 min
+  shard 102 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.3% seeds converged 60.2%
+shard   90:    5630 samples,    11065 fixed points, certified  99.6%,   38.6s | 92/591 done, eta   28.1 min
+shard   91:    4930 samples,     9831 fixed points, certified  99.5%,   38.6s | 93/591 done, eta   28.0 min
+  shard 103 verified on n=3: mean_fp 1.10 max_fp 3 certified 100.0% multistable 5.0% seeds converged 61.3%
+shard   95:    5440 samples,    10780 fixed points, certified  99.4%,   32.4s | 94/591 done, eta   28.1 min
+shard   93:    5630 samples,    10967 fixed points, certified  99.6%,   38.1s | 95/591 done, eta   27.8 min
+  shard 104 verified on n=3: mean_fp 1.03 max_fp 3 certified 100.0% multistable 1.7% seeds converged 72.2%
+  shard 105 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.3% seeds converged 76.2%
+  shard 106 verified on n=3: mean_fp 1.05 max_fp 3 certified 100.0% multistable 2.5% seeds converged 62.4%
+shard   94:    5140 samples,     9384 fixed points, certified  99.6%,   40.6s | 96/591 done, eta   27.8 min
+shard   96:    5340 samples,    10133 fixed points, certified  99.7%,   38.6s | 97/591 done, eta   27.8 min
+shard   98:    4680 samples,     9347 fixed points, certified  99.4%,   32.6s | 98/591 done, eta   27.5 min
+shard   97:    5270 samples,    10356 fixed points, certified  99.5%,   36.2s | 99/591 done, eta   27.3 min
+  shard 108 verified on n=3: mean_fp 1.12 max_fp 3 certified 100.0% multistable 5.8% seeds converged 55.2%
+  shard 109 verified on n=3: mean_fp 1.10 max_fp 3 certified 100.0% multistable 5.0% seeds converged 58.8%
+  shard 107 verified on n=3: mean_fp 1.30 max_fp 5 certified 100.0% multistable 14.0% seeds converged 54.2%
+shard   99:    5360 samples,     9873 fixed points, certified  99.8%,   37.0s | 100/591 done, eta   27.3 min
+core-seconds by n:  broad    switch  boundary   (all workers summed)
+  n= 2:        12         3        12
+  n= 3:       432       113       274
+  n= 4:       184       239       522
+  n= 5:       162       263       583
+  n= 6:       155       273       572
+  total:      3800 core-seconds
+  shard 110 verified on n=3: mean_fp 1.14 max_fp 5 certified 100.0% multistable 6.7% seeds converged 61.1%
+shard  101:    5130 samples,     9507 fixed points, certified  99.8%,   37.2s | 101/591 done, eta   27.3 min
+shard  100:    5450 samples,    11251 fixed points, certified  99.1%,   40.7s | 102/591 done, eta   27.0 min
+shard  102:    5430 samples,    10591 fixed points, certified  99.6%,   33.0s | 103/591 done, eta   26.9 min
+  shard 111 verified on n=3: mean_fp 1.05 max_fp 3 certified 100.0% multistable 2.3% seeds converged 71.3%
+  shard 112 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.5% seeds converged 63.5%
+  shard 113 verified on n=3: mean_fp 1.12 max_fp 5 certified 100.0% multistable 6.0% seeds converged 65.1%
+  shard 114 verified on n=3: mean_fp 1.08 max_fp 3 certified 100.0% multistable 4.0% seeds converged 62.7%
+shard  105:    6140 samples,    11271 fixed points, certified  99.9%,   31.5s | 104/591 done, eta   27.3 min
+shard  103:    5540 samples,    10359 fixed points, certified  99.7%,   39.4s | 105/591 done, eta   27.0 min
+  shard 116 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.3% seeds converged 62.9%
+shard  106:    4750 samples,     8882 fixed points, certified  99.6%,   34.4s | 106/591 done, eta   27.0 min
+shard  104:    5890 samples,    10802 fixed points, certified  99.6%,   41.4s | 107/591 done, eta   26.8 min
+  shard 115 verified on n=3: mean_fp 1.17 max_fp 11 certified 100.0% multistable 7.0% seeds converged 57.4%
+  shard 118 verified on n=3: mean_fp 1.17 max_fp 7 certified 100.0% multistable 7.2% seeds converged 67.4%
+shard  109:    5420 samples,    10240 fixed points, certified  99.6%,   33.9s | 108/591 done, eta   26.9 min
+  shard 117 verified on n=4: mean_fp 1.09 max_fp 3 certified 100.0% multistable 4.3% seeds converged 56.6%
+shard  108:    5600 samples,    10753 fixed points, certified  99.6%,   36.9s | 109/591 done, eta   26.8 min
+shard  107:    5630 samples,    11308 fixed points, certified  99.5%,   42.8s | 110/591 done, eta   26.7 min
+shard  110:    4750 samples,     9702 fixed points, certified  99.7%,   39.4s | 111/591 done, eta   26.6 min
+  shard 119 verified on n=3: mean_fp 1.10 max_fp 3 certified 100.0% multistable 5.2% seeds converged 66.6%
+  shard 121 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.3% seeds converged 60.3%
+  shard 120 verified on n=3: mean_fp 1.12 max_fp 5 certified 100.0% multistable 5.5% seeds converged 63.9%
+shard  111:    5310 samples,     9870 fixed points, certified  99.7%,   38.6s | 112/591 done, eta   26.5 min
+  shard 122 verified on n=3: mean_fp 1.12 max_fp 3 certified 100.0% multistable 6.2% seeds converged 61.7%
+shard  114:    5950 samples,    11348 fixed points, certified  99.7%,   35.1s | 113/591 done, eta   26.5 min
+shard  112:    6160 samples,    11140 fixed points, certified  99.8%,   39.5s | 114/591 done, eta   26.3 min
+  shard 123 verified on n=3: mean_fp 1.12 max_fp 3 certified 100.0% multistable 6.1% seeds converged 61.0%
+shard  113:    6140 samples,    11857 fixed points, certified  99.6%,   42.6s | 115/591 done, eta   26.3 min
+  shard 124 verified on n=3: mean_fp 1.16 max_fp 9 certified 100.0% multistable 4.4% seeds converged 54.1%
+  shard 125 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.3% seeds converged 60.6%
+shard  116:    5640 samples,    11365 fixed points, certified  99.5%,   35.0s | 116/591 done, eta   26.3 min
+  shard 126 verified on n=3: mean_fp 1.16 max_fp 5 certified 100.0% multistable 7.3% seeds converged 61.2%
+shard  117:    4980 samples,     9745 fixed points, certified  99.4%,   34.5s | 117/591 done, eta   26.2 min
+shard  115:    5880 samples,    11996 fixed points, certified  99.5%,   41.1s | 118/591 done, eta   26.1 min
+  shard 127 verified on n=3: mean_fp 1.07 max_fp 5 certified 100.0% multistable 3.3% seeds converged 63.9%
+shard  118:    5460 samples,    10406 fixed points, certified  99.5%,   39.3s | 119/591 done, eta   26.1 min
+  shard 128 verified on n=3: mean_fp 1.04 max_fp 3 certified 100.0% multistable 1.7% seeds converged 62.8%
+  shard 129 verified on n=3: mean_fp 1.22 max_fp 5 certified 100.0% multistable 9.2% seeds converged 54.7%
+shard  119:    5940 samples,    11510 fixed points, certified  99.4%,   40.1s | 120/591 done, eta   26.3 min
+core-seconds by n:  broad    switch  boundary   (all workers summed)
+  n= 2:        12         3        12
+  n= 3:       540       141       335
+  n= 4:       220       286       617
+  n= 5:       194       313       688
+  n= 6:       183       324       689
+  total:      4556 core-seconds
+  shard 130 verified on n=3: mean_fp 1.19 max_fp 5 certified 100.0% multistable 8.3% seeds converged 55.2%
+shard  121:    6170 samples,    13055 fixed points, certified  99.4%,   37.9s | 121/591 done, eta   26.2 min
+shard  120:    6420 samples,    12230 fixed points, certified  99.5%,   42.7s | 122/591 done, eta   26.1 min
+  shard 131 verified on n=3: mean_fp 1.06 max_fp 3 certified 100.0% multistable 3.0% seeds converged 60.5%
+  shard 133 verified on n=3: mean_fp 1.27 max_fp 7 certified 100.0% multistable 9.2% seeds converged 48.5%
+shard  122:    5760 samples,    10234 fixed points, certified  99.7%,   43.2s | 123/591 done, eta   26.1 min
+  shard 132 verified on n=3: mean_fp 1.14 max_fp 9 certified 100.0% multistable 5.4% seeds converged 53.6%
+shard  123:    6170 samples,    12687 fixed points, certified  99.5%,   40.3s | 124/591 done, eta   25.9 min
+shard  125:    6020 samples,    10896 fixed points, certified  99.8%,   36.8s | 125/591 done, eta   25.7 min
+shard  124:    5810 samples,    11255 fixed points, certified  99.3%,   38.7s | 126/591 done, eta   25.5 min
+  shard 134 verified on n=3: mean_fp 1.14 max_fp 7 certified 100.0% multistable 6.1% seeds converged 59.4%
+  shard 135 verified on n=3: mean_fp 1.03 max_fp 3 certified 100.0% multistable 1.7% seeds converged 69.3%
+  shard 136 verified on n=3: mean_fp 1.04 max_fp 3 certified 100.0% multistable 2.2% seeds converged 66.1%
+shard  126:    5900 samples,    10939 fixed points, certified  99.3%,   41.0s | 127/591 done, eta   25.7 min
+  shard 137 verified on n=3: mean_fp 1.12 max_fp 5 certified 100.0% multistable 5.8% seeds converged 56.9%
+shard  127:    5480 samples,    10850 fixed points, certified  99.1%,   37.9s | 128/591 done, eta   25.5 min
+shard  128:    5350 samples,    10235 fixed points, certified  99.6%,   36.4s | 129/591 done, eta   25.4 min
+shard  129:    5480 samples,    11599 fixed points, certified  99.4%,   37.1s | 130/591 done, eta   25.3 min
+  shard 138 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.3% seeds converged 60.3%
+  shard 139 verified on n=3: mean_fp 1.16 max_fp 7 certified 100.0% multistable 7.4% seeds converged 61.6%
+  shard 141 verified on n=3: mean_fp 1.23 max_fp 5 certified 100.0% multistable 10.0% seeds converged 52.7%
+  shard 140 verified on n=3: mean_fp 1.17 max_fp 5 certified 100.0% multistable 8.1% seeds converged 58.1%
+shard  130:    5800 samples,    11437 fixed points, certified  99.6%,   44.3s | 131/591 done, eta   25.7 min
+shard  133:    6540 samples,    11953 fixed points, certified  99.9%,   34.3s | 132/591 done, eta   25.6 min
+shard  131:    5690 samples,    10894 fixed points, certified  99.6%,   39.6s | 133/591 done, eta   25.3 min
+  shard 142 verified on n=3: mean_fp 1.08 max_fp 5 certified 100.0% multistable 3.7% seeds converged 60.5%
+  shard 144 verified on n=3: mean_fp 1.08 max_fp 3 certified 100.0% multistable 3.9% seeds converged 58.1%
+shard  132:    5940 samples,    12620 fixed points, certified  99.4%,   43.6s | 134/591 done, eta   25.5 min
+  shard 143 verified on n=4: mean_fp 1.10 max_fp 5 certified 100.0% multistable 4.5% seeds converged 54.1%
+shard  135:    5820 samples,    10740 fixed points, certified  99.6%,   36.6s | 135/591 done, eta   25.3 min
+shard  134:    5350 samples,    10063 fixed points, certified  99.3%,   40.2s | 136/591 done, eta   25.2 min
+  shard 146 verified on n=3: mean_fp 1.03 max_fp 3 certified 100.0% multistable 1.7% seeds converged 71.2%
+  shard 145 verified on n=3: mean_fp 1.04 max_fp 3 certified 100.0% multistable 2.1% seeds converged 69.9%
+shard  137:    6180 samples,    11956 fixed points, certified  99.6%,   41.0s | 137/591 done, eta   25.2 min
+shard  136:    6190 samples,    13012 fixed points, certified  99.2%,   43.2s | 138/591 done, eta   25.0 min
+  shard 147 verified on n=3: mean_fp 1.08 max_fp 3 certified 100.0% multistable 3.9% seeds converged 67.6%
+shard  138:    5270 samples,    10152 fixed points, certified  99.8%,   37.7s | 139/591 done, eta   24.9 min
+shard  140:    5850 samples,    11745 fixed points, certified  99.7%,   37.6s | 140/591 done, eta   24.8 min
+core-seconds by n:  broad    switch  boundary   (all workers summed)
+  n= 2:        12         3        12
+  n= 3:       669       169       400
+  n= 4:       250       334       718
+  n= 5:       222       361       797
+  n= 6:       213       373       811
+  total:      5346 core-seconds
+  shard 148 verified on n=3: mean_fp 1.12 max_fp 3 certified 100.0% multistable 5.8% seeds converged 53.4%
+shard  141:    5460 samples,    11098 fixed points, certified  99.6%,   35.5s | 141/591 done, eta   24.7 min
+shard  139:    6140 samples,    12046 fixed points, certified  99.7%,   40.7s | 142/591 done, eta   24.5 min
+  shard 149 verified on n=3: mean_fp 1.13 max_fp 9 certified 100.0% multistable 5.3% seeds converged 65.1%
+  shard 150 verified on n=3: mean_fp 1.12 max_fp 3 certified 100.0% multistable 6.0% seeds converged 62.0%
+  shard 151 verified on n=3: mean_fp 1.00 max_fp 1 certified 100.0% multistable 0.0% seeds converged 71.0%
+  shard 152 verified on n=3: mean_fp 1.16 max_fp 3 certified 100.0% multistable 7.2% seeds converged 58.4%
+  shard 153 verified on n=3: mean_fp 1.10 max_fp 5 certified 100.0% multistable 4.7% seeds converged 59.2%
+shard  143:    4870 samples,     9252 fixed points, certified  99.6%,   33.6s | 143/591 done, eta   24.8 min
+shard  144:    5280 samples,    10330 fixed points, certified  99.6%,   36.6s | 144/591 done, eta   24.7 min
+  shard 154 verified on n=3: mean_fp 1.17 max_fp 5 certified 100.0% multistable 7.5% seeds converged 66.0%
+shard  142:    5600 samples,    11498 fixed points, certified  99.5%,   40.7s | 145/591 done, eta   24.6 min
+shard  146:    4440 samples,     8469 fixed points, certified  99.3%,   32.9s | 146/591 done, eta   24.5 min
+  shard 155 verified on n=3: mean_fp 1.09 max_fp 3 certified 100.0% multistable 4.4% seeds converged 64.5%
+  shard 156 verified on n=3: mean_fp 1.20 max_fp 7 certified 100.0% multistable 8.3% seeds converged 58.5%
+shard  145:    5420 samples,    11248 fixed points, certified  99.2%,   38.9s | 147/591 done, eta   24.5 min
+  shard 157 verified on n=3: mean_fp 1.11 max_fp 3 certified 100.0% multistable 5.5% seeds converged 56.8%
+  shard 158 verified on n=3: mean_fp 1.23 max_fp 5 certified 100.0% multistable 10.8% seeds converged 58.2%
+shard  148:    5940 samples,    11531 fixed points, certified  99.7%,   36.6s | 148/591 done, eta   24.6 min
+  shard 159 verified on n=3: mean_fp 1.03 max_fp 3 certified 100.0% multistable 1.7% seeds converged 58.6%
+shard  147:    5900 samples,    10210 fixed points, certified  99.6%,   43.0s | 149/591 done, eta   24.5 min
+  shard 160 verified on n=3: mean_fp 1.05 max_fp 3 certified 100.0% multistable 2.5% seeds converged 60.0%
+shard  149:    6200 samples,    12541 fixed points, certified  99.2%,   42.5s | 150/591 done, eta   24.5 min
+shard  150:    5750 samples,    10841 fixed points, certified  99.7%,   40.5s | 151/591 done, eta   24.3 min
+shard  151:    5290 samples,    10867 fixed points, certified  99.3%,   39.7s | 152/591 done, eta   24.2 min
+  shard 162 verified on n=2: mean_fp 1.03 max_fp 3 certified 100.0% multistable 1.4% seeds converged 69.4%
+  shard 161 verified on n=3: mean_fp 1.05 max_fp 3 certified 100.0% multistable 2.5% seeds converged 67.0%
+shard  152:    6000 samples,    11370 fixed points, certified  99.7%,   40.2s | 153/591 done, eta   24.1 min
+shard  153:    5890 samples,    12417 fixed points, certified  99.7%,   40.2s | 154/591 done, eta   23.9 min
+  shard 163 verified on n=3: mean_fp 1.13 max_fp 5 certified 100.0% multistable 6.1% seeds converged 57.8%
+  shard 165 verified on n=3: mean_fp 1.17 max_fp 5 certified 100.0% multistable 8.0% seeds converged 60.7%
+  shard 164 verified on n=4: mean_fp 1.08 max_fp 5 certified 100.0% multistable 3.8% seeds converged 56.6%
+shard  154:    5310 samples,    10145 fixed points, certified  99.6%,   38.5s | 155/591 done, eta   24.1 min
+shard  156:    5470 samples,    10611 fixed points, certified  99.5%,   38.9s | 156/591 done, eta   24.1 min
+shard  155:    5240 samples,    11020 fixed points, certified  99.2%,   41.5s | 157/591 done, eta   23.9 min
+  shard 166 verified on n=3: mean_fp 1.18 max_fp 3 certified 100.0% multistable 8.8% seeds converged 60.2%
+shard  157:    6660 samples,    13423 fixed points, certified  99.5%,   39.8s | 158/591 done, eta   23.8 min
+  shard 167 verified on n=3: mean_fp 1.17 max_fp 9 certified 100.0% multistable 5.0% seeds converged 53.1%
+  shard 169 verified on n=3: mean_fp 1.03 max_fp 3 certified 100.0% multistable 1.7% seeds converged 77.5%
+shard  159:    5470 samples,    11695 fixed points, certified  99.4%,   32.9s | 159/591 done, eta   23.8 min
+  shard 168 verified on n=3: mean_fp 1.18 max_fp 5 certified 100.0% multistable 8.3% seeds converged 57.5%
+shard  158:    5500 samples,    11095 fixed points, certified  99.5%,   39.2s | 160/591 done, eta   23.6 min
+core-seconds by n:  broad    switch  boundary   (all workers summed)
+  n= 2:        12         3        12
+  n= 3:       777       195       463
+  n= 4:       287       382       816
+  n= 5:       252       408       911
+  n= 6:       242       426       931
+  total:      6118 core-seconds
+  shard 171 verified on n=2: mean_fp 1.06 max_fp 3 certified 100.0% multistable 2.8% seeds converged 53.7%
+shard  160:    5500 samples,    10467 fixed points, certified  99.7%,   36.7s | 161/591 done, eta   23.7 min
+  shard 170 verified on n=3: mean_fp 1.17 max_fp 3 certified 100.0% multistable 8.3% seeds converged 56.3%
+shard  161:    5610 samples,    10625 fixed points, certified  99.6%,   34.2s | 162/591 done, eta   23.6 min
+shard  162:    5500 samples,    10887 fixed points, certified  99.3%,   37.1s | 163/591 done, eta   23.5 min
+  shard 173 verified on n=3: mean_fp 1.10 max_fp 3 certified 100.0% multistable 5.0% seeds converged 51.7%
+shard  164:    4820 samples,     9081 fixed points, certified  99.7%,   34.9s | 164/591 done, eta   23.4 min
+  shard 172 verified on n=4: mean_fp 1.11 max_fp 5 certified 100.0% multistable 5.0% seeds converged 57.1%
+  shard 174 verified on n=3: mean_fp 1.22 max_fp 5 certified 100.0% multistable 10.0% seeds converged 54.6%
+shard  163:    5420 samples,    10401 fixed points, certified  99.5%,   40.7s | 165/591 done, eta   23.4 min
+  shard 175 verified on n=3: mean_fp 1.21 max_fp 3 certified 100.0% multistable 10.6% seeds converged 55.8%
+shard  165:    5170 samples,    10678 fixed points, certified  99.5%,   40.9s | 166/591 done, eta   23.3 min
+  shard 176 verified on n=3: mean_fp 1.08 max_fp 3 certified 100.0% multistable 4.0% seeds converged 65.8%
+  shard 177 verified on n=3: mean_fp 1.09 max_fp 3 certified 100.0% multistable 4.4% seeds converged 60.6%
+shard  166:    5950 samples,    12762 fixed points, certified  99.4%,   39.4s | 167/591 done, eta   23.4 min
+shard  167:    5110 samples,    10306 fixed points, certified  99.5%,   37.1s | 168/591 done, eta   23.3 min
+shard  169:    5230 samples,    10936 fixed points, certified  99.4%,   36.0s | 169/591 done, eta   23.2 min
+shard  168:    5670 samples,    11318 fixed points, certified  99.7%,   39.3s | 170/591 done, eta   23.1 min
+  shard 178 verified on n=3: mean_fp 1.08 max_fp 3 certified 100.0% multistable 4.0% seeds converged 58.9%
+shard  171:    4810 samples,     9899 fixed points, certified  99.3%,   34.9s | 171/591 done, eta   23.0 min
+  shard 179 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.7% seeds converged 63.2%
+shard  170:    4980 samples,    10737 fixed points, certified  99.4%,   38.0s | 172/591 done, eta   22.9 min
+  shard 181 verified on n=3: mean_fp 1.20 max_fp 3 certified 100.0% multistable 9.4% seeds converged 57.4%
+  shard 180 verified on n=3: mean_fp 1.12 max_fp 3 certified 100.0% multistable 6.2% seeds converged 68.8%
+  shard 183 verified on n=3: mean_fp 1.37 max_fp 3 certified 100.0% multistable 18.3% seeds converged 64.4%
+shard  172:    5080 samples,     9505 fixed points, certified  99.5%,   34.2s | 173/591 done, eta   22.8 min
+  shard 182 verified on n=3: mean_fp 1.18 max_fp 5 certified 100.0% multistable 8.3% seeds converged 61.0%
+shard  173:    5840 samples,    11894 fixed points, certified  99.3%,   35.6s | 174/591 done, eta   22.7 min
+  shard 184 verified on n=3: mean_fp 1.08 max_fp 3 certified 100.0% multistable 3.9% seeds converged 64.7%
+shard  174:    4900 samples,     9041 fixed points, certified  99.8%,   36.6s | 175/591 done, eta   22.7 min
+shard  175:    5560 samples,    10737 fixed points, certified  99.5%,   34.6s | 176/591 done, eta   22.5 min
+  shard 185 verified on n=3: mean_fp 1.13 max_fp 3 certified 100.0% multistable 6.3% seeds converged 63.7%
+  shard 186 verified on n=3: mean_fp 1.25 max_fp 5 certified 100.0% multistable 11.7% seeds converged 50.4%
+  shard 187 verified on n=3: mean_fp 1.09 max_fp 3 certified 100.0% multistable 4.3% seeds converged 62.8%
+shard  177:    5250 samples,    10075 fixed points, certified  99.6%,   39.9s | 177/591 done, eta   22.8 min
+shard  176:    6180 samples,    10865 fixed points, certified  99.7%,   44.1s | 178/591 done, eta   22.7 min
+  shard 188 verified on n=3: mean_fp 1.12 max_fp 3 certified 100.0% multistable 5.8% seeds converged 58.8%
+shard  178:    5610 samples,    11213 fixed points, certified  99.6%,   38.2s | 179/591 done, eta   22.7 min
+shard  180:    5230 samples,     9763 fixed points, certified  99.6%,   36.8s | 180/591 done, eta   22.6 min
+core-seconds by n:  broad    switch  boundary   (all workers summed)
+  n= 2:        17         5        16
+  n= 3:       869       220       515
+  n= 4:       330       427       913
+  n= 5:       283       457      1016
+  n= 6:       272       479      1049
+  total:      6868 core-seconds
+shard  181:    5810 samples,    10941 fixed points, certified  99.8%,   36.2s | 181/591 done, eta   22.5 min
+  shard 189 verified on n=3: mean_fp 1.13 max_fp 3 certified 100.0% multistable 6.2% seeds converged 57.8%
+shard  183:    5020 samples,    10671 fixed points, certified  99.3%,   33.2s | 182/591 done, eta   22.3 min
+  shard 190 verified on n=3: mean_fp 1.17 max_fp 5 certified 100.0% multistable 8.0% seeds converged 60.5%
+  shard 191 verified on n=3: mean_fp 1.00 max_fp 1 certified 100.0% multistable 0.0% seeds converged 70.2%
+shard  182:    5580 samples,    10246 fixed points, certified  99.6%,   37.6s | 183/591 done, eta   22.3 min
+  shard 192 verified on n=3: mean_fp 1.25 max_fp 7 certified 100.0% multistable 10.8% seeds converged 50.3%
+shard  179:    6460 samples,    12869 fixed points, certified  99.4%,   44.8s | 184/591 done, eta   22.1 min
+  shard 193 verified on n=4: mean_fp 1.13 max_fp 5 certified 100.0% multistable 6.0% seeds converged 52.9%
+shard  184:    5750 samples,    11895 fixed points, certified  99.5%,   39.9s | 185/591 done, eta   22.2 min
+  shard 194 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.7% seeds converged 57.7%
+  shard 195 verified on n=3: mean_fp 1.07 max_fp 5 certified 100.0% multistable 3.3% seeds converged 63.6%
+shard  185:    5960 samples,    11476 fixed points, certified  99.5%,   40.0s | 186/591 done, eta   22.1 min
+shard  186:    5440 samples,    11215 fixed points, certified  99.6%,   36.8s | 187/591 done, eta   22.0 min
+shard  187:    6340 samples,    13004 fixed points, certified  99.1%,   37.8s | 188/591 done, eta   21.8 min
+  shard 198 verified on n=3: mean_fp 1.00 max_fp 1 certified 100.0% multistable 0.0% seeds converged 74.2%
+  shard 196 verified on n=3: mean_fp 1.20 max_fp 3 certified 100.0% multistable 9.7% seeds converged 57.5%
+  shard 199 verified on n=2: mean_fp 1.00 max_fp 1 certified 100.0% multistable 0.0% seeds converged 87.1%
+  shard 197 verified on n=3: mean_fp 1.00 max_fp 1 certified 100.0% multistable 0.0% seeds converged 75.4%
+shard  188:    5230 samples,    11041 fixed points, certified  99.5%,   38.1s | 189/591 done, eta   22.1 min
+shard  192:    5390 samples,    10131 fixed points, certified  99.6%,   33.5s | 190/591 done, eta   22.1 min
+  shard 200 verified on n=3: mean_fp 1.14 max_fp 5 certified 100.0% multistable 6.7% seeds converged 60.2%
+shard  193:    5100 samples,    10133 fixed points, certified  99.7%,   33.5s | 191/591 done, eta   22.0 min
+shard  190:    6330 samples,    12770 fixed points, certified  99.6%,   40.6s | 192/591 done, eta   21.9 min
+shard  191:    5490 samples,    10934 fixed points, certified  99.3%,   38.6s | 193/591 done, eta   21.8 min
+  shard 201 verified on n=3: mean_fp 1.10 max_fp 3 certified 100.0% multistable 5.0% seeds converged 69.1%
+shard  189:    5630 samples,    10144 fixed points, certified  99.7%,   46.7s | 194/591 done, eta   21.6 min
+shard  194:    6370 samples,    12416 fixed points, certified  99.8%,   35.4s | 195/591 done, eta   21.5 min
+  shard 204 verified on n=3: mean_fp 1.10 max_fp 3 certified 100.0% multistable 3.3% seeds converged 66.9%
+  shard 202 verified on n=3: mean_fp 1.19 max_fp 5 certified 100.0% multistable 7.8% seeds converged 59.3%
+  shard 203 verified on n=3: mean_fp 1.06 max_fp 3 certified 100.0% multistable 2.9% seeds converged 68.3%
+  shard 206 verified on n=3: mean_fp 1.03 max_fp 3 certified 100.0% multistable 1.7% seeds converged 65.2%
+  shard 205 verified on n=3: mean_fp 1.13 max_fp 5 certified 100.0% multistable 6.2% seeds converged 63.4%
+shard  195:    5920 samples,    10342 fixed points, certified  99.8%,   41.5s | 196/591 done, eta   21.5 min
+shard  198:    5200 samples,     9904 fixed points, certified  99.7%,   31.8s | 197/591 done, eta   21.4 min
+  shard 207 verified on n=2: mean_fp 1.11 max_fp 3 certified 100.0% multistable 5.6% seeds converged 63.5%
+shard  196:    5930 samples,    12447 fixed points, certified  99.7%,   41.9s | 198/591 done, eta   21.4 min
+  shard 208 verified on n=3: mean_fp 1.20 max_fp 3 certified 100.0% multistable 10.0% seeds converged 55.7%
+shard  197:    6040 samples,    11338 fixed points, certified  99.7%,   39.8s | 199/591 done, eta   21.3 min
+  shard 209 verified on n=3: mean_fp 1.08 max_fp 3 certified 100.0% multistable 3.9% seeds converged 62.1%
+  shard 210 verified on n=3: mean_fp 1.08 max_fp 3 certified 100.0% multistable 3.9% seeds converged 63.6%
+shard  200:    5470 samples,    11451 fixed points, certified  99.3%,   39.2s | 200/591 done, eta   21.6 min
+core-seconds by n:  broad    switch  boundary   (all workers summed)
+  n= 2:        17         5        16
+  n= 3:       977       246       570
+  n= 4:       366       478      1020
+  n= 5:       313       507      1122
+  n= 6:       302       531      1164
+  total:      7634 core-seconds
+shard  201:    5120 samples,    10266 fixed points, certified  99.4%,   36.3s | 201/591 done, eta   21.5 min
+  shard 211 verified on n=3: mean_fp 1.03 max_fp 3 certified 100.0% multistable 1.7% seeds converged 67.6%
+shard  204:    5900 samples,    11685 fixed points, certified  99.3%,   34.5s | 202/591 done, eta   21.4 min
+shard  203:    5900 samples,    10923 fixed points, certified  99.5%,   37.3s | 203/591 done, eta   21.3 min
+shard  199:    5272 samples,    10189 fixed points, certified  99.5%,   58.2s | 204/591 done, eta   21.2 min
+shard  202:    5340 samples,    10918 fixed points, certified  99.4%,   40.2s | 205/591 done, eta   21.0 min
+  shard 212 verified on n=3: mean_fp 1.09 max_fp 3 certified 100.0% multistable 4.4% seeds converged 65.5%
+  shard 216 verified on n=3: mean_fp 1.00 max_fp 1 certified 100.0% multistable 0.0% seeds converged 59.2%
+shard  206:    5800 samples,    12418 fixed points, certified  98.9%,   38.2s | 206/591 done, eta   20.9 min
+  shard 213 verified on n=3: mean_fp 1.05 max_fp 3 certified 100.0% multistable 2.5% seeds converged 70.1%
+  shard 217 verified on n=3: mean_fp 1.17 max_fp 3 certified 100.0% multistable 8.3% seeds converged 60.2%
+  shard 214 verified on n=3: mean_fp 1.10 max_fp 3 certified 100.0% multistable 5.0% seeds converged 62.1%
+  shard 215 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.3% seeds converged 70.4%
+shard  205:    6000 samples,    12006 fixed points, certified  99.8%,   44.7s | 207/591 done, eta   21.0 min
+shard  208:    4980 samples,    10928 fixed points, certified  99.2%,   39.8s | 208/591 done, eta   20.9 min
+shard  207:    5450 samples,    10846 fixed points, certified  99.6%,   41.1s | 209/591 done, eta   20.8 min
+  shard 220 verified on n=3: mean_fp 1.03 max_fp 3 certified 100.0% multistable 1.7% seeds converged 74.9%
+  shard 219 verified on n=3: mean_fp 1.12 max_fp 5 certified 100.0% multistable 5.0% seeds converged 65.9%
+  shard 218 verified on n=3: mean_fp 1.16 max_fp 3 certified 100.0% multistable 7.5% seeds converged 58.1%
+shard  210:    5620 samples,    11242 fixed points, certified  99.5%,   39.1s | 210/591 done, eta   20.8 min
+shard  209:    5580 samples,    11027 fixed points, certified  99.3%,   40.6s | 211/591 done, eta   20.7 min
+  shard 222 verified on n=3: mean_fp 1.08 max_fp 3 certified 100.0% multistable 3.9% seeds converged 59.7%
+  shard 221 verified on n=3: mean_fp 1.22 max_fp 5 certified 100.0% multistable 9.4% seeds converged 58.1%
+shard  211:    5440 samples,    10761 fixed points, certified  99.6%,   35.8s | 212/591 done, eta   20.8 min
+shard  212:    5380 samples,    10304 fixed points, certified  99.8%,   37.1s | 213/591 done, eta   20.8 min
+shard  216:    5270 samples,    10482 fixed points, certified  99.3%,   33.0s | 214/591 done, eta   20.7 min
+  shard 223 verified on n=3: mean_fp 1.04 max_fp 3 certified 100.0% multistable 2.2% seeds converged 67.2%
+shard  217:    5310 samples,    10316 fixed points, certified  99.5%,   33.6s | 215/591 done, eta   20.6 min
+shard  214:    5550 samples,    10088 fixed points, certified  99.7%,   38.3s | 216/591 done, eta   20.5 min
+shard  215:    5580 samples,    10585 fixed points, certified  99.6%,   37.5s | 217/591 done, eta   20.3 min
+shard  213:    5760 samples,    10871 fixed points, certified  99.7%,   40.0s | 218/591 done, eta   20.2 min
+  shard 224 verified on n=3: mean_fp 1.10 max_fp 5 certified 100.0% multistable 4.7% seeds converged 61.4%
+  shard 228 verified on n=3: mean_fp 1.17 max_fp 3 certified 100.0% multistable 8.3% seeds converged 52.7%
+  shard 225 verified on n=3: mean_fp 1.24 max_fp 7 certified 100.0% multistable 11.2% seeds converged 55.8%
+  shard 227 verified on n=3: mean_fp 1.12 max_fp 3 certified 100.0% multistable 5.8% seeds converged 61.8%
+  shard 226 verified on n=3: mean_fp 1.08 max_fp 3 certified 100.0% multistable 4.2% seeds converged 61.7%
+  shard 229 verified on n=3: mean_fp 1.13 max_fp 3 certified 100.0% multistable 6.3% seeds converged 56.6%
+shard  220:    5130 samples,    10736 fixed points, certified  99.2%,   37.1s | 219/591 done, eta   20.4 min
+shard  218:    6390 samples,    12977 fixed points, certified  99.7%,   41.8s | 220/591 done, eta   20.2 min
+core-seconds by n:  broad    switch  boundary   (all workers summed)
+  n= 2:        22         7        40
+  n= 3:      1065       270       630
+  n= 4:       399       528      1123
+  n= 5:       345       558      1241
+  n= 6:       331       585      1276
+  total:      8419 core-seconds
+shard  219:    6130 samples,    11746 fixed points, certified  99.6%,   39.6s | 221/591 done, eta   20.1 min
+  shard 231 verified on n=3: mean_fp 1.18 max_fp 3 certified 100.0% multistable 8.3% seeds converged 51.0%
+shard  221:    5550 samples,    12095 fixed points, certified  99.6%,   38.1s | 222/591 done, eta   20.1 min
+  shard 230 verified on n=3: mean_fp 1.17 max_fp 3 certified 100.0% multistable 8.3% seeds converged 55.4%
+shard  222:    5860 samples,    11474 fixed points, certified  99.9%,   39.8s | 223/591 done, eta   20.0 min
+  shard 232 verified on n=3: mean_fp 1.08 max_fp 3 certified 100.0% multistable 4.0% seeds converged 71.7%
+  shard 234 verified on n=3: mean_fp 1.03 max_fp 3 certified 100.0% multistable 1.7% seeds converged 70.5%
+  shard 233 verified on n=3: mean_fp 1.09 max_fp 3 certified 100.0% multistable 4.3% seeds converged 60.7%
+shard  223:    5880 samples,    11373 fixed points, certified  99.6%,   37.9s | 224/591 done, eta   20.1 min
+  shard 235 verified on n=2: mean_fp 1.00 max_fp 1 certified 100.0% multistable 0.0% seeds converged 73.3%
+shard  228:    5030 samples,    10321 fixed points, certified  99.0%,   33.9s | 225/591 done, eta   20.1 min
+shard  225:    5970 samples,    12841 fixed points, certified  99.2%,   38.8s | 226/591 done, eta   20.0 min
+shard  224:    5970 samples,    11320 fixed points, certified  99.7%,   40.6s | 227/591 done, eta   19.8 min
+shard  227:    5650 samples,    11091 fixed points, certified  99.6%,   38.0s | 228/591 done, eta   19.8 min
+  shard 236 verified on n=3: mean_fp 1.15 max_fp 5 certified 100.0% multistable 6.7% seeds converged 60.3%
+shard  229:    5610 samples,    10535 fixed points, certified  99.7%,   38.2s | 229/591 done, eta   19.7 min
+shard  226:    5570 samples,    10681 fixed points, certified  99.2%,   41.6s | 230/591 done, eta   19.6 min
+  shard 237 verified on n=3: mean_fp 1.04 max_fp 5 certified 100.0% multistable 1.7% seeds converged 63.6%
+  shard 238 verified on n=3: mean_fp 1.14 max_fp 5 certified 100.0% multistable 6.7% seeds converged 64.0%
+  shard 241 verified on n=3: mean_fp 1.20 max_fp 5 certified 100.0% multistable 8.3% seeds converged 52.7%
+  shard 239 verified on n=3: mean_fp 1.02 max_fp 3 certified 100.0% multistable 0.8% seeds converged 65.3%
+  shard 240 verified on n=3: mean_fp 1.15 max_fp 11 certified 100.0% multistable 6.9% seeds converged 59.1%
+shard  234:    4930 samples,     9204 fixed points, certified  99.8%,   32.5s | 231/591 done, eta   19.8 min
+shard  231:    5940 samples,    11406 fixed points, certified  99.4%,   40.5s | 232/591 done, eta   19.6 min
+shard  232:    5750 samples,    11130 fixed points, certified  99.7%,   39.9s | 233/591 done, eta   19.5 min
+shard  230:    5340 samples,    10739 fixed points, certified  99.5%,   43.3s | 234/591 done, eta   19.4 min
+shard  233:    5680 samples,    11226 fixed points, certified  99.6%,   38.9s | 235/591 done, eta   19.3 min
+  shard 245 verified on n=2: mean_fp 1.22 max_fp 5 certified 100.0% multistable 9.7% seeds converged 51.3%
+  shard 242 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.3% seeds converged 64.7%
+  shard 243 verified on n=3: mean_fp 1.12 max_fp 5 certified 100.0% multistable 5.4% seeds converged 56.4%
+  shard 244 verified on n=3: mean_fp 1.14 max_fp 5 certified 100.0% multistable 6.7% seeds converged 60.6%
+  shard 246 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.3% seeds converged 62.0%
+shard  235:    4890 samples,     9724 fixed points, certified  99.7%,   37.5s | 236/591 done, eta   19.4 min
+  shard 247 verified on n=3: mean_fp 1.02 max_fp 3 certified 100.0% multistable 0.8% seeds converged 72.3%
+shard  236:    5240 samples,    10738 fixed points, certified  99.6%,   38.3s | 237/591 done, eta   19.4 min
+shard  241:    4780 samples,     9975 fixed points, certified  99.6%,   32.4s | 238/591 done, eta   19.3 min
+shard  238:    5970 samples,    12436 fixed points, certified  99.3%,   39.4s | 239/591 done, eta   19.2 min
+  shard 248 verified on n=3: mean_fp 1.10 max_fp 3 certified 100.0% multistable 5.0% seeds converged 69.3%
+shard  239:    5880 samples,    11140 fixed points, certified  99.8%,   39.0s | 240/591 done, eta   19.1 min
+core-seconds by n:  broad    switch  boundary   (all workers summed)
+  n= 2:        24         8        43
+  n= 3:      1163       296       692
+  n= 4:       430       581      1227
+  n= 5:       373       601      1348
+  n= 6:       361       641      1401
+  total:      9187 core-seconds
+shard  237:    5920 samples,    10779 fixed points, certified  99.6%,   41.8s | 241/591 done, eta   19.0 min
+  shard 249 verified on n=3: mean_fp 1.04 max_fp 5 certified 100.0% multistable 1.7% seeds converged 64.7%
+shard  240:    5680 samples,    11236 fixed points, certified  99.4%,   39.3s | 242/591 done, eta   18.9 min
+  shard 252 verified on n=3: mean_fp 1.22 max_fp 5 certified 100.0% multistable 10.0% seeds converged 54.1%
+  shard 250 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.3% seeds converged 61.7%
+  shard 253 verified on n=3: mean_fp 1.25 max_fp 5 certified 100.0% multistable 10.8% seeds converged 54.6%
+  shard 251 verified on n=3: mean_fp 1.10 max_fp 5 certified 100.0% multistable 4.2% seeds converged 63.3%
+shard  245:    5540 samples,    10261 fixed points, certified  99.6%,   37.1s | 243/591 done, eta   19.1 min
+shard  243:    5340 samples,    11225 fixed points, certified  99.4%,   39.8s | 244/591 done, eta   19.0 min
+shard  246:    6160 samples,    12485 fixed points, certified  99.5%,   35.9s | 245/591 done, eta   18.9 min
+  shard 254 verified on n=2: mean_fp 1.00 max_fp 1 certified 100.0% multistable 0.0% seeds converged 86.9%
+shard  242:    5600 samples,    11294 fixed points, certified  99.4%,   42.5s | 246/591 done, eta   18.8 min
+shard  244:    5500 samples,    10997 fixed points, certified  99.7%,   42.4s | 247/591 done, eta   18.7 min
+  shard 257 verified on n=3: mean_fp 1.30 max_fp 5 certified 100.0% multistable 13.3% seeds converged 55.4%
+  shard 255 verified on n=3: mean_fp 1.23 max_fp 5 certified 100.0% multistable 10.6% seeds converged 54.0%
+  shard 256 verified on n=3: mean_fp 1.11 max_fp 5 certified 100.0% multistable 5.3% seeds converged 64.9%
+shard  247:    5270 samples,     9597 fixed points, certified  99.6%,   36.4s | 248/591 done, eta   18.7 min
+  shard 258 verified on n=3: mean_fp 1.05 max_fp 3 certified 100.0% multistable 2.3% seeds converged 65.6%
+shard  248:    5860 samples,    10897 fixed points, certified  99.7%,   33.8s | 249/591 done, eta   18.6 min
+shard  249:    5610 samples,    10002 fixed points, certified  99.7%,   36.4s | 250/591 done, eta   18.6 min
+  shard 260 verified on n=3: mean_fp 1.03 max_fp 3 certified 100.0% multistable 1.7% seeds converged 65.4%
+  shard 259 verified on n=3: mean_fp 1.14 max_fp 5 certified 100.0% multistable 6.2% seeds converged 65.0%
+shard  253:    5910 samples,    11749 fixed points, certified  99.4%,   34.9s | 251/591 done, eta   18.5 min
+shard  250:    5650 samples,    10271 fixed points, certified  99.8%,   38.8s | 252/591 done, eta   18.4 min
+shard  251:    5440 samples,    10615 fixed points, certified  99.6%,   37.5s | 253/591 done, eta   18.3 min
+  shard 261 verified on n=3: mean_fp 1.13 max_fp 5 certified 100.0% multistable 6.1% seeds converged 58.3%
+  shard 262 verified on n=3: mean_fp 1.13 max_fp 3 certified 100.0% multistable 6.7% seeds converged 61.3%
+shard  252:    5800 samples,    11343 fixed points, certified  99.6%,   39.1s | 254/591 done, eta   18.2 min
+  shard 263 verified on n=3: mean_fp 1.14 max_fp 7 certified 100.0% multistable 6.1% seeds converged 61.6%
+  shard 264 verified on n=3: mean_fp 1.12 max_fp 3 certified 100.0% multistable 6.1% seeds converged 63.8%
+  shard 265 verified on n=3: mean_fp 1.18 max_fp 5 certified 100.0% multistable 8.3% seeds converged 53.9%
+shard  257:    5680 samples,    10788 fixed points, certified  99.6%,   34.9s | 255/591 done, eta   18.4 min
+shard  256:    5700 samples,    11067 fixed points, certified  99.6%,   36.9s | 256/591 done, eta   18.3 min
+shard  258:    5990 samples,    11281 fixed points, certified  99.4%,   36.5s | 257/591 done, eta   18.2 min
+shard  255:    5650 samples,    11274 fixed points, certified  99.5%,   40.6s | 258/591 done, eta   18.1 min
+  shard 268 verified on n=3: mean_fp 1.00 max_fp 1 certified 100.0% multistable 0.0% seeds converged 58.0%
+  shard 267 verified on n=3: mean_fp 1.12 max_fp 3 certified 100.0% multistable 5.6% seeds converged 50.9%
+  shard 266 verified on n=3: mean_fp 1.08 max_fp 3 certified 100.0% multistable 4.0% seeds converged 52.2%
+  shard 269 verified on n=3: mean_fp 1.08 max_fp 3 certified 100.0% multistable 3.9% seeds converged 65.6%
+shard  260:    5460 samples,    10842 fixed points, certified  99.2%,   34.5s | 259/591 done, eta   18.1 min
+shard  262:    5740 samples,    10417 fixed points, certified  99.6%,   28.8s | 260/591 done, eta   18.0 min
+core-seconds by n:  broad    switch  boundary   (all workers summed)
+  n= 2:        27         9        45
+  n= 3:      1258       319       754
+  n= 4:       462       631      1328
+  n= 5:       403       647      1443
+  n= 6:       392       694      1523
+  total:      9934 core-seconds
+shard  259:    5370 samples,    10415 fixed points, certified  99.5%,   39.8s | 261/591 done, eta   17.9 min
+  shard 270 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.3% seeds converged 70.7%
+shard  261:    5790 samples,    11274 fixed points, certified  99.8%,   36.1s | 262/591 done, eta   17.8 min
+shard  263:    5800 samples,    10153 fixed points, certified  99.8%,   32.0s | 263/591 done, eta   17.7 min
+  shard 273 verified on n=3: mean_fp 1.10 max_fp 3 certified 100.0% multistable 5.0% seeds converged 57.4%
+  shard 271 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.8% seeds converged 67.2%
+  shard 272 verified on n=3: mean_fp 1.09 max_fp 3 certified 100.0% multistable 4.7% seeds converged 62.0%
+shard  264:    5810 samples,    11762 fixed points, certified  99.6%,   35.8s | 264/591 done, eta   17.7 min
+  shard 274 verified on n=3: mean_fp 1.08 max_fp 3 certified 100.0% multistable 4.2% seeds converged 68.0%
+shard  265:    6230 samples,    12363 fixed points, certified  99.5%,   37.1s | 265/591 done, eta   17.6 min
+  shard 275 verified on n=3: mean_fp 1.12 max_fp 3 certified 100.0% multistable 6.2% seeds converged 52.4%
+  shard 276 verified on n=3: mean_fp 1.25 max_fp 3 certified 100.0% multistable 12.5% seeds converged 47.1%
+shard  268:    5480 samples,    10867 fixed points, certified  99.6%,   28.7s | 266/591 done, eta   17.7 min
+  shard 277 verified on n=3: mean_fp 1.04 max_fp 3 certified 100.0% multistable 2.2% seeds converged 60.7%
+shard  267:    5250 samples,     9971 fixed points, certified  99.5%,   40.1s | 267/591 done, eta   17.8 min
+shard  266:    5780 samples,    11889 fixed points, certified  99.6%,   41.1s | 268/591 done, eta   17.7 min
+shard  269:    5360 samples,    10815 fixed points, certified  98.8%,   38.0s | 269/591 done, eta   17.5 min
+shard  270:    5310 samples,    10871 fixed points, certified  99.1%,   35.7s | 270/591 done, eta   17.5 min
+shard  271:    5620 samples,    10842 fixed points, certified  99.3%,   35.8s | 271/591 done, eta   17.4 min
+  shard 278 verified on n=3: mean_fp 1.24 max_fp 9 certified 100.0% multistable 10.6% seeds converged 56.9%
+  shard 280 verified on n=3: mean_fp 1.05 max_fp 3 certified 100.0% multistable 2.5% seeds converged 61.3%
+  shard 279 verified on n=3: mean_fp 1.22 max_fp 7 certified 100.0% multistable 10.0% seeds converged 54.7%
+shard  273:    5300 samples,    11134 fixed points, certified  99.5%,   34.3s | 272/591 done, eta   17.3 min
+  shard 281 verified on n=3: mean_fp 1.01 max_fp 3 certified 100.0% multistable 0.6% seeds converged 74.8%
+shard  274:    5430 samples,    10671 fixed points, certified  99.3%,   37.0s | 273/591 done, eta   17.3 min
+shard  272:    5860 samples,    11258 fixed points, certified  99.5%,   39.8s | 274/591 done, eta   17.2 min
+  shard 282 verified on n=3: mean_fp 1.09 max_fp 3 certified 100.0% multistable 4.4% seeds converged 62.8%
+  shard 285 verified on n=3: mean_fp 1.10 max_fp 3 certified 100.0% multistable 5.0% seeds converged 51.3%
+  shard 283 verified on n=3: mean_fp 1.06 max_fp 3 certified 100.0% multistable 2.8% seeds converged 67.3%
+shard  275:    5850 samples,    11055 fixed points, certified  99.5%,   37.2s | 275/591 done, eta   17.1 min
+shard  276:    5360 samples,    10108 fixed points, certified  99.5%,   35.3s | 276/591 done, eta   17.0 min
+  shard 284 verified on n=3: mean_fp 1.10 max_fp 3 certified 100.0% multistable 5.0% seeds converged 58.1%
+  shard 287 verified on n=3: mean_fp 1.17 max_fp 5 certified 100.0% multistable 7.5% seeds converged 60.3%
+  shard 286 verified on n=3: mean_fp 1.17 max_fp 3 certified 100.0% multistable 8.0% seeds converged 57.3%
+shard  277:    5510 samples,    10720 fixed points, certified  99.7%,   36.3s | 277/591 done, eta   17.1 min
+  shard 288 verified on n=3: mean_fp 1.12 max_fp 3 certified 100.0% multistable 5.8% seeds converged 58.8%
+shard  278:    6090 samples,    11679 fixed points, certified  99.6%,   36.0s | 278/591 done, eta   17.2 min
+shard  254:    5412 samples,    10301 fixed points, certified  99.3%,  114.4s | 279/591 done, eta   17.0 min
+shard  281:    5170 samples,     9678 fixed points, certified  99.7%,   34.0s | 280/591 done, eta   17.0 min
+core-seconds by n:  broad    switch  boundary   (all workers summed)
+  n= 2:        29         9        82
+  n= 3:      1358       343       853
+  n= 4:       491       676      1426
+  n= 5:       432       695      1544
+  n= 6:       422       743      1635
+  total:     10739 core-seconds
+shard  280:    5670 samples,    11235 fixed points, certified  99.7%,   39.2s | 281/591 done, eta   16.9 min
+shard  279:    5670 samples,    12144 fixed points, certified  99.5%,   40.4s | 282/591 done, eta   16.8 min
+  shard 289 verified on n=3: mean_fp 1.28 max_fp 5 certified 100.0% multistable 13.3% seeds converged 56.4%
+  shard 290 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.6% seeds converged 63.5%
+  shard 291 verified on n=3: mean_fp 1.06 max_fp 3 certified 100.0% multistable 2.8% seeds converged 68.7%
+shard  282:    5670 samples,    10779 fixed points, certified  99.6%,   37.8s | 283/591 done, eta   16.7 min
+  shard 293 verified on n=3: mean_fp 1.15 max_fp 3 certified 100.0% multistable 7.5% seeds converged 53.6%
+  shard 292 verified on n=3: mean_fp 1.18 max_fp 9 certified 100.0% multistable 6.7% seeds converged 61.2%
+shard  285:    5010 samples,     8561 fixed points, certified  99.6%,   35.1s | 284/591 done, eta   16.7 min
+shard  283:    6270 samples,    11257 fixed points, certified  99.8%,   38.9s | 285/591 done, eta   16.6 min
+  shard 294 verified on n=3: mean_fp 1.19 max_fp 7 certified 100.0% multistable 8.3% seeds converged 50.5%
+  shard 296 verified on n=3: mean_fp 1.15 max_fp 3 certified 100.0% multistable 7.5% seeds converged 57.2%
+shard  284:    5980 samples,    10460 fixed points, certified  99.8%,   40.4s | 286/591 done, eta   16.5 min
+  shard 295 verified on n=3: mean_fp 1.18 max_fp 3 certified 100.0% multistable 8.9% seeds converged 57.6%
+shard  287:    5160 samples,     9752 fixed points, certified  99.6%,   36.5s | 287/591 done, eta   16.5 min
+shard  286:    6070 samples,    10524 fixed points, certified  99.9%,   38.7s | 288/591 done, eta   16.4 min
+  shard 299 verified on n=3: mean_fp 1.17 max_fp 3 certified 100.0% multistable 8.3% seeds converged 51.5%
+  shard 297 verified on n=3: mean_fp 1.17 max_fp 3 certified 100.0% multistable 8.3% seeds converged 59.6%
+  shard 298 verified on n=3: mean_fp 1.22 max_fp 5 certified 100.0% multistable 10.6% seeds converged 60.9%
+shard  288:    5870 samples,    11832 fixed points, certified  99.5%,   40.5s | 289/591 done, eta   16.5 min
+  shard 300 verified on n=3: mean_fp 1.17 max_fp 3 certified 100.0% multistable 8.3% seeds converged 60.4%
+shard  289:    4860 samples,     9215 fixed points, certified  99.7%,   39.7s | 290/591 done, eta   16.5 min
+shard  291:    4970 samples,     9310 fixed points, certified  99.7%,   37.6s | 291/591 done, eta   16.4 min
+  shard 301 verified on n=3: mean_fp 1.03 max_fp 3 certified 100.0% multistable 1.7% seeds converged 64.2%
+shard  290:    5560 samples,    10599 fixed points, certified  99.7%,   43.5s | 292/591 done, eta   16.3 min
+shard  292:    5630 samples,    10439 fixed points, certified  99.4%,   40.9s | 293/591 done, eta   16.3 min
+  shard 303 verified on n=3: mean_fp 1.00 max_fp 1 certified 100.0% multistable 0.0% seeds converged 55.7%
+shard  294:    5280 samples,    10442 fixed points, certified  99.6%,   37.8s | 294/591 done, eta   16.2 min
+shard  293:    5430 samples,    10704 fixed points, certified  99.7%,   40.8s | 295/591 done, eta   16.1 min
+  shard 302 verified on n=3: mean_fp 1.13 max_fp 3 certified 100.0% multistable 6.1% seeds converged 65.4%
+shard  296:    5330 samples,    11201 fixed points, certified  99.6%,   36.2s | 296/591 done, eta   16.0 min
+  shard 304 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.3% seeds converged 58.4%
+  shard 305 verified on n=3: mean_fp 1.04 max_fp 3 certified 100.0% multistable 2.2% seeds converged 63.6%
+  shard 306 verified on n=3: mean_fp 1.17 max_fp 3 certified 100.0% multistable 8.3% seeds converged 58.3%
+shard  295:    4910 samples,     9702 fixed points, certified  99.5%,   41.5s | 297/591 done, eta   15.9 min
+  shard 307 verified on n=3: mean_fp 1.14 max_fp 5 certified 100.0% multistable 6.7% seeds converged 60.0%
+shard  297:    6040 samples,    11486 fixed points, certified  99.6%,   38.5s | 298/591 done, eta   15.9 min
+  shard 308 verified on n=3: mean_fp 1.27 max_fp 3 certified 100.0% multistable 13.3% seeds converged 65.8%
+shard  299:    4840 samples,    10501 fixed points, certified  99.3%,   37.2s | 299/591 done, eta   15.8 min
+  shard 309 verified on n=3: mean_fp 1.10 max_fp 3 certified 100.0% multistable 5.0% seeds converged 63.5%
+  shard 310 verified on n=3: mean_fp 1.17 max_fp 3 certified 100.0% multistable 8.3% seeds converged 62.2%
+shard  298:    5590 samples,    11167 fixed points, certified  99.6%,   40.9s | 300/591 done, eta   15.7 min
+core-seconds by n:  broad    switch  boundary   (all workers summed)
+  n= 2:        29         9        82
+  n= 3:      1469       372       917
+  n= 4:       518       720      1531
+  n= 5:       463       747      1658
+  n= 6:       452       799      1755
+  total:     11521 core-seconds
+  shard 311 verified on n=3: mean_fp 1.22 max_fp 7 certified 100.0% multistable 8.3% seeds converged 55.0%
+shard  300:    5540 samples,    11852 fixed points, certified  99.5%,   37.4s | 301/591 done, eta   15.8 min
+  shard 312 verified on n=3: mean_fp 1.03 max_fp 3 certified 100.0% multistable 1.7% seeds converged 65.0%
+shard  301:    5110 samples,     9935 fixed points, certified  99.7%,   36.4s | 302/591 done, eta   15.8 min
+  shard 313 verified on n=3: mean_fp 1.00 max_fp 1 certified 100.0% multistable 0.0% seeds converged 61.1%
+shard  302:    5170 samples,    10758 fixed points, certified  99.7%,   38.7s | 303/591 done, eta   15.7 min
+shard  303:    5530 samples,    12008 fixed points, certified  99.5%,   37.1s | 304/591 done, eta   15.7 min
+shard  304:    5520 samples,    11312 fixed points, certified  99.6%,   36.9s | 305/591 done, eta   15.6 min
+  shard 314 verified on n=3: mean_fp 1.02 max_fp 3 certified 100.0% multistable 0.8% seeds converged 74.1%
+shard  305:    6720 samples,    13310 fixed points, certified  99.5%,   38.4s | 306/591 done, eta   15.5 min
+  shard 315 verified on n=3: mean_fp 1.12 max_fp 3 certified 100.0% multistable 5.8% seeds converged 57.9%
+shard  306:    5910 samples,    11142 fixed points, certified  99.5%,   40.2s | 307/591 done, eta   15.4 min
+shard  307:    5420 samples,     9831 fixed points, certified  99.6%,   39.7s | 308/591 done, eta   15.3 min
+shard  308:    4920 samples,     9868 fixed points, certified  99.6%,   37.1s | 309/591 done, eta   15.3 min
+  shard 316 verified on n=3: mean_fp 1.03 max_fp 3 certified 100.0% multistable 1.7% seeds converged 61.0%
+shard  309:    5580 samples,    11771 fixed points, certified  99.4%,   36.0s | 310/591 done, eta   15.2 min
+  shard 320 verified on n=2: mean_fp 1.08 max_fp 3 certified 100.0% multistable 4.2% seeds converged 65.0%
+  shard 317 verified on n=3: mean_fp 1.18 max_fp 9 certified 100.0% multistable 7.5% seeds converged 55.4%
+  shard 321 verified on n=3: mean_fp 1.03 max_fp 3 certified 100.0% multistable 1.7% seeds converged 77.0%
+  shard 319 verified on n=3: mean_fp 1.09 max_fp 3 certified 100.0% multistable 4.4% seeds converged 67.5%
+  shard 318 verified on n=3: mean_fp 1.18 max_fp 5 certified 100.0% multistable 7.9% seeds converged 63.2%
+shard  310:    5430 samples,    10689 fixed points, certified  99.6%,   37.6s | 311/591 done, eta   15.1 min
+  shard 322 verified on n=3: mean_fp 1.14 max_fp 3 certified 100.0% multistable 7.1% seeds converged 63.2%
+shard  311:    5810 samples,    11692 fixed points, certified  99.5%,   43.8s | 312/591 done, eta   15.2 min
+shard  312:    5940 samples,    11931 fixed points, certified  99.4%,   37.6s | 313/591 done, eta   15.1 min
+shard  313:    6030 samples,    10975 fixed points, certified  99.8%,   33.6s | 314/591 done, eta   15.1 min
+  shard 323 verified on n=3: mean_fp 1.20 max_fp 5 certified 100.0% multistable 9.6% seeds converged 54.7%
+shard  314:    5640 samples,    11322 fixed points, certified  99.7%,   32.9s | 315/591 done, eta   15.0 min
+  shard 324 verified on n=3: mean_fp 1.03 max_fp 3 certified 100.0% multistable 1.7% seeds converged 67.9%
+  shard 325 verified on n=3: mean_fp 1.13 max_fp 3 certified 100.0% multistable 6.7% seeds converged 63.3%
+  shard 326 verified on n=3: mean_fp 1.27 max_fp 5 certified 100.0% multistable 12.5% seeds converged 51.1%
+shard  315:    5550 samples,    10858 fixed points, certified  99.6%,   39.0s | 316/591 done, eta   15.0 min
+shard  317:    5370 samples,    10846 fixed points, certified  99.4%,   36.9s | 317/591 done, eta   14.9 min
+shard  316:    5560 samples,    10917 fixed points, certified  99.6%,   39.4s | 318/591 done, eta   14.8 min
+shard  321:    4640 samples,     9526 fixed points, certified  99.5%,   32.2s | 319/591 done, eta   14.7 min
+  shard 327 verified on n=3: mean_fp 1.30 max_fp 7 certified 100.0% multistable 11.7% seeds converged 62.6%
+shard  319:    5960 samples,    10181 fixed points, certified  99.8%,   37.3s | 320/591 done, eta   14.7 min
+core-seconds by n:  broad    switch  boundary   (all workers summed)
+  n= 2:        29         9        82
+  n= 3:      1558       397       974
+  n= 4:       549       770      1636
+  n= 5:       494       798      1771
+  n= 6:       483       850      1868
+  total:     12269 core-seconds
+  shard 329 verified on n=3: mean_fp 1.13 max_fp 3 certified 100.0% multistable 6.7% seeds converged 61.4%
+  shard 331 verified on n=3: mean_fp 1.03 max_fp 3 certified 100.0% multistable 1.7% seeds converged 63.2%
+shard  320:    5510 samples,    10543 fixed points, certified  99.5%,   38.6s | 321/591 done, eta   14.6 min
+  shard 328 verified on n=3: mean_fp 1.15 max_fp 5 certified 100.0% multistable 7.0% seeds converged 56.8%
+shard  318:    5530 samples,    10363 fixed points, certified  99.6%,   42.2s | 322/591 done, eta   14.5 min
+  shard 330 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.8% seeds converged 73.2%
+  shard 332 verified on n=3: mean_fp 1.18 max_fp 5 certified 100.0% multistable 8.3% seeds converged 46.6%
+shard  322:    5480 samples,    11259 fixed points, certified  99.4%,   39.6s | 323/591 done, eta   14.5 min
+  shard 333 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.3% seeds converged 64.8%
+  shard 334 verified on n=3: mean_fp 1.22 max_fp 3 certified 100.0% multistable 10.8% seeds converged 56.1%
+shard  323:    5880 samples,    11817 fixed points, certified  99.7%,   37.1s | 324/591 done, eta   14.5 min
+shard  324:    6190 samples,    12206 fixed points, certified  99.6%,   39.9s | 325/591 done, eta   14.5 min
+shard  325:    5120 samples,    10041 fixed points, certified  99.6%,   38.0s | 326/591 done, eta   14.4 min
+  shard 335 verified on n=3: mean_fp 1.16 max_fp 3 certified 100.0% multistable 8.1% seeds converged 61.0%
+  shard 336 verified on n=3: mean_fp 1.00 max_fp 1 certified 100.0% multistable 0.0% seeds converged 71.4%
+shard  326:    5310 samples,    11493 fixed points, certified  99.1%,   38.7s | 327/591 done, eta   14.3 min
+  shard 337 verified on n=3: mean_fp 1.21 max_fp 5 certified 100.0% multistable 8.9% seeds converged 57.5%
+shard  329:    5610 samples,    11503 fixed points, certified  99.5%,   37.7s | 328/591 done, eta   14.3 min
+  shard 338 verified on n=4: mean_fp 1.12 max_fp 5 certified 100.0% multistable 5.8% seeds converged 55.1%
+shard  330:    5750 samples,    11949 fixed points, certified  99.5%,   37.8s | 329/591 done, eta   14.3 min
+shard  331:    4830 samples,     8875 fixed points, certified  99.7%,   36.2s | 330/591 done, eta   14.2 min
+shard  327:    5190 samples,    10653 fixed points, certified  99.5%,   42.0s | 331/591 done, eta   14.1 min
+  shard 341 verified on n=2: mean_fp 1.08 max_fp 3 certified 100.0% multistable 4.2% seeds converged 66.1%
+shard  328:    5930 samples,    12068 fixed points, certified  99.5%,   42.2s | 332/591 done, eta   14.0 min
+  shard 339 verified on n=3: mean_fp 1.16 max_fp 3 certified 100.0% multistable 7.8% seeds converged 55.5%
+  shard 340 verified on n=3: mean_fp 1.09 max_fp 3 certified 100.0% multistable 3.9% seeds converged 59.3%
+shard  333:    5700 samples,    12082 fixed points, certified  99.5%,   39.6s | 333/591 done, eta   14.0 min
+  shard 342 verified on n=3: mean_fp 1.12 max_fp 3 certified 100.0% multistable 6.2% seeds converged 54.4%
+shard  332:    5890 samples,    12266 fixed points, certified  99.3%,   40.5s | 334/591 done, eta   13.9 min
+  shard 343 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.8% seeds converged 62.9%
+shard  334:    5300 samples,    12008 fixed points, certified  99.3%,   39.0s | 335/591 done, eta   13.8 min
+  shard 344 verified on n=3: mean_fp 1.12 max_fp 3 certified 100.0% multistable 6.2% seeds converged 60.5%
+  shard 345 verified on n=3: mean_fp 1.24 max_fp 5 certified 100.0% multistable 11.0% seeds converged 60.2%
+  shard 346 verified on n=3: mean_fp 1.18 max_fp 3 certified 100.0% multistable 9.2% seeds converged 63.3%
+shard  336:    5390 samples,    10156 fixed points, certified  99.4%,   34.4s | 336/591 done, eta   13.9 min
+shard  335:    6120 samples,    11615 fixed points, certified  99.7%,   41.7s | 337/591 done, eta   13.8 min
+shard  337:    5860 samples,    10620 fixed points, certified  99.7%,   35.2s | 338/591 done, eta   13.7 min
+shard  338:    4920 samples,    11127 fixed points, certified  99.2%,   35.1s | 339/591 done, eta   13.6 min
+  shard 349 verified on n=3: mean_fp 1.01 max_fp 3 certified 100.0% multistable 0.6% seeds converged 65.3%
+  shard 348 verified on n=3: mean_fp 1.21 max_fp 3 certified 100.0% multistable 10.6% seeds converged 57.1%
+  shard 347 verified on n=3: mean_fp 1.14 max_fp 7 certified 100.0% multistable 5.7% seeds converged 60.4%
+  shard 350 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.3% seeds converged 71.7%
+shard  340:    5470 samples,     9504 fixed points, certified  99.7%,   36.9s | 340/591 done, eta   13.7 min
+core-seconds by n:  broad    switch  boundary   (all workers summed)
+  n= 2:        31        10        84
+  n= 3:      1661       422      1032
+  n= 4:       587       819      1736
+  n= 5:       525       846      1887
+  n= 6:       514       904      1984
+  total:     13041 core-seconds
+shard  341:    5770 samples,    11506 fixed points, certified  99.6%,   37.9s | 341/591 done, eta   13.6 min
+shard  342:    5270 samples,    10823 fixed points, certified  99.7%,   39.3s | 342/591 done, eta   13.5 min
+shard  339:    5650 samples,    12254 fixed points, certified  99.1%,   42.5s | 343/591 done, eta   13.4 min
+shard  343:    5180 samples,     9231 fixed points, certified  99.5%,   39.0s | 344/591 done, eta   13.4 min
+  shard 351 verified on n=3: mean_fp 1.18 max_fp 3 certified 100.0% multistable 8.9% seeds converged 57.2%
+  shard 355 verified on n=3: mean_fp 1.00 max_fp 1 certified 100.0% multistable 0.0% seeds converged 75.8%
+  shard 354 verified on n=3: mean_fp 1.08 max_fp 3 certified 100.0% multistable 4.2% seeds converged 59.2%
+  shard 352 verified on n=3: mean_fp 1.18 max_fp 7 certified 100.0% multistable 7.5% seeds converged 61.2%
+  shard 353 verified on n=3: mean_fp 1.11 max_fp 3 certified 100.0% multistable 5.3% seeds converged 64.2%
+shard  345:    5640 samples,    12083 fixed points, certified  99.6%,   40.8s | 345/591 done, eta   13.3 min
+shard  346:    4800 samples,    10125 fixed points, certified  98.9%,   39.9s | 346/591 done, eta   13.3 min
+shard  344:    5700 samples,    11770 fixed points, certified  99.0%,   45.3s | 347/591 done, eta   13.2 min
+  shard 356 verified on n=3: mean_fp 1.09 max_fp 3 certified 100.0% multistable 4.4% seeds converged 64.7%
+  shard 357 verified on n=3: mean_fp 1.03 max_fp 3 certified 100.0% multistable 1.7% seeds converged 73.2%
+shard  349:    5050 samples,    10052 fixed points, certified  99.5%,   35.0s | 348/591 done, eta   13.2 min
+  shard 358 verified on n=3: mean_fp 1.08 max_fp 5 certified 100.0% multistable 3.8% seeds converged 65.8%
+shard  348:    5450 samples,    10472 fixed points, certified  99.4%,   39.6s | 349/591 done, eta   13.1 min
+shard  347:    5780 samples,    11944 fixed points, certified  99.5%,   41.4s | 350/591 done, eta   13.0 min
+  shard 360 verified on n=3: mean_fp 1.13 max_fp 3 certified 100.0% multistable 5.0% seeds converged 39.1%
+shard  350:    5000 samples,     9349 fixed points, certified  99.7%,   37.7s | 351/591 done, eta   13.0 min
+  shard 359 verified on n=3: mean_fp 1.15 max_fp 3 certified 100.0% multistable 7.5% seeds converged 56.9%
+  shard 361 verified on n=3: mean_fp 1.13 max_fp 5 certified 100.0% multistable 5.8% seeds converged 67.0%
+  shard 362 verified on n=3: mean_fp 1.23 max_fp 5 certified 100.0% multistable 10.0% seeds converged 45.0%
+shard  351:    5940 samples,    11943 fixed points, certified  99.2%,   38.3s | 352/591 done, eta   13.0 min
+shard  355:    5760 samples,    10904 fixed points, certified  99.6%,   34.6s | 353/591 done, eta   12.9 min
+shard  352:    5970 samples,    11848 fixed points, certified  99.7%,   39.5s | 354/591 done, eta   12.9 min
+shard  354:    5630 samples,    10150 fixed points, certified  99.9%,   38.1s | 355/591 done, eta   12.8 min
+shard  353:    5810 samples,    10278 fixed points, certified  99.6%,   39.3s | 356/591 done, eta   12.7 min
+  shard 363 verified on n=3: mean_fp 1.11 max_fp 5 certified 100.0% multistable 5.0% seeds converged 62.9%
+  shard 364 verified on n=3: mean_fp 1.16 max_fp 5 certified 100.0% multistable 7.5% seeds converged 58.6%
+  shard 365 verified on n=3: mean_fp 1.06 max_fp 3 certified 100.0% multistable 3.1% seeds converged 63.5%
+  shard 367 verified on n=3: mean_fp 1.02 max_fp 3 certified 100.0% multistable 1.1% seeds converged 71.5%
+  shard 366 verified on n=3: mean_fp 1.18 max_fp 3 certified 100.0% multistable 8.3% seeds converged 54.1%
+shard  356:    6240 samples,    10675 fixed points, certified  99.8%,   40.9s | 357/591 done, eta   12.7 min
+shard  357:    6090 samples,    12153 fixed points, certified  99.7%,   38.5s | 358/591 done, eta   12.6 min
+shard  358:    5630 samples,    11526 fixed points, certified  99.4%,   40.8s | 359/591 done, eta   12.6 min
+  shard 368 verified on n=3: mean_fp 1.02 max_fp 3 certified 100.0% multistable 0.8% seeds converged 65.4%
+shard  360:    5230 samples,    10693 fixed points, certified  99.5%,   34.1s | 360/591 done, eta   12.5 min
+core-seconds by n:  broad    switch  boundary   (all workers summed)
+  n= 2:        33        10        86
+  n= 3:      1768       449      1098
+  n= 4:       619       870      1838
+  n= 5:       557       899      1992
+  n= 6:       544       959      2102
+  total:     13824 core-seconds
+  shard 369 verified on n=3: mean_fp 1.08 max_fp 3 certified 100.0% multistable 3.9% seeds converged 66.0%
+shard  359:    5800 samples,    11279 fixed points, certified  99.8%,   39.6s | 361/591 done, eta   12.4 min
+  shard 371 verified on n=3: mean_fp 1.10 max_fp 3 certified 100.0% multistable 5.0% seeds converged 61.1%
+shard  362:    5070 samples,     9138 fixed points, certified  99.8%,   34.9s | 362/591 done, eta   12.4 min
+shard  361:    5100 samples,     9318 fixed points, certified  99.6%,   37.0s | 363/591 done, eta   12.3 min
+  shard 370 verified on n=3: mean_fp 1.04 max_fp 3 certified 100.0% multistable 2.1% seeds converged 63.1%
+  shard 372 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.3% seeds converged 58.0%
+  shard 373 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.8% seeds converged 63.4%
+  shard 374 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.8% seeds converged 64.3%
+shard  367:    5640 samples,    10288 fixed points, certified  99.8%,   33.8s | 364/591 done, eta   12.4 min
+shard  363:    6180 samples,    12685 fixed points, certified  99.7%,   39.8s | 365/591 done, eta   12.3 min
+shard  364:    5630 samples,    11751 fixed points, certified  99.4%,   40.3s | 366/591 done, eta   12.2 min
+shard  365:    6210 samples,    12817 fixed points, certified  99.5%,   40.6s | 367/591 done, eta   12.1 min
+shard  366:    5900 samples,    11797 fixed points, certified  99.7%,   39.9s | 368/591 done, eta   12.1 min
+  shard 377 verified on n=3: mean_fp 1.37 max_fp 3 certified 100.0% multistable 18.3% seeds converged 58.0%
+  shard 375 verified on n=4: mean_fp 1.10 max_fp 5 certified 100.0% multistable 4.5% seeds converged 56.3%
+  shard 376 verified on n=3: mean_fp 1.08 max_fp 3 certified 100.0% multistable 4.2% seeds converged 63.1%
+  shard 379 verified on n=3: mean_fp 1.08 max_fp 5 certified 100.0% multistable 3.3% seeds converged 61.3%
+  shard 378 verified on n=3: mean_fp 1.06 max_fp 3 certified 100.0% multistable 2.8% seeds converged 70.4%
+shard  368:    5830 samples,    11261 fixed points, certified  99.6%,   37.1s | 369/591 done, eta   12.0 min
+shard  371:    5020 samples,     9493 fixed points, certified  99.7%,   34.2s | 370/591 done, eta   12.0 min
+shard  369:    5590 samples,    10953 fixed points, certified  99.7%,   39.2s | 371/591 done, eta   11.9 min
+shard  370:    5760 samples,    11493 fixed points, certified  99.7%,   37.9s | 372/591 done, eta   11.8 min
+  shard 381 verified on n=3: mean_fp 1.30 max_fp 3 certified 100.0% multistable 15.0% seeds converged 46.8%
+shard  372:    5190 samples,    10099 fixed points, certified  99.4%,   36.4s | 373/591 done, eta   11.8 min
+  shard 380 verified on n=3: mean_fp 1.14 max_fp 5 certified 99.8% multistable 6.5% seeds converged 63.1%
+  shard 382 verified on n=3: mean_fp 1.07 max_fp 5 certified 100.0% multistable 2.9% seeds converged 60.9%
+  shard 383 verified on n=3: mean_fp 1.09 max_fp 3 certified 100.0% multistable 4.7% seeds converged 62.0%
+shard  373:    5690 samples,    10551 fixed points, certified  99.5%,   39.9s | 374/591 done, eta   11.7 min
+  shard 384 verified on n=3: mean_fp 1.21 max_fp 7 certified 100.0% multistable 9.4% seeds converged 54.5%
+shard  374:    6140 samples,    12090 fixed points, certified  99.4%,   43.2s | 375/591 done, eta   11.7 min
+  shard 385 verified on n=3: mean_fp 1.14 max_fp 3 certified 100.0% multistable 6.7% seeds converged 59.1%
+shard  375:    5290 samples,    10134 fixed points, certified  99.5%,   35.4s | 376/591 done, eta   11.7 min
+shard  377:    5310 samples,     9539 fixed points, certified  99.8%,   33.6s | 377/591 done, eta   11.6 min
+  shard 386 verified on n=3: mean_fp 1.08 max_fp 3 certified 100.0% multistable 3.7% seeds converged 65.2%
+  shard 388 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.3% seeds converged 56.1%
+shard  378:    5460 samples,    10934 fixed points, certified  99.5%,   36.2s | 378/591 done, eta   11.5 min
+shard  376:    5650 samples,    10624 fixed points, certified  99.1%,   39.9s | 379/591 done, eta   11.5 min
+  shard 387 verified on n=3: mean_fp 1.13 max_fp 3 certified 100.0% multistable 6.7% seeds converged 54.3%
+shard  379:    4630 samples,     9101 fixed points, certified  99.6%,   36.5s | 380/591 done, eta   11.4 min
+core-seconds by n:  broad    switch  boundary   (all workers summed)
+  n= 2:        33        10        86
+  n= 3:      1862       473      1155
+  n= 4:       659       923      1941
+  n= 5:       587       944      2098
+  n= 6:       574      1014      2219
+  total:     14579 core-seconds
+  shard 389 verified on n=3: mean_fp 1.03 max_fp 3 certified 100.0% multistable 1.7% seeds converged 66.9%
+shard  381:    6310 samples,    12499 fixed points, certified  99.7%,   33.5s | 381/591 done, eta   11.4 min
+  shard 390 verified on n=4: mean_fp 1.14 max_fp 5 certified 100.0% multistable 6.8% seeds converged 55.1%
+  shard 391 verified on n=3: mean_fp 1.13 max_fp 3 certified 100.0% multistable 6.4% seeds converged 60.4%
+  shard 392 verified on n=3: mean_fp 1.00 max_fp 1 certified 100.0% multistable 0.0% seeds converged 77.5%
+shard  380:    6720 samples,    12990 fixed points, certified  99.5%,   40.4s | 382/591 done, eta   11.3 min
+shard  382:    6320 samples,    12006 fixed points, certified  99.6%,   40.0s | 383/591 done, eta   11.3 min
+shard  383:    5980 samples,    11064 fixed points, certified  99.7%,   39.3s | 384/591 done, eta   11.2 min
+  shard 393 verified on n=3: mean_fp 1.13 max_fp 3 certified 100.0% multistable 6.7% seeds converged 58.9%
+  shard 394 verified on n=3: mean_fp 1.57 max_fp 9 certified 100.0% multistable 23.3% seeds converged 39.4%
+shard  385:    5220 samples,    10285 fixed points, certified  99.5%,   36.0s | 385/591 done, eta   11.1 min
+  shard 395 verified on n=3: mean_fp 1.42 max_fp 7 certified 100.0% multistable 17.5% seeds converged 49.7%
+shard  384:    5580 samples,    10590 fixed points, certified  99.6%,   41.8s | 386/591 done, eta   11.1 min
+  shard 397 verified on n=3: mean_fp 1.03 max_fp 3 certified 100.0% multistable 1.7% seeds converged 73.8%
+  shard 396 verified on n=3: mean_fp 1.08 max_fp 3 certified 100.0% multistable 4.2% seeds converged 64.5%
+shard  386:    6550 samples,    13485 fixed points, certified  99.4%,   44.0s | 387/591 done, eta   11.1 min
+shard  387:    5270 samples,    10215 fixed points, certified  99.6%,   38.2s | 388/591 done, eta   11.0 min
+shard  388:    5420 samples,    10763 fixed points, certified  99.8%,   37.6s | 389/591 done, eta   10.9 min
+  shard 398 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.3% seeds converged 62.3%
+  shard 400 verified on n=3: mean_fp 1.17 max_fp 3 certified 100.0% multistable 8.3% seeds converged 63.0%
+  shard 399 verified on n=3: mean_fp 1.20 max_fp 3 certified 100.0% multistable 10.0% seeds converged 38.5%
+shard  389:    6150 samples,    11811 fixed points, certified  99.7%,   36.3s | 390/591 done, eta   10.9 min
+shard  390:    5490 samples,    10718 fixed points, certified  99.6%,   38.7s | 391/591 done, eta   10.8 min
+  shard 401 verified on n=3: mean_fp 1.02 max_fp 3 certified 100.0% multistable 0.8% seeds converged 68.3%
+shard  391:    5670 samples,    11468 fixed points, certified  99.4%,   41.0s | 392/591 done, eta   10.8 min
+  shard 402 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.7% seeds converged 60.7%
+  shard 403 verified on n=3: mean_fp 1.03 max_fp 3 certified 99.4% multistable 1.7% seeds converged 70.9%
+shard  394:    5000 samples,     8822 fixed points, certified  99.5%,   35.5s | 393/591 done, eta   10.7 min
+shard  393:    5420 samples,    10573 fixed points, certified  99.6%,   38.8s | 394/591 done, eta   10.7 min
+shard  397:    5310 samples,    10087 fixed points, certified  99.6%,   31.2s | 395/591 done, eta   10.6 min
+  shard 406 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.3% seeds converged 65.3%
+shard  395:    5600 samples,    11367 fixed points, certified  99.4%,   37.7s | 396/591 done, eta   10.5 min
+shard  396:    5490 samples,    10471 fixed points, certified  99.8%,   36.2s | 397/591 done, eta   10.5 min
+  shard 404 verified on n=3: mean_fp 1.06 max_fp 3 certified 100.0% multistable 3.0% seeds converged 68.1%
+  shard 405 verified on n=3: mean_fp 1.13 max_fp 9 certified 100.0% multistable 5.6% seeds converged 59.1%
+  shard 407 verified on n=3: mean_fp 1.23 max_fp 9 certified 100.0% multistable 9.3% seeds converged 61.8%
+  shard 408 verified on n=3: mean_fp 1.07 max_fp 9 certified 100.0% multistable 2.5% seeds converged 62.4%
+shard  398:    5000 samples,    10261 fixed points, certified  99.1%,   34.5s | 398/591 done, eta   10.5 min
+shard  400:    5240 samples,    10176 fixed points, certified  99.6%,   32.9s | 399/591 done, eta   10.4 min
+shard  399:    5300 samples,     9846 fixed points, certified  99.5%,   34.2s | 400/591 done, eta   10.3 min
+core-seconds by n:  broad    switch  boundary   (all workers summed)
+  n= 2:        33        10        86
+  n= 3:      1951       497      1213
+  n= 4:       696       974      2052
+  n= 5:       614       993      2197
+  n= 6:       603      1066      2341
+  total:     15327 core-seconds
+  shard 409 verified on n=3: mean_fp 1.17 max_fp 3 certified 100.0% multistable 8.3% seeds converged 55.0%
+shard  401:    5810 samples,    11135 fixed points, certified  99.7%,   35.6s | 401/591 done, eta   10.3 min
+  shard 410 verified on n=3: mean_fp 1.17 max_fp 7 certified 100.0% multistable 7.3% seeds converged 55.2%
+  shard 411 verified on n=3: mean_fp 1.06 max_fp 5 certified 100.0% multistable 2.0% seeds converged 59.1%
+shard  402:    5320 samples,     9686 fixed points, certified  99.8%,   37.6s | 402/591 done, eta   10.2 min
+  shard 412 verified on n=4: mean_fp 1.15 max_fp 5 certified 100.0% multistable 7.0% seeds converged 56.9%
+shard  403:    5610 samples,    10940 fixed points, certified  99.6%,   38.1s | 403/591 done, eta   10.2 min
+  shard 413 verified on n=3: mean_fp 1.13 max_fp 3 certified 100.0% multistable 6.4% seeds converged 65.1%
+shard  392:    5260 samples,     9660 fixed points, certified  99.8%,   76.7s | 404/591 done, eta   10.1 min
+  shard 415 verified on n=3: mean_fp 1.03 max_fp 3 certified 100.0% multistable 1.7% seeds converged 63.5%
+shard  406:    5880 samples,    11491 fixed points, certified  99.7%,   35.2s | 405/591 done, eta   10.1 min
+  shard 414 verified on n=3: mean_fp 1.08 max_fp 3 certified 100.0% multistable 3.9% seeds converged 61.5%
+shard  405:    6010 samples,    11477 fixed points, certified  99.7%,   37.2s | 406/591 done, eta   10.0 min
+shard  404:    5740 samples,    11759 fixed points, certified  99.5%,   39.4s | 407/591 done, eta    9.9 min
+  shard 416 verified on n=3: mean_fp 1.13 max_fp 3 certified 100.0% multistable 6.7% seeds converged 62.7%
+shard  407:    5410 samples,    11047 fixed points, certified  99.5%,   39.5s | 408/591 done, eta    9.9 min
+  shard 418 verified on n=3: mean_fp 1.16 max_fp 3 certified 100.0% multistable 7.8% seeds converged 57.7%
+shard  408:    6030 samples,    11873 fixed points, certified  99.6%,   39.4s | 409/591 done, eta    9.8 min
+  shard 417 verified on n=3: mean_fp 1.13 max_fp 3 certified 100.0% multistable 6.7% seeds converged 59.6%
+  shard 419 verified on n=3: mean_fp 1.05 max_fp 3 certified 100.0% multistable 2.5% seeds converged 70.0%
+  shard 420 verified on n=3: mean_fp 1.43 max_fp 5 certified 100.0% multistable 18.3% seeds converged 40.8%
+shard  409:    5190 samples,     9901 fixed points, certified  99.4%,   33.8s | 410/591 done, eta    9.8 min
+  shard 421 verified on n=3: mean_fp 1.03 max_fp 3 certified 100.0% multistable 1.7% seeds converged 62.4%
+shard  412:    5010 samples,     9066 fixed points, certified  99.8%,   34.4s | 411/591 done, eta    9.7 min
+shard  410:    6190 samples,    12484 fixed points, certified  99.5%,   40.4s | 412/591 done, eta    9.7 min
+shard  411:    5240 samples,    10038 fixed points, certified  99.5%,   42.1s | 413/591 done, eta    9.6 min
+  shard 423 verified on n=3: mean_fp 1.12 max_fp 3 certified 100.0% multistable 6.1% seeds converged 62.2%
+  shard 422 verified on n=3: mean_fp 1.10 max_fp 3 certified 100.0% multistable 5.0% seeds converged 61.1%
+shard  413:    6870 samples,    11642 fixed points, certified  99.9%,   39.6s | 414/591 done, eta    9.6 min
+  shard 424 verified on n=3: mean_fp 1.04 max_fp 3 certified 100.0% multistable 2.0% seeds converged 69.7%
+  shard 425 verified on n=3: mean_fp 1.03 max_fp 3 certified 100.0% multistable 1.7% seeds converged 69.1%
+shard  415:    5060 samples,    10146 fixed points, certified  99.5%,   36.7s | 415/591 done, eta    9.5 min
+shard  414:    6090 samples,    12269 fixed points, certified  99.5%,   43.3s | 416/591 done, eta    9.5 min
+shard  416:    6080 samples,    12039 fixed points, certified  99.4%,   40.5s | 417/591 done, eta    9.4 min
+  shard 426 verified on n=3: mean_fp 1.13 max_fp 3 certified 100.0% multistable 6.7% seeds converged 60.9%
+shard  417:    6080 samples,    12189 fixed points, certified  99.7%,   40.6s | 418/591 done, eta    9.4 min
+shard  418:    5160 samples,    10497 fixed points, certified  99.5%,   39.4s | 419/591 done, eta    9.3 min
+  shard 427 verified on n=3: mean_fp 1.11 max_fp 3 certified 100.0% multistable 5.4% seeds converged 62.4%
+  shard 429 verified on n=3: mean_fp 1.00 max_fp 1 certified 100.0% multistable 0.0% seeds converged 65.8%
+shard  419:    5690 samples,    11768 fixed points, certified  99.5%,   38.6s | 420/591 done, eta    9.2 min
+core-seconds by n:  broad    switch  boundary   (all workers summed)
+  n= 2:        33        10        86
+  n= 3:      2050       523      1315
+  n= 4:       733      1021      2160
+  n= 5:       644      1040      2308
+  n= 6:       632      1117      2463
+  total:     16135 core-seconds
+  shard 430 verified on n=3: mean_fp 1.11 max_fp 3 certified 100.0% multistable 5.6% seeds converged 58.8%
+  shard 428 verified on n=3: mean_fp 1.22 max_fp 5 certified 100.0% multistable 10.3% seeds converged 57.9%
+  shard 431 verified on n=3: mean_fp 1.08 max_fp 3 certified 100.0% multistable 4.2% seeds converged 52.4%
+shard  420:    5710 samples,    12421 fixed points, certified  99.4%,   40.4s | 421/591 done, eta    9.2 min
+shard  421:    4840 samples,    10062 fixed points, certified  99.5%,   36.5s | 422/591 done, eta    9.1 min
+  shard 432 verified on n=3: mean_fp 1.11 max_fp 3 certified 100.0% multistable 5.6% seeds converged 67.6%
+  shard 433 verified on n=3: mean_fp 1.09 max_fp 5 certified 100.0% multistable 3.9% seeds converged 61.7%
+shard  423:    5850 samples,    11992 fixed points, certified  99.2%,   37.9s | 423/591 done, eta    9.1 min
+  shard 434 verified on n=3: mean_fp 1.20 max_fp 3 certified 100.0% multistable 10.0% seeds converged 48.2%
+shard  422:    5340 samples,     9954 fixed points, certified  99.5%,   41.2s | 424/591 done, eta    9.0 min
+shard  424:    5660 samples,    10161 fixed points, certified  99.7%,   40.7s | 425/591 done, eta    9.0 min
+shard  425:    5330 samples,     9743 fixed points, certified  99.7%,   34.1s | 426/591 done, eta    8.9 min
+  shard 436 verified on n=3: mean_fp 1.11 max_fp 3 certified 100.0% multistable 5.6% seeds converged 64.1%
+  shard 437 verified on n=3: mean_fp 1.06 max_fp 3 certified 100.0% multistable 2.8% seeds converged 65.0%
+  shard 435 verified on n=4: mean_fp 1.17 max_fp 5 certified 100.0% multistable 8.0% seeds converged 54.1%
+shard  427:    6030 samples,    11101 fixed points, certified  99.8%,   37.6s | 427/591 done, eta    8.9 min
+shard  426:    5970 samples,    11361 fixed points, certified  99.6%,   41.6s | 428/591 done, eta    8.8 min
+  shard 439 verified on n=2: mean_fp 1.06 max_fp 3 certified 100.0% multistable 2.8% seeds converged 79.5%
+shard  429:    5470 samples,    11635 fixed points, certified  99.3%,   35.9s | 429/591 done, eta    8.8 min
+shard  430:    5330 samples,     9702 fixed points, certified  99.6%,   37.8s | 430/591 done, eta    8.7 min
+shard  431:    5020 samples,     9724 fixed points, certified  99.7%,   35.6s | 431/591 done, eta    8.6 min
+  shard 440 verified on n=3: mean_fp 1.05 max_fp 3 certified 100.0% multistable 2.5% seeds converged 62.2%
+  shard 438 verified on n=4: mean_fp 1.15 max_fp 5 certified 100.0% multistable 6.8% seeds converged 52.0%
+shard  428:    5970 samples,    11807 fixed points, certified  99.6%,   41.5s | 432/591 done, eta    8.6 min
+  shard 441 verified on n=3: mean_fp 1.08 max_fp 3 certified 100.0% multistable 4.2% seeds converged 66.2%
+  shard 442 verified on n=3: mean_fp 1.08 max_fp 5 certified 100.0% multistable 3.3% seeds converged 61.6%
+  shard 443 verified on n=3: mean_fp 1.16 max_fp 3 certified 100.0% multistable 7.5% seeds converged 60.1%
+shard  432:    6280 samples,    12678 fixed points, certified  99.4%,   42.0s | 433/591 done, eta    8.6 min
+shard  433:    6290 samples,    12397 fixed points, certified  99.6%,   44.9s | 434/591 done, eta    8.5 min
+  shard 444 verified on n=3: mean_fp 1.02 max_fp 3 certified 100.0% multistable 0.8% seeds converged 67.1%
+shard  434:    5250 samples,    10668 fixed points, certified  99.8%,   38.0s | 435/591 done, eta    8.4 min
+shard  435:    4840 samples,     9892 fixed points, certified  99.6%,   38.0s | 436/591 done, eta    8.4 min
+shard  436:    5350 samples,    11364 fixed points, certified  99.2%,   38.7s | 437/591 done, eta    8.3 min
+  shard 445 verified on n=3: mean_fp 1.04 max_fp 3 certified 100.0% multistable 2.1% seeds converged 67.9%
+  shard 446 verified on n=3: mean_fp 1.17 max_fp 3 certified 100.0% multistable 8.3% seeds converged 60.7%
+shard  437:    5570 samples,    10799 fixed points, certified  99.5%,   42.2s | 438/591 done, eta    8.3 min
+  shard 447 verified on n=4: mean_fp 1.10 max_fp 7 certified 100.0% multistable 4.5% seeds converged 54.0%
+  shard 448 verified on n=3: mean_fp 1.26 max_fp 5 certified 100.0% multistable 12.1% seeds converged 53.0%
+shard  438:    4660 samples,    10004 fixed points, certified  99.3%,   34.2s | 439/591 done, eta    8.2 min
+  shard 449 verified on n=3: mean_fp 1.12 max_fp 3 certified 100.0% multistable 5.8% seeds converged 63.8%
+shard  439:    6200 samples,    12085 fixed points, certified  99.6%,   40.3s | 440/591 done, eta    8.2 min
+core-seconds by n:  broad    switch  boundary   (all workers summed)
+  n= 2:        36        11        88
+  n= 3:      2134       548      1369
+  n= 4:       777      1072      2266
+  n= 5:       675      1088      2428
+  n= 6:       660      1171      2591
+  total:     16914 core-seconds
+  shard 450 verified on n=3: mean_fp 1.13 max_fp 5 certified 100.0% multistable 5.8% seeds converged 58.5%
+shard  441:    5390 samples,    11077 fixed points, certified  99.3%,   36.4s | 441/591 done, eta    8.1 min
+shard  440:    5600 samples,    11156 fixed points, certified  99.5%,   39.5s | 442/591 done, eta    8.1 min
+shard  442:    5650 samples,    10633 fixed points, certified  99.7%,   39.3s | 443/591 done, eta    8.0 min
+  shard 453 verified on n=3: mean_fp 1.10 max_fp 3 certified 100.0% multistable 5.0% seeds converged 72.2%
+  shard 452 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.3% seeds converged 62.9%
+  shard 451 verified on n=4: mean_fp 1.09 max_fp 5 certified 100.0% multistable 4.3% seeds converged 56.9%
+shard  443:    5870 samples,    11603 fixed points, certified  99.7%,   41.6s | 444/591 done, eta    7.9 min
+  shard 454 verified on n=3: mean_fp 1.17 max_fp 3 certified 100.0% multistable 8.3% seeds converged 61.3%
+  shard 455 verified on n=3: mean_fp 1.06 max_fp 3 certified 100.0% multistable 2.8% seeds converged 62.2%
+shard  444:    5270 samples,    10095 fixed points, certified  99.6%,   39.5s | 445/591 done, eta    7.9 min
+shard  446:    5260 samples,    10150 fixed points, certified  99.5%,   34.9s | 446/591 done, eta    7.8 min
+shard  447:    5440 samples,    10686 fixed points, certified  99.4%,   33.4s | 447/591 done, eta    7.8 min
+shard  445:    6020 samples,    10799 fixed points, certified  99.6%,   38.8s | 448/591 done, eta    7.7 min
+  shard 457 verified on n=3: mean_fp 1.01 max_fp 3 certified 100.0% multistable 0.6% seeds converged 73.6%
+  shard 456 verified on n=3: mean_fp 1.17 max_fp 3 certified 100.0% multistable 7.8% seeds converged 58.7%
+  shard 458 verified on n=3: mean_fp 1.05 max_fp 3 certified 100.0% multistable 2.5% seeds converged 63.7%
+  shard 459 verified on n=3: mean_fp 1.10 max_fp 3 certified 100.0% multistable 5.0% seeds converged 63.7%
+shard  448:    5660 samples,    10770 fixed points, certified  99.6%,   39.8s | 449/591 done, eta    7.7 min
+shard  449:    5410 samples,    10173 fixed points, certified  99.6%,   36.4s | 450/591 done, eta    7.6 min
+  shard 461 verified on n=3: mean_fp 1.00 max_fp 1 certified 100.0% multistable 0.0% seeds converged 65.1%
+shard  450:    6280 samples,    12100 fixed points, certified  99.6%,   38.6s | 451/591 done, eta    7.6 min
+  shard 460 verified on n=3: mean_fp 1.19 max_fp 5 certified 100.0% multistable 8.8% seeds converged 53.3%
+shard  451:    5100 samples,     9829 fixed points, certified  99.6%,   34.2s | 452/591 done, eta    7.5 min
+shard  453:    5050 samples,     9663 fixed points, certified  99.1%,   35.7s | 453/591 done, eta    7.5 min
+  shard 462 verified on n=3: mean_fp 1.07 max_fp 5 certified 100.0% multistable 3.3% seeds converged 61.4%
+  shard 463 verified on n=3: mean_fp 1.17 max_fp 3 certified 100.0% multistable 8.3% seeds converged 58.7%
+shard  455:    6010 samples,    10750 fixed points, certified  99.7%,   34.9s | 454/591 done, eta    7.4 min
+shard  454:    5770 samples,    10791 fixed points, certified  99.7%,   39.0s | 455/591 done, eta    7.3 min
+shard  452:    6400 samples,    12596 fixed points, certified  99.7%,   43.1s | 456/591 done, eta    7.3 min
+  shard 464 verified on n=3: mean_fp 1.12 max_fp 3 certified 100.0% multistable 6.2% seeds converged 60.8%
+  shard 466 verified on n=2: mean_fp 1.11 max_fp 3 certified 100.0% multistable 5.6% seeds converged 69.6%
+  shard 467 verified on n=3: mean_fp 1.15 max_fp 7 certified 100.0% multistable 5.8% seeds converged 56.8%
+  shard 465 verified on n=3: mean_fp 1.12 max_fp 3 certified 100.0% multistable 6.1% seeds converged 63.5%
+shard  456:    5860 samples,    12022 fixed points, certified  99.6%,   39.5s | 457/591 done, eta    7.3 min
+shard  457:    5440 samples,     9791 fixed points, certified  99.4%,   40.2s | 458/591 done, eta    7.2 min
+shard  458:    5510 samples,    10683 fixed points, certified  99.5%,   40.3s | 459/591 done, eta    7.1 min
+shard  461:    5280 samples,     9615 fixed points, certified  99.6%,   33.1s | 460/591 done, eta    7.1 min
+core-seconds by n:  broad    switch  boundary   (all workers summed)
+  n= 2:        36        11        88
+  n= 3:      2229       572      1422
+  n= 4:       821      1124      2371
+  n= 5:       705      1139      2532
+  n= 6:       692      1223      2709
+  total:     17672 core-seconds
+shard  459:    5730 samples,    10672 fixed points, certified  99.7%,   43.2s | 461/591 done, eta    7.0 min
+  shard 468 verified on n=3: mean_fp 1.15 max_fp 5 certified 100.0% multistable 7.1% seeds converged 59.6%
+  shard 469 verified on n=4: mean_fp 1.10 max_fp 5 certified 100.0% multistable 4.9% seeds converged 55.1%
+  shard 470 verified on n=3: mean_fp 1.09 max_fp 5 certified 100.0% multistable 4.0% seeds converged 58.8%
+shard  460:    5510 samples,    12003 fixed points, certified  99.0%,   39.8s | 462/591 done, eta    7.0 min
+  shard 471 verified on n=3: mean_fp 1.09 max_fp 5 certified 100.0% multistable 4.2% seeds converged 62.2%
+  shard 472 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.0% seeds converged 62.8%
+shard  462:    5380 samples,    10509 fixed points, certified  99.3%,   36.9s | 463/591 done, eta    6.9 min
+  shard 473 verified on n=3: mean_fp 1.09 max_fp 3 certified 100.0% multistable 4.6% seeds converged 57.6%
+shard  463:    5590 samples,    10346 fixed points, certified  99.7%,   39.4s | 464/591 done, eta    6.9 min
+  shard 474 verified on n=3: mean_fp 1.14 max_fp 3 certified 100.0% multistable 6.7% seeds converged 58.2%
+shard  464:    5800 samples,    11236 fixed points, certified  99.4%,   40.2s | 465/591 done, eta    6.8 min
+shard  467:    5030 samples,     9964 fixed points, certified  99.7%,   35.2s | 466/591 done, eta    6.8 min
+  shard 475 verified on n=3: mean_fp 1.11 max_fp 3 certified 100.0% multistable 5.6% seeds converged 59.9%
+shard  466:    6030 samples,    12649 fixed points, certified  99.7%,   38.4s | 467/591 done, eta    6.7 min
+shard  465:    5460 samples,    11248 fixed points, certified  99.3%,   39.8s | 468/591 done, eta    6.6 min
+  shard 476 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.3% seeds converged 66.0%
+  shard 478 verified on n=3: mean_fp 1.05 max_fp 3 certified 100.0% multistable 2.5% seeds converged 69.5%
+  shard 479 verified on n=3: mean_fp 1.30 max_fp 3 certified 100.0% multistable 15.0% seeds converged 47.9%
+  shard 477 verified on n=3: mean_fp 1.18 max_fp 5 certified 100.0% multistable 8.3% seeds converged 52.8%
+shard  469:    4730 samples,     9177 fixed points, certified  99.7%,   33.9s | 469/591 done, eta    6.6 min
+  shard 480 verified on n=3: mean_fp 1.02 max_fp 3 certified 100.0% multistable 0.8% seeds converged 69.2%
+shard  468:    5940 samples,    10804 fixed points, certified  99.8%,   40.0s | 470/591 done, eta    6.5 min
+shard  470:    5360 samples,    10682 fixed points, certified  99.3%,   41.3s | 471/591 done, eta    6.5 min
+shard  471:    6030 samples,    11940 fixed points, certified  99.5%,   40.4s | 472/591 done, eta    6.4 min
+shard  472:    5510 samples,    10948 fixed points, certified  99.5%,   39.6s | 473/591 done, eta    6.4 min
+  shard 481 verified on n=3: mean_fp 1.27 max_fp 9 certified 100.0% multistable 10.0% seeds converged 58.1%
+  shard 482 verified on n=3: mean_fp 1.21 max_fp 7 certified 100.0% multistable 9.4% seeds converged 63.7%
+  shard 483 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.3% seeds converged 61.8%
+  shard 484 verified on n=3: mean_fp 1.12 max_fp 5 certified 100.0% multistable 5.8% seeds converged 59.6%
+shard  473:    5680 samples,    11725 fixed points, certified  99.2%,   43.0s | 474/591 done, eta    6.3 min
+shard  474:    5320 samples,    10978 fixed points, certified  99.2%,   40.4s | 475/591 done, eta    6.3 min
+  shard 485 verified on n=3: mean_fp 1.25 max_fp 5 certified 100.0% multistable 11.7% seeds converged 52.7%
+shard  475:    5690 samples,    10664 fixed points, certified  99.6%,   40.8s | 476/591 done, eta    6.2 min
+  shard 486 verified on n=3: mean_fp 1.11 max_fp 3 certified 100.0% multistable 5.7% seeds converged 62.6%
+shard  478:    5030 samples,     9807 fixed points, certified  99.7%,   35.5s | 477/591 done, eta    6.2 min
+shard  476:    5890 samples,    11510 fixed points, certified  99.4%,   39.9s | 478/591 done, eta    6.1 min
+shard  479:    4600 samples,     9473 fixed points, certified  99.5%,   35.1s | 479/591 done, eta    6.0 min
+shard  477:    5820 samples,    11003 fixed points, certified  99.7%,   39.6s | 480/591 done, eta    6.0 min
+core-seconds by n:  broad    switch  boundary   (all workers summed)
+  n= 2:        38        12        90
+  n= 3:      2339       602      1487
+  n= 4:       856      1173      2472
+  n= 5:       732      1185      2638
+  n= 6:       724      1277      2831
+  total:     18454 core-seconds
+  shard 487 verified on n=3: mean_fp 1.08 max_fp 3 certified 100.0% multistable 4.2% seeds converged 63.5%
+  shard 488 verified on n=3: mean_fp 1.08 max_fp 3 certified 100.0% multistable 4.2% seeds converged 66.7%
+  shard 489 verified on n=3: mean_fp 1.04 max_fp 3 certified 100.0% multistable 2.0% seeds converged 72.1%
+  shard 490 verified on n=3: mean_fp 1.12 max_fp 5 certified 100.0% multistable 5.8% seeds converged 54.0%
+  shard 491 verified on n=3: mean_fp 1.18 max_fp 5 certified 100.0% multistable 8.3% seeds converged 56.1%
+shard  480:    5840 samples,    11505 fixed points, certified  99.3%,   37.5s | 481/591 done, eta    5.9 min
+shard  481:    5980 samples,    12642 fixed points, certified  99.2%,   40.4s | 482/591 done, eta    5.9 min
+  shard 492 verified on n=3: mean_fp 1.11 max_fp 3 certified 100.0% multistable 5.7% seeds converged 59.7%
+shard  483:    5090 samples,     9196 fixed points, certified  99.7%,   37.6s | 483/591 done, eta    5.8 min
+shard  484:    5200 samples,    10234 fixed points, certified  99.6%,   38.9s | 484/591 done, eta    5.8 min
+shard  482:    5150 samples,    10024 fixed points, certified  99.4%,   42.9s | 485/591 done, eta    5.7 min
+  shard 493 verified on n=3: mean_fp 1.18 max_fp 3 certified 100.0% multistable 9.2% seeds converged 58.2%
+  shard 495 verified on n=3: mean_fp 1.05 max_fp 3 certified 100.0% multistable 2.5% seeds converged 60.0%
+  shard 494 verified on n=3: mean_fp 1.14 max_fp 3 certified 100.0% multistable 7.2% seeds converged 53.2%
+  shard 496 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.3% seeds converged 62.7%
+shard  486:    5550 samples,    10937 fixed points, certified  99.5%,   38.7s | 486/591 done, eta    5.7 min
+shard  485:    6150 samples,    12474 fixed points, certified  99.6%,   43.6s | 487/591 done, eta    5.6 min
+shard  487:    4960 samples,     9826 fixed points, certified  99.5%,   38.9s | 488/591 done, eta    5.6 min
+  shard 498 verified on n=3: mean_fp 1.17 max_fp 3 certified 100.0% multistable 8.3% seeds converged 54.2%
+  shard 497 verified on n=3: mean_fp 1.21 max_fp 5 certified 100.0% multistable 10.0% seeds converged 60.1%
+shard  489:    6220 samples,    11055 fixed points, certified  99.9%,   38.9s | 489/591 done, eta    5.5 min
+shard  488:    5570 samples,    11091 fixed points, certified  99.4%,   39.9s | 490/591 done, eta    5.5 min
+shard  490:    5660 samples,    11323 fixed points, certified  99.4%,   41.2s | 491/591 done, eta    5.4 min
+  shard 499 verified on n=3: mean_fp 1.11 max_fp 3 certified 100.0% multistable 5.3% seeds converged 59.9%
+shard  491:    5480 samples,    11828 fixed points, certified  99.2%,   42.7s | 492/591 done, eta    5.3 min
+  shard 501 verified on n=3: mean_fp 1.13 max_fp 5 certified 100.0% multistable 5.3% seeds converged 60.3%
+  shard 500 verified on n=4: mean_fp 1.08 max_fp 3 certified 100.0% multistable 4.0% seeds converged 57.6%
+  shard 503 verified on n=3: mean_fp 1.08 max_fp 3 certified 100.0% multistable 4.2% seeds converged 57.0%
+  shard 502 verified on n=3: mean_fp 1.11 max_fp 3 certified 100.0% multistable 5.6% seeds converged 64.3%
+shard  492:    6690 samples,    12453 fixed points, certified  99.3%,   41.1s | 493/591 done, eta    5.3 min
+shard  495:    5340 samples,    10508 fixed points, certified  99.5%,   34.2s | 494/591 done, eta    5.3 min
+  shard 504 verified on n=4: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.6% seeds converged 58.0%
+shard  494:    5550 samples,    11367 fixed points, certified  99.3%,   38.8s | 495/591 done, eta    5.2 min
+shard  493:    5280 samples,    10539 fixed points, certified  99.6%,   41.9s | 496/591 done, eta    5.1 min
+shard  496:    5440 samples,    10645 fixed points, certified  99.9%,   37.3s | 497/591 done, eta    5.1 min
+  shard 505 verified on n=3: mean_fp 1.01 max_fp 3 certified 100.0% multistable 0.3% seeds converged 65.0%
+  shard 508 verified on n=3: mean_fp 1.00 max_fp 1 certified 100.0% multistable 0.0% seeds converged 73.5%
+  shard 506 verified on n=3: mean_fp 1.22 max_fp 5 certified 100.0% multistable 10.4% seeds converged 51.8%
+  shard 507 verified on n=3: mean_fp 1.13 max_fp 3 certified 100.0% multistable 6.3% seeds converged 62.6%
+shard  497:    5540 samples,    10765 fixed points, certified  99.4%,   38.8s | 498/591 done, eta    5.0 min
+shard  498:    4840 samples,     9584 fixed points, certified  99.4%,   35.7s | 499/591 done, eta    5.0 min
+shard  500:    5250 samples,     9838 fixed points, certified  99.6%,   35.3s | 500/591 done, eta    4.9 min
+core-seconds by n:  broad    switch  boundary   (all workers summed)
+  n= 2:        38        12        90
+  n= 3:      2449       628      1546
+  n= 4:       891      1224      2579
+  n= 5:       763      1235      2744
+  n= 6:       756      1330      2954
+  total:     19239 core-seconds
+  shard 509 verified on n=3: mean_fp 1.13 max_fp 3 certified 100.0% multistable 6.7% seeds converged 56.8%
+  shard 510 verified on n=3: mean_fp 1.22 max_fp 13 certified 100.0% multistable 7.8% seeds converged 61.5%
+shard  501:    5810 samples,    11548 fixed points, certified  99.6%,   37.5s | 501/591 done, eta    4.9 min
+shard  499:    5760 samples,    11194 fixed points, certified  99.7%,   40.7s | 502/591 done, eta    4.8 min
+shard  503:    5940 samples,    11340 fixed points, certified  99.6%,   36.0s | 503/591 done, eta    4.8 min
+  shard 511 verified on n=3: mean_fp 1.09 max_fp 3 certified 100.0% multistable 4.6% seeds converged 63.0%
+shard  502:    5490 samples,    11093 fixed points, certified  99.6%,   39.7s | 504/591 done, eta    4.7 min
+  shard 512 verified on n=3: mean_fp 1.16 max_fp 5 certified 100.0% multistable 7.2% seeds converged 57.9%
+  shard 513 verified on n=3: mean_fp 1.13 max_fp 3 certified 100.0% multistable 6.7% seeds converged 56.0%
+shard  504:    5190 samples,     8962 fixed points, certified  99.8%,   33.2s | 505/591 done, eta    4.6 min
+  shard 514 verified on n=3: mean_fp 1.16 max_fp 7 certified 100.0% multistable 6.7% seeds converged 56.1%
+  shard 515 verified on n=3: mean_fp 1.09 max_fp 3 certified 100.0% multistable 4.3% seeds converged 71.2%
+  shard 516 verified on n=3: mean_fp 1.04 max_fp 3 certified 100.0% multistable 2.2% seeds converged 68.5%
+shard  508:    5530 samples,    10540 fixed points, certified  99.8%,   35.8s | 506/591 done, eta    4.6 min
+shard  505:    5840 samples,    11146 fixed points, certified  99.7%,   41.1s | 507/591 done, eta    4.5 min
+shard  507:    6260 samples,    11839 fixed points, certified  99.5%,   38.0s | 508/591 done, eta    4.5 min
+shard  506:    6090 samples,    13163 fixed points, certified  99.2%,   38.8s | 509/591 done, eta    4.4 min
+  shard 519 verified on n=3: mean_fp 1.03 max_fp 3 certified 100.0% multistable 1.7% seeds converged 53.4%
+  shard 520 verified on n=3: mean_fp 1.04 max_fp 3 certified 100.0% multistable 2.2% seeds converged 56.5%
+  shard 518 verified on n=3: mean_fp 1.12 max_fp 3 certified 100.0% multistable 6.1% seeds converged 63.5%
+  shard 517 verified on n=3: mean_fp 1.12 max_fp 3 certified 100.0% multistable 6.2% seeds converged 58.7%
+shard  510:    5090 samples,    10197 fixed points, certified  99.4%,   37.1s | 510/591 done, eta    4.4 min
+shard  509:    5530 samples,    10862 fixed points, certified  99.5%,   40.6s | 511/591 done, eta    4.3 min
+  shard 522 verified on n=2: mean_fp 1.00 max_fp 1 certified 100.0% multistable 0.0% seeds converged 90.9%
+  shard 521 verified on n=3: mean_fp 1.06 max_fp 3 certified 100.0% multistable 2.9% seeds converged 68.5%
+shard  511:    6270 samples,    12897 fixed points, certified  99.4%,   41.0s | 512/591 done, eta    4.3 min
+shard  514:    5980 samples,    11351 fixed points, certified  99.7%,   35.8s | 513/591 done, eta    4.2 min
+shard  512:    5660 samples,    10727 fixed points, certified  99.5%,   39.3s | 514/591 done, eta    4.2 min
+shard  513:    6060 samples,    12449 fixed points, certified  99.4%,   39.4s | 515/591 done, eta    4.1 min
+shard  516:    5690 samples,    11230 fixed points, certified  99.8%,   35.2s | 516/591 done, eta    4.0 min
+  shard 525 verified on n=3: mean_fp 1.06 max_fp 3 certified 100.0% multistable 2.8% seeds converged 63.6%
+shard  515:    5580 samples,    10411 fixed points, certified  99.8%,   39.2s | 517/591 done, eta    4.0 min
+  shard 524 verified on n=3: mean_fp 1.19 max_fp 3 certified 100.0% multistable 9.6% seeds converged 63.1%
+  shard 523 verified on n=3: mean_fp 1.15 max_fp 7 certified 100.0% multistable 6.4% seeds converged 60.4%
+  shard 526 verified on n=3: mean_fp 1.04 max_fp 3 certified 100.0% multistable 2.2% seeds converged 65.1%
+  shard 528 verified on n=3: mean_fp 1.15 max_fp 7 certified 100.0% multistable 5.8% seeds converged 52.8%
+  shard 527 verified on n=3: mean_fp 1.13 max_fp 5 certified 100.0% multistable 6.0% seeds converged 63.3%
+shard  519:    5260 samples,     9580 fixed points, certified  99.8%,   28.1s | 518/591 done, eta    3.9 min
+  shard 529 verified on n=3: mean_fp 1.13 max_fp 5 certified 100.0% multistable 5.6% seeds converged 50.8%
+shard  518:    5700 samples,    11322 fixed points, certified  99.6%,   35.7s | 519/591 done, eta    3.9 min
+shard  520:    5420 samples,    10588 fixed points, certified  99.7%,   36.0s | 520/591 done, eta    3.8 min
+core-seconds by n:  broad    switch  boundary   (all workers summed)
+  n= 2:        38        12        90
+  n= 3:      2553       654      1608
+  n= 4:       929      1274      2687
+  n= 5:       792      1281      2847
+  n= 6:       784      1381      3059
+  total:     19987 core-seconds
+shard  517:    6010 samples,    11102 fixed points, certified  99.8%,   38.0s | 521/591 done, eta    3.8 min
+  shard 530 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.3% seeds converged 63.6%
+  shard 531 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.3% seeds converged 62.4%
+  shard 532 verified on n=3: mean_fp 1.08 max_fp 3 certified 100.0% multistable 4.2% seeds converged 63.4%
+shard  521:    5650 samples,    10469 fixed points, certified  99.4%,   34.9s | 522/591 done, eta    3.7 min
+  shard 533 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.3% seeds converged 64.3%
+shard  523:    6310 samples,    13142 fixed points, certified  99.6%,   36.6s | 523/591 done, eta    3.7 min
+shard  525:    5260 samples,     9696 fixed points, certified  99.6%,   38.7s | 524/591 done, eta    3.6 min
+shard  526:    6290 samples,    12910 fixed points, certified  99.5%,   39.3s | 525/591 done, eta    3.6 min
+shard  524:    5500 samples,    11690 fixed points, certified  99.1%,   41.1s | 526/591 done, eta    3.5 min
+shard  528:    4980 samples,    10125 fixed points, certified  99.6%,   36.4s | 527/591 done, eta    3.5 min
+shard  527:    6080 samples,    11968 fixed points, certified  99.6%,   39.0s | 528/591 done, eta    3.4 min
+  shard 535 verified on n=3: mean_fp 1.10 max_fp 3 certified 100.0% multistable 5.0% seeds converged 63.1%
+  shard 536 verified on n=3: mean_fp 1.08 max_fp 3 certified 100.0% multistable 4.2% seeds converged 62.0%
+  shard 539 verified on n=3: mean_fp 1.00 max_fp 1 certified 100.0% multistable 0.0% seeds converged 59.9%
+  shard 534 verified on n=3: mean_fp 1.06 max_fp 5 certified 100.0% multistable 2.6% seeds converged 69.8%
+  shard 537 verified on n=2: mean_fp 1.31 max_fp 5 certified 100.0% multistable 12.5% seeds converged 53.3%
+shard  529:    5570 samples,    10943 fixed points, certified  99.3%,   35.8s | 529/591 done, eta    3.3 min
+  shard 538 verified on n=3: mean_fp 1.13 max_fp 3 certified 100.0% multistable 6.3% seeds converged 62.3%
+  shard 540 verified on n=3: mean_fp 1.03 max_fp 3 certified 100.0% multistable 1.7% seeds converged 62.0%
+shard  530:    6250 samples,    12003 fixed points, certified  99.7%,   37.3s | 530/591 done, eta    3.3 min
+shard  531:    6520 samples,    12950 fixed points, certified  99.6%,   41.4s | 531/591 done, eta    3.2 min
+shard  522:    5332 samples,     9802 fixed points, certified  99.4%,   67.4s | 532/591 done, eta    3.2 min
+  shard 541 verified on n=3: mean_fp 1.08 max_fp 3 certified 100.0% multistable 4.2% seeds converged 62.7%
+shard  532:    5640 samples,    11573 fixed points, certified  99.6%,   43.2s | 533/591 done, eta    3.1 min
+  shard 543 verified on n=3: mean_fp 1.15 max_fp 3 certified 100.0% multistable 7.5% seeds converged 61.3%
+  shard 542 verified on n=3: mean_fp 1.16 max_fp 3 certified 100.0% multistable 7.8% seeds converged 56.6%
+shard  533:    6160 samples,    12263 fixed points, certified  99.6%,   41.3s | 534/591 done, eta    3.1 min
+  shard 544 verified on n=3: mean_fp 1.08 max_fp 3 certified 100.0% multistable 4.0% seeds converged 68.4%
+shard  535:    5320 samples,    10316 fixed points, certified  99.4%,   33.0s | 535/591 done, eta    3.0 min
+  shard 545 verified on n=3: mean_fp 1.04 max_fp 3 certified 100.0% multistable 2.2% seeds converged 59.2%
+shard  539:    5050 samples,     9407 fixed points, certified  99.7%,   31.3s | 536/591 done, eta    3.0 min
+shard  536:    5530 samples,    10367 fixed points, certified  99.7%,   33.8s | 537/591 done, eta    2.9 min
+  shard 546 verified on n=3: mean_fp 1.17 max_fp 3 certified 100.0% multistable 6.7% seeds converged 61.9%
+  shard 547 verified on n=2: mean_fp 1.00 max_fp 1 certified 100.0% multistable 0.0% seeds converged 77.4%
+shard  534:    6040 samples,    11614 fixed points, certified  99.7%,   39.9s | 538/591 done, eta    2.9 min
+  shard 549 verified on n=3: mean_fp 1.40 max_fp 3 certified 100.0% multistable 20.0% seeds converged 49.6%
+  shard 548 verified on n=3: mean_fp 1.12 max_fp 3 certified 100.0% multistable 6.2% seeds converged 58.2%
+shard  537:    5860 samples,    12400 fixed points, certified  99.6%,   40.6s | 539/591 done, eta    2.8 min
+shard  538:    5200 samples,    10597 fixed points, certified  99.6%,   41.2s | 540/591 done, eta    2.8 min
+core-seconds by n:  broad    switch  boundary   (all workers summed)
+  n= 2:        43        13       119
+  n= 3:      2648       679      1671
+  n= 4:       961      1324      2792
+  n= 5:       821      1329      2952
+  n= 6:       816      1435      3175
+  total:     20777 core-seconds
+  shard 550 verified on n=3: mean_fp 1.18 max_fp 7 certified 100.0% multistable 5.8% seeds converged 51.4%
+shard  540:    5490 samples,    10797 fixed points, certified  99.3%,   40.9s | 541/591 done, eta    2.7 min
+  shard 551 verified on n=3: mean_fp 1.02 max_fp 3 certified 100.0% multistable 1.1% seeds converged 69.1%
+  shard 552 verified on n=3: mean_fp 1.13 max_fp 5 certified 100.0% multistable 6.1% seeds converged 62.4%
+shard  541:    5340 samples,    10296 fixed points, certified  99.5%,   38.7s | 542/591 done, eta    2.6 min
+shard  542:    4910 samples,     9161 fixed points, certified  99.6%,   37.4s | 543/591 done, eta    2.6 min
+shard  543:    5400 samples,    10958 fixed points, certified  99.5%,   38.9s | 544/591 done, eta    2.5 min
+  shard 554 verified on n=3: mean_fp 1.08 max_fp 3 certified 100.0% multistable 4.2% seeds converged 60.0%
+  shard 553 verified on n=3: mean_fp 1.11 max_fp 5 certified 100.0% multistable 5.3% seeds converged 61.3%
+shard  545:    5550 samples,    10302 fixed points, certified  99.7%,   37.6s | 545/591 done, eta    2.5 min
+  shard 555 verified on n=3: mean_fp 1.09 max_fp 3 certified 100.0% multistable 4.6% seeds converged 65.4%
+shard  544:    6160 samples,    11978 fixed points, certified  99.4%,   46.6s | 546/591 done, eta    2.4 min
+shard  546:    5310 samples,    11035 fixed points, certified  99.8%,   37.7s | 547/591 done, eta    2.4 min
+  shard 556 verified on n=3: mean_fp 1.06 max_fp 3 certified 100.0% multistable 2.8% seeds converged 61.2%
+shard  548:    5280 samples,    10502 fixed points, certified  99.6%,   37.9s | 548/591 done, eta    2.3 min
+shard  547:    6270 samples,    11591 fixed points, certified  99.8%,   39.8s | 549/591 done, eta    2.3 min
+shard  549:    5370 samples,    11347 fixed points, certified  99.6%,   37.6s | 550/591 done, eta    2.2 min
+  shard 557 verified on n=3: mean_fp 1.05 max_fp 3 certified 100.0% multistable 2.4% seeds converged 61.3%
+  shard 558 verified on n=3: mean_fp 1.12 max_fp 3 certified 100.0% multistable 5.6% seeds converged 62.0%
+  shard 559 verified on n=3: mean_fp 1.10 max_fp 3 certified 100.0% multistable 5.0% seeds converged 66.5%
+shard  551:    5370 samples,    10442 fixed points, certified  99.7%,   34.7s | 551/591 done, eta    2.2 min
+shard  550:    5200 samples,     9839 fixed points, certified  99.5%,   37.2s | 552/591 done, eta    2.1 min
+  shard 562 verified on n=2: mean_fp 1.06 max_fp 3 certified 100.0% multistable 2.8% seeds converged 83.7%
+  shard 560 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.6% seeds converged 67.3%
+  shard 561 verified on n=3: mean_fp 1.26 max_fp 5 certified 100.0% multistable 11.3% seeds converged 53.7%
+  shard 563 verified on n=3: mean_fp 1.17 max_fp 5 certified 100.0% multistable 7.7% seeds converged 57.7%
+shard  552:    5220 samples,    10310 fixed points, certified  99.3%,   41.1s | 553/591 done, eta    2.1 min
+shard  553:    5420 samples,    11165 fixed points, certified  99.5%,   38.1s | 554/591 done, eta    2.0 min
+shard  554:    5450 samples,    10693 fixed points, certified  99.4%,   37.7s | 555/591 done, eta    1.9 min
+  shard 564 verified on n=3: mean_fp 1.17 max_fp 3 certified 100.0% multistable 8.3% seeds converged 54.9%
+  shard 565 verified on n=3: mean_fp 1.06 max_fp 3 certified 100.0% multistable 2.9% seeds converged 61.0%
+shard  555:    5930 samples,    11372 fixed points, certified  99.8%,   38.0s | 556/591 done, eta    1.9 min
+shard  556:    5530 samples,    10955 fixed points, certified  99.5%,   34.3s | 557/591 done, eta    1.8 min
+  shard 566 verified on n=3: mean_fp 1.20 max_fp 7 certified 100.0% multistable 8.9% seeds converged 59.2%
+  shard 567 verified on n=3: mean_fp 1.08 max_fp 5 certified 100.0% multistable 3.8% seeds converged 62.2%
+shard  559:    5660 samples,    10861 fixed points, certified  99.6%,   35.6s | 558/591 done, eta    1.8 min
+shard  557:    7090 samples,    12860 fixed points, certified  99.7%,   39.5s | 559/591 done, eta    1.7 min
+  shard 568 verified on n=4: mean_fp 1.14 max_fp 8 certified 99.8% multistable 5.4% seeds converged 52.5%
+shard  558:    5410 samples,    10360 fixed points, certified  99.4%,   38.5s | 560/591 done, eta    1.7 min
+core-seconds by n:  broad    switch  boundary   (all workers summed)
+  n= 2:        45        14       121
+  n= 3:      2751       706      1731
+  n= 4:       992      1374      2898
+  n= 5:       851      1378      3057
+  n= 6:       844      1487      3298
+  total:     21545 core-seconds
+  shard 570 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.3% seeds converged 69.6%
+  shard 569 verified on n=3: mean_fp 1.10 max_fp 3 certified 100.0% multistable 5.0% seeds converged 58.6%
+  shard 571 verified on n=3: mean_fp 1.12 max_fp 3 certified 100.0% multistable 6.1% seeds converged 63.4%
+shard  560:    5570 samples,    10682 fixed points, certified  99.6%,   41.8s | 561/591 done, eta    1.6 min
+  shard 572 verified on n=3: mean_fp 1.03 max_fp 3 certified 100.0% multistable 1.7% seeds converged 66.6%
+shard  561:    5650 samples,    12163 fixed points, certified  99.3%,   45.1s | 562/591 done, eta    1.6 min
+shard  562:    6250 samples,    11578 fixed points, certified  99.5%,   42.9s | 563/591 done, eta    1.5 min
+shard  563:    5430 samples,    11433 fixed points, certified  99.1%,   43.6s | 564/591 done, eta    1.5 min
+  shard 575 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.3% seeds converged 62.9%
+  shard 573 verified on n=3: mean_fp 1.22 max_fp 5 certified 100.0% multistable 10.4% seeds converged 59.1%
+  shard 574 verified on n=3: mean_fp 1.24 max_fp 3 certified 100.0% multistable 12.1% seeds converged 53.5%
+shard  565:    6260 samples,    10948 fixed points, certified  99.7%,   36.4s | 565/591 done, eta    1.4 min
+shard  564:    5750 samples,    10877 fixed points, certified  99.5%,   43.6s | 566/591 done, eta    1.4 min
+shard  566:    5340 samples,     9782 fixed points, certified  99.8%,   37.7s | 567/591 done, eta    1.3 min
+  shard 576 verified on n=3: mean_fp 1.05 max_fp 3 certified 100.0% multistable 2.5% seeds converged 64.2%
+shard  568:    4950 samples,    10313 fixed points, certified  99.3%,   36.3s | 568/591 done, eta    1.2 min
+shard  567:    5800 samples,    11214 fixed points, certified  99.7%,   38.4s | 569/591 done, eta    1.2 min
+  shard 577 verified on n=3: mean_fp 1.03 max_fp 3 certified 100.0% multistable 1.7% seeds converged 69.7%
+  shard 578 verified on n=3: mean_fp 1.11 max_fp 3 certified 100.0% multistable 5.3% seeds converged 66.3%
+  shard 579 verified on n=3: mean_fp 1.02 max_fp 3 certified 100.0% multistable 0.8% seeds converged 70.2%
+shard  570:    6000 samples,    11703 fixed points, certified  99.8%,   34.3s | 570/591 done, eta    1.1 min
+  shard 580 verified on n=3: mean_fp 1.12 max_fp 3 certified 100.0% multistable 6.2% seeds converged 62.4%
+shard  571:    5100 samples,    10171 fixed points, certified  99.7%,   34.8s | 571/591 done, eta    1.1 min
+  shard 581 verified on n=3: mean_fp 1.15 max_fp 3 certified 100.0% multistable 7.5% seeds converged 54.4%
+shard  569:    5710 samples,    11319 fixed points, certified  99.6%,   38.9s | 572/591 done, eta    1.0 min
+  shard 582 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.3% seeds converged 64.2%
+shard  572:    4870 samples,     8640 fixed points, certified  99.7%,   33.8s | 573/591 done, eta    1.0 min
+  shard 584 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.3% seeds converged 65.0%
+  shard 583 verified on n=3: mean_fp 1.03 max_fp 3 certified 100.0% multistable 1.7% seeds converged 61.5%
+shard  574:    6000 samples,    12686 fixed points, certified  99.5%,   39.8s | 574/591 done, eta    0.9 min
+shard  575:    5070 samples,    10840 fixed points, certified  99.3%,   38.2s | 575/591 done, eta    0.9 min
+shard  573:    5680 samples,    11425 fixed points, certified  99.3%,   42.0s | 576/591 done, eta    0.8 min
+  shard 586 verified on n=3: mean_fp 1.10 max_fp 3 certified 100.0% multistable 5.0% seeds converged 63.2%
+  shard 587 verified on n=3: mean_fp 1.17 max_fp 5 certified 100.0% multistable 6.7% seeds converged 58.1%
+  shard 585 verified on n=3: mean_fp 1.10 max_fp 5 certified 100.0% multistable 4.3% seeds converged 61.7%
+shard  576:    5770 samples,     9979 fixed points, certified  99.8%,   41.2s | 577/591 done, eta    0.8 min
+shard  578:    5540 samples,    10419 fixed points, certified  99.7%,   37.7s | 578/591 done, eta    0.7 min
+  shard 589 verified on n=2: mean_fp 1.00 max_fp 1 certified 100.0% multistable 0.0% seeds converged 86.2%
+shard  577:    5810 samples,    11055 fixed points, certified  99.6%,   41.1s | 579/591 done, eta    0.6 min
+shard  579:    5380 samples,    10285 fixed points, certified  99.6%,   35.9s | 580/591 done, eta    0.6 min
+core-seconds by n:  broad    switch  boundary   (all workers summed)
+  n= 2:        47        14       124
+  n= 3:      2859       732      1793
+  n= 4:      1031      1423      3001
+  n= 5:       882      1427      3167
+  n= 6:       873      1539      3415
+  total:     22328 core-seconds
+shard  580:    5250 samples,     9658 fixed points, certified  99.7%,   37.2s | 581/591 done, eta    0.5 min
+  shard 588 verified on n=3: mean_fp 1.07 max_fp 3 certified 100.0% multistable 3.3% seeds converged 62.4%
+  shard 590 verified on n=4: mean_fp 1.12 max_fp 3 certified 100.0% multistable 6.2% seeds converged 52.5%
+shard  581:    5160 samples,    10228 fixed points, certified  99.6%,   34.2s | 582/591 done, eta    0.5 min
+shard  582:    5450 samples,    11222 fixed points, certified  99.2%,   35.2s | 583/591 done, eta    0.4 min
+shard  584:    5930 samples,    11502 fixed points, certified  99.6%,   32.3s | 584/591 done, eta    0.4 min
+shard  583:    5330 samples,    10551 fixed points, certified  99.6%,   36.4s | 585/591 done, eta    0.3 min
+shard  590:     650 samples,     1110 fixed points, certified  99.7%,   12.3s | 586/591 done, eta    0.3 min
+shard  585:    6100 samples,    11688 fixed points, certified  99.7%,   29.4s | 587/591 done, eta    0.2 min
+shard  586:    4950 samples,    10260 fixed points, certified  99.5%,   28.4s | 588/591 done, eta    0.2 min
+shard  587:    6100 samples,    11688 fixed points, certified  99.5%,   28.6s | 589/591 done, eta    0.1 min
+shard  588:    6290 samples,    12867 fixed points, certified  99.3%,   23.9s | 590/591 done, eta    0.1 min
+shard  589:    6312 samples,    11982 fixed points, certified  99.7%,   42.3s | 591/591 done, eta    0.0 min
+generated 3301648 samples in 32.0 min
+core-seconds by n:  broad    switch  boundary   (all workers summed)
+  n= 2:        49        15       153
+  n= 3:      2911       745      1821
+  n= 4:      1048      1447      3049
+  n= 5:       894      1447      3206
+  n= 6:       883      1557      3445
+  total:     22668 core-seconds

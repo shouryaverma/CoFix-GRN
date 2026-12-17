@@ -1,0 +1,15 @@
+{
+  "generator": "compositions gap_gene",
+  "model": "A",
+  "gene_order": [
+    "Hb",
+    "Kr",
+    "Gt",
+    "Kni"
+  ],
+  "ap_positions": [
+    "37pct",
+    "45pct",
+    "55pct"
+  ]
+}

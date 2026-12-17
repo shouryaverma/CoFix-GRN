@@ -1,0 +1,26 @@
+[test] samples 2000  certified 99.7%  mean n_fp 1.97
+   n= 2:        1 samples | certified 100.0% | mean n_fp 1.00
+   n= 3:      246 samples | certified 100.0% | mean n_fp 1.79
+   n= 4:      864 samples | certified  99.7% | mean n_fp 2.02
+   n= 5:      555 samples | certified  99.8% | mean n_fp 1.99
+   n= 6:      334 samples | certified  99.4% | mean n_fp 1.95
+checkpoint /home/verma198/Desktop/GNN-main/work/full/layer1/best.pt (epoch 59), 16 seeds per sample
+group           | seeds from | set_exact  recall  unlabeled/sample  certified
+all             | network    |     0.905   0.918            0.017      0.928   (samples 2000)
+all             | random     |     0.664   0.656            0.002      0.763   (samples 2000)
+phase 0         | network    |     0.990   0.988            0.000      0.993   (samples 594)
+phase 0         | random     |     0.928   0.910            0.000      0.943   (samples 594)
+phase 1         | network    |     0.907   0.922            0.023      0.934   (samples 1017)
+phase 1         | random     |     0.618   0.636            0.002      0.730   (samples 1017)
+phase 2         | network    |     0.771   0.870            0.028      0.812   (samples 389)
+phase 2         | random     |     0.383   0.545            0.005      0.576   (samples 389)
+n 2             | network    |     1.000   1.000            0.000      1.000   (samples 1)
+n 2             | random     |     1.000   1.000            0.000      1.000   (samples 1)
+n 3             | network    |     0.967   0.982            0.000      0.967   (samples 246)
+n 3             | random     |     0.732   0.786            0.000      0.801   (samples 246)
+n 4             | network    |     0.911   0.926            0.016      0.929   (samples 864)
+n 4             | random     |     0.659   0.658            0.002      0.762   (samples 864)
+n 5             | network    |     0.897   0.906            0.013      0.928   (samples 555)
+n 5             | random     |     0.658   0.631            0.000      0.748   (samples 555)
+n 6             | network    |     0.856   0.871            0.039      0.895   (samples 334)
+n 6             | random     |     0.638   0.605            0.006      0.763   (samples 334)

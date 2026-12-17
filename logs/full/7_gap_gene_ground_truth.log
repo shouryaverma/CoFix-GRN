@@ -1,0 +1,75 @@
+Device: cuda
+
+============================================================
+  Model A - Reinitz/Manu 1-SCC
+  Genes (node order): ['Hb', 'Kr', 'Gt', 'Kni']
+============================================================
+
+  AP position 37pct (37% EL — Hb/Kr boundary (anterior))
+  P: Hb=3.00  Kr=2.50  Gt=2.00  Kni=2.00
+  5 fixed points (2 stable), Brouwer sum 1, audit 5 fixed points, certified True
+    FP1 [stable-node]: ON=['Gt', 'Kni']  x=['0.032', '0.005', '2.000', '2.000']
+    FP2 [saddle]: ON=['Gt']  x=['0.389', '0.018', '1.593', '0.537']
+    FP3 [saddle]: ON=[]  x=['0.393', '0.397', '0.400', '0.520']
+    FP4 [saddle]: ON=['Kr']  x=['0.461', '1.638', '0.016', '0.321']
+    FP5 [stable-spiral]: ON=['Hb']  x=['7.497', '0.026', '0.101', '0.020']
+
+  AP position 45pct (45% EL — Kr/Kni boundary (central))
+  P: Hb=2.00  Kr=2.50  Gt=2.00  Kni=2.50
+  5 fixed points (2 stable), Brouwer sum 1, audit 5 fixed points, certified True
+    FP1 [stable-node]: ON=['Gt', 'Kni']  x=['0.020', '0.005', '2.000', '2.500']
+    FP2 [saddle]: ON=['Gt']  x=['0.439', '0.018', '1.464', '0.467']
+    FP3 [saddle]: ON=[]  x=['0.444', '0.386', '0.400', '0.453']
+    FP4 [saddle]: ON=['Kr']  x=['0.522', '1.471', '0.015', '0.269']
+    FP5 [stable-spiral]: ON=['Hb']  x=['4.994', '0.029', '0.103', '0.025']
+
+  AP position 55pct (55% EL — Kni/Gt domain (posterior))
+  P: Hb=2.00  Kr=2.00  Gt=3.00  Kni=3.50
+  5 fixed points (2 stable), Brouwer sum 1, audit 5 fixed points, certified True
+    FP1 [stable-node]: ON=['Gt', 'Kni']  x=['0.020', '0.003', '3.000', '3.500']
+    FP2 [saddle]: ON=['Gt']  x=['0.490', '0.012', '1.994', '0.461']
+    FP3 [saddle]: ON=[]  x=['0.497', '0.453', '0.333', '0.441']
+    FP4 [saddle]: ON=['Kr']  x=['0.545', '1.089', '0.028', '0.326']
+    FP5 [stable-spiral]: ON=['Hb']  x=['4.994', '0.022', '0.155', '0.035']
+
+  Saved -> /home/verma198/Desktop/GNN-main/work/full/real_grn/gap_gene_model_a  (3 cases, 15 fixed points)
+
+============================================================
+  Model B - Papatsenko-Levine 2-SCC
+  Genes (node order): ['Hb', 'Kni', 'Kr', 'Gt']
+============================================================
+
+  AP position 37pct (37% EL — Hb/Kr boundary (anterior))
+  P: Hb=3.00  Kni=2.00  Kr=2.50  Gt=2.00
+  7 fixed points (3 stable), Brouwer sum 1, audit 7 fixed points, certified True
+    FP1 [stable-node]: ON=['Kni', 'Gt']  x=['0.032', '2.000', '0.026', '2.000']
+    FP2 [saddle]: ON=['Kni']  x=['0.032', '2.000', '0.411', '0.458']
+    FP3 [stable-node]: ON=['Kni', 'Kr']  x=['0.032', '2.000', '2.500', '0.020']
+    FP4 [saddle]: ON=['Gt']  x=['0.389', '0.537', '0.022', '1.593']
+    FP5 [saddle]: ON=[]  x=['0.389', '0.537', '0.388', '0.432']
+    FP6 [saddle]: ON=['Kr']  x=['0.389', '0.537', '1.969', '0.017']
+    FP7 [stable-node]: ON=['Hb']  x=['7.498', '0.020', '0.026', '0.101']
+
+  AP position 45pct (45% EL — Kr/Kni boundary (central))
+  P: Hb=2.00  Kni=2.50  Kr=2.50  Gt=2.00
+  7 fixed points (3 stable), Brouwer sum 1, audit 7 fixed points, certified True
+    FP1 [stable-node]: ON=['Kni', 'Gt']  x=['0.020', '2.500', '0.026', '2.000']
+    FP2 [saddle]: ON=['Kni']  x=['0.020', '2.500', '0.411', '0.458']
+    FP3 [stable-node]: ON=['Kni', 'Kr']  x=['0.020', '2.500', '2.500', '0.020']
+    FP4 [saddle]: ON=['Gt']  x=['0.439', '0.467', '0.021', '1.464']
+    FP5 [saddle]: ON=[]  x=['0.439', '0.467', '0.379', '0.423']
+    FP6 [saddle]: ON=['Kr']  x=['0.439', '0.467', '1.802', '0.016']
+    FP7 [stable-node]: ON=['Hb']  x=['4.995', '0.025', '0.029', '0.103']
+
+  AP position 55pct (55% EL — Kni/Gt domain (posterior))
+  P: Hb=2.00  Kni=3.50  Kr=2.00  Gt=3.00
+  7 fixed points (3 stable), Brouwer sum 1, audit 7 fixed points, certified True
+    FP1 [stable-node]: ON=['Kni', 'Gt']  x=['0.020', '3.500', '0.020', '3.000']
+    FP2 [saddle]: ON=['Kni']  x=['0.020', '3.500', '0.488', '0.402']
+    FP3 [stable-node]: ON=['Kni', 'Kr']  x=['0.020', '3.500', '2.000', '0.032']
+    FP4 [saddle]: ON=['Gt']  x=['0.490', '0.461', '0.014', '1.994']
+    FP5 [saddle]: ON=[]  x=['0.490', '0.461', '0.446', '0.356']
+    FP6 [saddle]: ON=['Kr']  x=['0.490', '0.461', '1.301', '0.026']
+    FP7 [stable-node]: ON=['Hb']  x=['4.994', '0.035', '0.022', '0.155']
+
+  Saved -> /home/verma198/Desktop/GNN-main/work/full/real_grn/gap_gene_model_b  (3 cases, 21 fixed points)

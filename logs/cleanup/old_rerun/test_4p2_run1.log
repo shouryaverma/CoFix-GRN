@@ -1,0 +1,11 @@
+Device: cuda  members: 1
+Pipeline: l3_frame=forced dedup=fill rescue=False parity_drop=False solver_fallback=False refine_steps=0 global_newton_steps=0 hd_tol=0.5
+Eval set /home/verma198/Desktop/GNN-main/work/full/compositions/test_4p2: 1 cases, 5 ground-truth fixed points
+
+====================================================================================================
+  all        cases     1 | count_exact 1.0000 | fp_hd 1.0000 (random seeds 0.0000) | stable_acc 1.0000 | stable_count_exact 1.0000
+  certified  cases     1 | count_exact 1.0000 | fp_hd 1.0000 (random seeds 0.0000) | stable_acc 1.0000 | stable_count_exact 1.0000
+  inference calls: L1 1  L3 3  solver fallback 0
+====================================================================================================
+Per-case results: /home/verma198/Desktop/GNN-main/logs/cleanup/old_rerun/test_4p2_run1.csv
+Summary: /home/verma198/Desktop/GNN-main/logs/cleanup/old_rerun/test_4p2_run1.json

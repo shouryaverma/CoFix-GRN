@@ -1,0 +1,4 @@
+case,certified,n_gt,n_pred,count_exact,fp_hits,fp_hd,stable_acc,stable_count_exact,fp_hits_random,confidence,n_calls
+0,1,7,7,1,1,0.14285714285714285,0.0,0,2,0.019889932944525013,2
+1,1,7,8,0,1,0.14285714285714285,0.125,1,2,0.02022676003488577,2
+2,1,7,8,0,0,0.0,0.0,0,3,0.020045415940276312,2

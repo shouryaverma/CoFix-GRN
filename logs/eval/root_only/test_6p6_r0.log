@@ -1,0 +1,4 @@
+/home/verma198/Desktop/GNN-main/work/full/compositions/test_6p6: 500 cases, 1847 ground-truth fixed points, refine_steps 0
+  all        cases   500 | count_exact 0.7020 | fp_hd 0.4981 (random seeds 0.0000) | stable_acc 0.6452 | stable_count_exact 0.7460
+  certified  cases   499 | count_exact 0.7034 | fp_hd 0.5030 (random seeds 0.0000) | stable_acc 0.6465 | stable_count_exact 0.7475
+wrote /home/verma198/Desktop/GNN-main/logs/eval/root_only/test_6p6_r0.csv and /home/verma198/Desktop/GNN-main/logs/eval/root_only/test_6p6_r0.json

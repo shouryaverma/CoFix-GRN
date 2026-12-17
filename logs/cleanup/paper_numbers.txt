@@ -1,0 +1,106 @@
+whole_g6 0.7866666666666666 maj_g12 0.4
+nov_train 0.842
+nov_pair 0.7913333333333333
+nov_root 0.812
+nov_down 0.776
+nov_both 0.724
+per_k 1 0.9365162644281217 1906
+per_k 3 0.7860048820179008 1229
+per_k 5 0.47606382978723405 376
+per_k 7 0.358695652173913 184
+per_k 9+ 0.32550335570469796 298
+bias v2 g6 2.528 2.5813333333333333
+bias v2 g12 3.26 3.694
+bias whole g6 2.3586666666666667 2.5813333333333333
+bias whole g12 21.296 3.694
+errors_12 127 off_by_two 98
+cov g6 0.05 0.6373333333333333 0.034518828451882845
+cov g12 0.05 0.276 0.014492753623188406
+cov g6 0.1 0.732 0.05009107468123861
+cov g12 0.1 0.43 0.037209302325581395
+risk_ok 22 of 22 max 0.07120743034055728
+dag v2 dag_chain333 0.77
+dag v2 dag_chain444 0.652
+dag v2 dag_chain3333 0.728
+dag v2 dag_fanout333 0.83
+dag v2 dag_fanin333 0.77
+dag v2 dag_diamond3333 0.704
+dag v2 dag_all 0.7423333333333333
+dag majority dag_chain333 0.406
+dag majority dag_chain444 0.364
+dag majority dag_chain3333 0.336
+dag majority dag_fanout333 0.458
+dag majority dag_fanin333 0.41
+dag majority dag_diamond3333 0.39
+dag majority dag_all 0.394
+hc 3p3 mv_median 21874.5 solved 100 proj_median_s 
+hc 4p4 mv_median 969414.0 solved 16 proj_median_s 8447.610596229906
+hc 5p5 mv_median 3585522.5 solved 14 proj_median_s 27920.95980774329
+hc 6p6 mv_median 47457051.5 solved 3 proj_median_s 323996.9295501773
+hc_cmp {'set': '3p3', 'method': 'hc', 'solved_cases': '100', 'count': '0.73', 'fp_hd': '0.7574626865671642', 'missed': '0.2425373134328358', 'cases_extra': '4'}
+hc_cmp {'set': '3p3', 'method': 'v2', 'solved_cases': '100', 'count': '0.84', 'fp_hd': '0.9029850746268657', 'missed': '', 'cases_extra': ''}
+hc_cmp {'set': '4p4', 'method': 'hc', 'solved_cases': '16', 'count': '0.8125', 'fp_hd': '0.9285714285714286', 'missed': '0.0714285714285714', 'cases_extra': '0'}
+hc_cmp {'set': '4p4', 'method': 'v2', 'solved_cases': '16', 'count': '0.875', 'fp_hd': '0.8571428571428571', 'missed': '', 'cases_extra': ''}
+hc_cmp {'set': '5p5', 'method': 'hc', 'solved_cases': '14', 'count': '0.7857142857142857', 'fp_hd': '0.8333333333333334', 'missed': '0.16666666666666663', 'cases_extra': '0'}
+hc_cmp {'set': '5p5', 'method': 'v2', 'solved_cases': '14', 'count': '0.9285714285714286', 'fp_hd': '0.8888888888888888', 'missed': '', 'cases_extra': ''}
+hc_cmp {'set': '6p6', 'method': 'hc', 'solved_cases': '3', 'count': '0.6666666666666666', 'fp_hd': '0.8571428571428571', 'missed': '0.1428571428571429', 'cases_extra': '0'}
+hc_cmp {'set': '6p6', 'method': 'v2', 'solved_cases': '3', 'count': '1.0', 'fp_hd': '1.0', 'missed': '', 'cases_extra': ''}
+time ensemble_r0 cpu 0.05484594963490963 0.76 0.5875
+time ensemble_r0 cuda 0.02535119466483593 0.76 0.5875
+time ensemble_r15 cpu 0.058107709512114525 0.75 0.653125
+time ensemble_r15 cuda 0.032636698335409164 0.75 0.659375
+time pipeline_r0 cpu 0.018924735486507416 0.76 0.6
+time pipeline_r0 cuda 0.009535856544971466 0.76 0.6
+time pipeline_r15 cpu 0.021970441564917564 0.78 0.684375
+time pipeline_r15 cuda 0.016459381207823753 0.77 0.6875
+time solver_dag cpu 0.03896624781191349 0.96 1.0
+time solver_dag cuda 0.05599449761211872 0.97 1.0
+time solver_label cpu 0.08201354742050171 0.94 0.9625
+time solver_label cuda 0.028939027339220047 0.95 0.990625
+time solver_r128 cpu 0.02519821934401989 0.69 0.703125
+time solver_r128 cuda 0.013982132077217102 0.74 0.721875
+time solver_r32 cpu 0.010983521118760109 0.52 0.559375
+time solver_r32 cuda 0.012614749372005463 0.57 0.55625
+time solver_r8 cpu 0.006653113290667534 0.43 0.425
+time solver_r8 cuda 0.011243414133787155 0.43 0.4125
+time whole_r0 cpu 0.012850448489189148 0.0 0.35625
+time whole_r0 cuda 0.003951508551836014 0.0 0.35625
+time whole_r15 cpu 0.01578357443213463 0.0 0.69375
+time whole_r15 cuda 0.0074801575392484665 0.0 0.696875
+abl root_only pool_unseen count 0.7755 -0.0022499999999999742 -0.007000000000000006 0.0025000000000000577
+abl root_only pool_unseen fp_hd 0.6671654721587776 -0.01323147200126007 -0.017591099948883866 -0.009036514200343055
+abl root_only dag_all count 0.7426666666666667 -0.00033333333333340764 -0.00666666666666671 0.006000000000000005
+abl root_only dag_all fp_hd 0.728120217058578 -0.008557117016835925 -0.015920679644948157 -0.0020937184529013983
+abl mlp pool_unseen count 0.58325 0.18999999999999995 0.17425000000000002 0.20599999999999996
+abl mlp pool_unseen fp_hd 0.08364180515082303 0.5702921950066946 0.554007626398677 0.5860544726223437
+abl mlp dag_all count 0.506 0.23633333333333328 0.21733333333333338 0.2556666666666667
+abl mlp dag_all fp_hd 0.10435508557117017 0.6152080144705719 0.5890802379364405 0.6389423814184941
+abl decode_all pool_unseen count 0.77325 0.0 0.0 0.0
+abl decode_all pool_unseen fp_hd 0.6539340001575176 0.0 0.0 0.0
+abl decode_all dag_all count 0.7423333333333333 0.0 0.0 0.0
+abl decode_all dag_all fp_hd 0.7195631000417421 0.0 0.0 0.0
+abl decode_threshold pool_unseen count 0.71925 0.05400000000000005 0.04525000000000001 0.06299999999999994
+abl decode_threshold pool_unseen fp_hd 0.6362920374891706 0.017641962668346944 0.014051110049464355 0.02131006050666809
+abl decode_threshold dag_all count 0.699 0.043333333333333335 0.03433333333333333 0.05233333333333334
+abl decode_threshold dag_all fp_hd 0.7030054264644497 0.01655767357729232 0.010394517765384614 0.02259859874951732
+abl prior pool_unseen count 0.4685 0.30474999999999997 0.28825 0.321
+abl prior dag_all count 0.39166666666666666 0.3506666666666666 0.3306666666666666 0.37066666666666664
+abl solver_dag_b8 pool_unseen count 0.422 0.35125 0.33525 0.36750000000000005
+abl solver_dag_b8 pool_unseen fp_hd 0.383082617941246 0.2708513822162716 0.2574628727223619 0.28436151258342773
+abl solver_dag_b8 dag_all count 0.37133333333333335 0.37099999999999994 0.3516666666666667 0.39033333333333337
+abl solver_dag_b8 dag_all fp_hd 0.36030332544872684 0.3592597745930152 0.3383294724474062 0.3793214129443642
+abl solver_dag_b32 pool_unseen count 0.6055 0.16774999999999995 0.15249999999999997 0.1835
+abl solver_dag_b32 pool_unseen fp_hd 0.6320390643459085 0.021894935811609062 0.008585804177103144 0.0351127920133056
+abl solver_dag_b32 dag_all count 0.61 0.1323333333333333 0.1143333333333334 0.15033333333333332
+abl solver_dag_b32 dag_all fp_hd 0.686239042716015 0.033324057325727074 0.014292269596247534 0.05286745567584084
+abl solver_whole_b8 pool_unseen count 0.35825 0.415 0.39875 0.43125
+abl solver_whole_b8 pool_unseen fp_hd 0.2802236748838308 0.37371032527368675 0.3594581033931039 0.38725653774207264
+abl solver_whole_b8 dag_all count 0.22666666666666666 0.5156666666666666 0.497 0.5343333333333333
+abl solver_whole_b8 dag_all fp_hd 0.16056769166550716 0.558995408376235 0.533844503742109 0.5816337473900212
+abl solver_whole_b32 pool_unseen count 0.494 0.27925 0.26349374999999997 0.29525
+abl solver_whole_b32 pool_unseen fp_hd 0.4480585965188627 0.20587540363865486 0.19241238867205512 0.21924469810516492
+abl solver_whole_b32 dag_all count 0.34833333333333333 0.39399999999999996 0.37466666666666665 0.41266666666666674
+abl solver_whole_b32 dag_all fp_hd 0.28774175594823986 0.4318213440935022 0.4096298130387458 0.45308455857426266
+real_beat 70 of 84
+root_cfg {'mode': 'train', 'corpus_dir': 'corpusA', 'cache_dir': '/home/verma198/Desktop/GNN-main/work/full/corpusA/cache', 'out_dir': '/home/verma198/Desktop/GNN-main/work/large/layer1', 'ckpt': '', 'eval_split': 'val', 'eval_max_samples': 0, 'max_fp': 16, 'max_val_samples': 20000, 'sampler_power': 0.5, 'sampler_kpower': 0.0, 'num_workers': 8, 'seed': 0, 'steps_per_epoch': 2000, 'epochs': 60, 'log_every': 100, 'weight_decay': 0.05, 'min_lr_frac': 0.02, 'grad_clip': 1.0, 'ema_decay': 0.999, 'refine_steps': 3, 'amp': True, 'resume': True, 'd_model': 256, 'n_gnn_layers': 6, 'n_attn_layers': 1, 'n_dec_layers': 4, 'n_heads': 8, 'dropout': 0.1, 'cost_exist': 1.0, 'cost_pos': 5.0, 'cost_cp': 2.0, 'cost_stab': 1.0, 'w_exist': 1.0, 'w_pos': 5.0, 'w_cp': 2.0, 'w_stab': 1.0, 'w_count': 3.0, 'w_count_kscale': 0.0, 'w_exist_cnt': 0.5, 'count_focal_gamma': 2.0, 'w_phys': 1.0, 'eos_coef': 0.5, 'huber_beta': 0.05, 'gate_tau': 0.02, 'dup_tol': 0.02, 'batch_size': 256, 'lr': 0.0003, 'warmup_steps': 1000, 'w_thomas': 0.5, 'count_detach': False}
+forced_cfg {'mode': 'train', 'corpus_dir': '', 'cache_dir': '/home/verma198/Desktop/GNN-main/work/full/corpusD/cache', 'out_dir': '/home/verma198/Desktop/GNN-main/work/large/layer3', 'ckpt': '', 'eval_split': 'val', 'eval_max_samples': 0, 'max_fp': 16, 'max_val_samples': 20000, 'sampler_power': 0.5, 'sampler_kpower': 0.0, 'num_workers': 8, 'seed': 0, 'steps_per_epoch': 2000, 'epochs': 60, 'log_every': 100, 'weight_decay': 0.05, 'min_lr_frac': 0.02, 'grad_clip': 1.0, 'ema_decay': 0.999, 'refine_steps': 3, 'amp': True, 'resume': True, 'd_model': 256, 'n_gnn_layers': 6, 'n_attn_layers': 1, 'n_dec_layers': 4, 'n_heads': 8, 'dropout': 0.1, 'cost_exist': 1.0, 'cost_pos': 5.0, 'cost_cp': 2.0, 'cost_stab': 1.0, 'w_exist': 1.0, 'w_pos': 5.0, 'w_cp': 2.0, 'w_stab': 1.0, 'w_count': 3.0, 'w_count_kscale': 0.0, 'w_exist_cnt': 0.5, 'count_focal_gamma': 2.0, 'w_phys': 1.0, 'eos_coef': 0.5, 'huber_beta': 0.05, 'gate_tau': 0.02, 'dup_tol': 0.02, 'root_ckpt': '/home/verma198/Desktop/GNN-main/work/large/layer1/best.pt', 'batch_size': 128, 'lr': 5e-05, 'warmup_steps': 300, 'w_thomas': 0.0, 'val_topo_frac': 0.1, 'only_solved_val': True, 'm_dim': 128, 'n_u_layers': 2, 'max_ports': 8}
