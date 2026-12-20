@@ -1,15 +1,12 @@
-"""Training and evaluation of the root and forced networks, and their set-prediction loss.
+"""Training and evaluation of the unified SCC network (SCCNet), and its set-prediction loss.
 
-    python train.py --net root --mode cache --corpus_dir work/full/corpusA --cache_dir work/full/corpusA/cache
-    python train.py --net root --mode train --cache_dir work/full/corpusA/cache --out_dir work/train/root_seed0
-    python train.py --net forced --mode cache --corpus_dir work/full/corpusD --cache_dir work/full/corpusD/cache
-    python train.py --net forced --mode train --root_ckpt work/train/root_seed0/best.pt \
-        --cache_dir work/full/corpusD/cache --out_dir work/train/forced_seed0
-    python train.py --net forced --mode eval --root_ckpt release/root_seed0.pt --ckpt release/forced_seed0.pt \
-        --cache_dir work/full/corpusD/cache --out_dir logs/train --eval_split val
+    python train.py --mode cache --corpus_dir work/full/corpusA --cache_dir work/full/corpusA/cache
+    python train.py --mode train --cache_dir work/full/corpusA/cache --out_dir work/train/ours_seed0
+    python train.py --mode eval --ckpt release/ours_full_seed0.pt \
+        --cache_dir work/full/corpusA/cache --out_dir logs/train --eval_split val
 
-Defaults are the release configuration. best.pt is a release-format checkpoint (EMA weights; a
-forced network without its backbone); last.pt holds the full training state for resuming.
+Defaults are the release configuration. best.pt is a release-format checkpoint (EMA weights);
+last.pt holds the full training state for resuming.
 """
 import argparse
 import contextlib
@@ -25,11 +22,11 @@ import torch
 import torch.nn.functional as Fnn
 from scipy.optimize import linear_sum_assignment
 
-from data import (N_MAX, SPLIT_TEST, SPLIT_TRAIN, SPLIT_VAL, build_forced_cache, build_root_cache,
-                  describe_forced, describe_root, make_forced_loader, make_root_loader)
-from model import (CHARPOLY_SCALE, LOG_SPAN, ForcedNet, RootNet, decode_charpoly, decode_position,
+from data import (N_MAX, SPLIT_TEST, SPLIT_TRAIN, SPLIT_VAL, build_root_cache,
+                  describe_root, make_root_loader)
+from model import (CHARPOLY_SCALE, LOG_SPAN, SCCNet, decode_charpoly, decode_position,
                    decode_slots, encode_charpoly, encode_position, graph_rate_scale, hill_residual,
-                   load_forced_net, load_root_net, newton_refine, ode_rhs)
+                   load_scc_net, newton_refine, ode_rhs)
 
 ROOT_SPLITS = {"train": SPLIT_TRAIN, "val": SPLIT_VAL, "test": SPLIT_TEST}
 
@@ -44,7 +41,7 @@ class Config:
     cache_dir: str = ""
     out_dir: str = ""
     ckpt: str = ""                      # eval: checkpoint
-    eval_split: str = "val"             # root: train | val | test; forced: train | val | all
+    eval_split: str = "val"             # train | val | test
     eval_max_samples: int = 0           # 0: every sample of the split
     max_fp: int = 16                    # decoder slots; samples with more fixed points are dropped
     max_val_samples: int = 20000
@@ -52,8 +49,11 @@ class Config:
     sampler_kpower: float = 0.0         # times n_fp ** kpower
     num_workers: int = 8
     seed: int = 0
+    batch_size: int = 256
     steps_per_epoch: int = 2000
     epochs: int = 60
+    lr: float = 3e-4
+    warmup_steps: int = 1000
     log_every: int = 100
     weight_decay: float = 0.05
     min_lr_frac: float = 0.02
@@ -62,7 +62,7 @@ class Config:
     refine_steps: int = 3               # Newton steps of the refined_converged metric
     amp: bool = True
     resume: bool = True
-    d_model: int = 256                  # root architecture; a forced network copies its root's
+    d_model: int = 256                  # SCCNet architecture
     n_gnn_layers: int = 6
     n_attn_layers: int = 1
     n_dec_layers: int = 4
@@ -81,6 +81,8 @@ class Config:
     w_exist_cnt: float = 0.5            # (sum sigmoid(exist) - k)^2 on consistent samples
     count_focal_gamma: float = 2.0      # count CE times (1 - p_true) ** gamma
     w_phys: float = 1.0
+    w_thomas: float = 0.5
+    count_detach: bool = False          # False: the count loss also trains the backbone
     w_pos_max: float = 0.0              # worst-gene (L_inf) Huber coordinate loss per matched slot
     w_phys_rel: float = 0.0             # scale-invariant relative ODE residual f / (P*R + K*x)
     w_phys_rel_max: float = 0.0         # worst-gene (L_inf) relative ODE residual per matched slot
@@ -92,16 +94,7 @@ class Config:
     infobatch: bool = False             # importance-weighted InfoBatch dynamic pruning
     infobatch_ratio: float = 0.5        # probability of pruning below-mean-loss samples
     infobatch_delta: float = 0.875      # fraction of epochs with active pruning
-
-
-@dataclass
-class RootConfig(Config):
-    batch_size: int = 256
-    lr: float = 3e-4
-    warmup_steps: int = 1000
-    w_thomas: float = 0.5
-    count_detach: bool = False          # False: the count loss also trains the backbone
-    init_ckpt: str = ""                 # optional release-format RootNet checkpoint to warm-start from
+    init_ckpt: str = ""                 # optional release-format SCCNet checkpoint to warm-start from
     cache_weights: str = ""             # optional comma-separated positive weights across --cache_dir entries
     calib_cache: str = ""               # optional comma-separated uniform-prior cache(s) for calibration tail
     calib_cache_weights: str = ""       # optional comma-separated weights across --calib_cache entries
@@ -111,34 +104,16 @@ class RootConfig(Config):
     calib_head_only: bool = False       # True: only train exist/count heads during calibration tail
 
 
-@dataclass
-class ForcedConfig(Config):
-    root_ckpt: str = ""
-    batch_size: int = 128
-    lr: float = 5e-5
-    warmup_steps: int = 300
-    w_thomas: float = 0.0
-    val_topo_frac: float = 0.1          # share of SCC topologies held out for validation
-    only_solved_val: bool = True
-    m_dim: int = 128
-    n_u_layers: int = 2
-    max_ports: int = 8
-
-
 def as_bool(s):
     return str(s).lower() in ("1", "true", "yes", "y")
 
 
 def parse_config(argv=None):
-    pre = argparse.ArgumentParser(add_help=False)
-    pre.add_argument("--net", choices=("root", "forced"), required=True)
-    known, rest = pre.parse_known_args(argv)
-    C = RootConfig if known.net == "root" else ForcedConfig
     ap = argparse.ArgumentParser()
-    for f in fields(C):
+    for f in fields(Config):
         ap.add_argument(f"--{f.name}", type=as_bool if isinstance(f.default, bool) else type(f.default),
                         default=f.default)
-    return known.net, C(**vars(ap.parse_args(rest)))
+    return Config(**vars(ap.parse_args(argv)))
 
 
 # ---------------------------------------------------------------------------
@@ -602,18 +577,6 @@ class EMA:
             model.load_state_dict(backup)
 
 
-def set_train_mode(model):
-    if isinstance(model, ForcedNet):
-        # As the released forced networks were trained: the backbone stays in eval mode and the
-        # forcing count head is not reset, so after the first validation it trains in eval mode.
-        model.backbone.eval()
-        model.phi_psi.train()
-        model.a_eta.train()
-        model.u_omega.train()
-    else:
-        model.train()
-
-
 def describe_model(model):
     total = sum(p.numel() for p in model.parameters())
     trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
@@ -680,38 +643,26 @@ def check_labels(loader, device):
 # ---------------------------------------------------------------------------
 # 5. Modes
 # ---------------------------------------------------------------------------
-def run_train(net, cfg):
+def run_train(cfg):
     set_seed(cfg.seed)
     device = get_device()
     os.makedirs(cfg.out_dir, exist_ok=True)
-    if net == "root":
-        train_ds, train_loader = make_root_loader(cfg, SPLIT_TRAIN, train=True)
-        val_ds, val_loader = make_root_loader(cfg, SPLIT_VAL, train=False)
-        describe_root(train_ds, "train")
-        describe_root(val_ds, "val")
-        check_labels(val_loader, device)
-        if cfg.init_ckpt:
-            base = load_root_net(cfg.init_ckpt, device)
-            if base.arch["max_fp"] != cfg.max_fp:
-                raise ValueError(f"init_ckpt max_fp {base.arch['max_fp']} differs from max_fp {cfg.max_fp}")
-            for k, v in base.arch.items():
-                setattr(cfg, k, v)
-            model = RootNet(cfg).to(device)
-            model.load_state_dict(base.state_dict())
-            print(f"initialized root weights from {cfg.init_ckpt}", flush=True)
-        else:
-            model = RootNet(cfg).to(device)
-    else:
-        train_ds, train_loader = make_forced_loader(cfg, train=True, split="train")
-        val_ds, val_loader = make_forced_loader(cfg, train=False, split="val", only_solved=cfg.only_solved_val)
-        describe_forced(train_ds, "train")
-        describe_forced(val_ds, "val")
-        root = load_root_net(cfg.root_ckpt, device)
-        if root.arch["max_fp"] != cfg.max_fp:
-            raise ValueError(f"root max_fp {root.arch['max_fp']} differs from max_fp {cfg.max_fp}")
-        for k, v in root.arch.items():
+    train_ds, train_loader = make_root_loader(cfg, SPLIT_TRAIN, train=True)
+    val_ds, val_loader = make_root_loader(cfg, SPLIT_VAL, train=False)
+    describe_root(train_ds, "train")
+    describe_root(val_ds, "val")
+    check_labels(val_loader, device)
+    if cfg.init_ckpt:
+        base = load_scc_net(cfg.init_ckpt, device)
+        if base.arch["max_fp"] != cfg.max_fp:
+            raise ValueError(f"init_ckpt max_fp {base.arch['max_fp']} differs from max_fp {cfg.max_fp}")
+        for k, v in base.arch.items():
             setattr(cfg, k, v)
-        model = ForcedNet(root, cfg).to(device)
+        model = SCCNet(cfg).to(device)
+        model.load_state_dict(base.state_dict())
+        print(f"initialized SCCNet weights from {cfg.init_ckpt}", flush=True)
+    else:
+        model = SCCNet(cfg).to(device)
     write_json(os.path.join(cfg.out_dir, "config.json"), asdict(cfg))
     print(f"device {device}", flush=True)
 
@@ -719,8 +670,6 @@ def run_train(net, cfg):
     opt = build_optimizer(model, cfg)
     sched = build_scheduler(opt, cfg)
     ema = EMA(model, cfg.ema_decay)
-    # The forced networks were trained with a GradScaler (a no-op for bf16 without overflow).
-    scaler = torch.amp.GradScaler("cuda", enabled=net == "forced" and cfg.amp and device.type == "cuda")
     params = [p for p in model.parameters() if p.requires_grad]
     describe_model(model)
 
@@ -733,7 +682,6 @@ def run_train(net, cfg):
         ema.shadow = {k: v.to(device) for k, v in ck["ema"].items()}
         opt.load_state_dict(ck["opt"])
         sched.load_state_dict(ck["sched"])
-        scaler.load_state_dict(ck["scaler"])
         if cfg.infobatch and "sampler" in ck:
             train_loader.sampler.load_state_dict(ck["sampler"])
         start_epoch, best = ck["epoch"], ck["best"]
@@ -751,7 +699,7 @@ def run_train(net, cfg):
                   flush=True)
         else:
             epoch_steps = cfg.steps_per_epoch
-        set_train_mode(model)
+        model.train()
         window, n_window, epoch_sum, n_epoch = {}, 0, {}, 0
         for it, batch in enumerate(train_loader):
             batch = to_device(batch, device)
@@ -769,11 +717,9 @@ def run_train(net, cfg):
                 train_loader.sampler.update_scores(batch["idx"].detach().cpu().numpy(),
                                                    aux["per_sample_loss"].cpu().numpy())
             opt.zero_grad(set_to_none=True)
-            scaler.scale(loss).backward()
-            scaler.unscale_(opt)
+            loss.backward()
             logs["grad_norm"] = torch.nn.utils.clip_grad_norm_(params, cfg.grad_clip).detach()
-            scaler.step(opt)
-            scaler.update()
+            opt.step()
             sched.step(epoch, it, epoch_steps) if cfg.infobatch else sched.step()
             ema.update(model)
             for k, v in logs.items():
@@ -805,23 +751,21 @@ def run_train(net, cfg):
         score = overall["count_exact"] + overall["fp_recall"]     # not the validation loss, which overfits early
         if score > best:
             best = score
-            weights = {k: v for k, v in ema.shadow.items() if not k.startswith("backbone.")}
-            torch.save({"cfg": asdict(cfg), "weights": weights, "epoch": epoch + 1, "best": best}, best_path)
+            torch.save({"cfg": asdict(cfg), "weights": dict(ema.shadow), "epoch": epoch + 1, "best": best}, best_path)
         ckpt = {"model": model.state_dict(), "ema": ema.shadow, "opt": opt.state_dict(),
-                "sched": sched.state_dict(), "scaler": scaler.state_dict(), "epoch": epoch + 1,
-                "best": best, "cfg": asdict(cfg)}
+                "sched": sched.state_dict(), "epoch": epoch + 1, "best": best, "cfg": asdict(cfg)}
         if cfg.infobatch:
             ckpt["sampler"] = train_loader.sampler.state_dict()
         torch.save(ckpt, last_path)
 
-    # Optional uniform-prior calibration tail (RootNet only, disabled by default)
-    if net == "root" and cfg.calib_epochs > 0 and cfg.calib_cache:
+    # Optional uniform-prior calibration tail (disabled by default)
+    if cfg.calib_epochs > 0 and cfg.calib_cache:
         criterion.aux_scale = 1.0
         pre_calib_path = os.path.join(cfg.out_dir, "pre_calib_best.pt")
         if os.path.exists(best_path) and not os.path.exists(pre_calib_path):
             import shutil
             shutil.copy2(best_path, pre_calib_path)
-        calib_cfg = RootConfig(**asdict(cfg))
+        calib_cfg = Config(**asdict(cfg))
         calib_cfg.cache_dir = cfg.calib_cache
         calib_cfg.cache_weights = cfg.calib_cache_weights
         calib_cfg.steps_per_epoch = cfg.calib_steps
@@ -891,7 +835,7 @@ def run_train(net, cfg):
                   f" | ece {calib_tbl['ece']:.4f}", flush=True)
             append_csv(log_path, row)
             score = overall["count_exact"] + overall["fp_recall"]
-            weights = {k: v for k, v in c_ema.shadow.items() if not k.startswith("backbone.")}
+            weights = dict(c_ema.shadow)
             torch.save({"cfg": asdict(cfg), "weights": weights, "epoch": ep_idx, "best": score},
                        os.path.join(cfg.out_dir, "calib_last.pt"))
             if score > best:
@@ -899,44 +843,34 @@ def run_train(net, cfg):
                 torch.save({"cfg": asdict(cfg), "weights": weights, "epoch": ep_idx, "best": best}, best_path)
 
 
-def run_eval(net, cfg):
+def run_eval(cfg):
     set_seed(cfg.seed)
     device = get_device()
-    if net == "root":
-        if cfg.eval_split not in ROOT_SPLITS:
-            raise ValueError(f"eval_split must be one of {sorted(ROOT_SPLITS)}")
-        model = load_root_net(cfg.ckpt, device)
-        ds, loader = make_root_loader(cfg, ROOT_SPLITS[cfg.eval_split], train=False, max_samples=cfg.eval_max_samples)
-        describe_root(ds, cfg.eval_split)
-    else:
-        model = load_forced_net(cfg.ckpt, load_root_net(cfg.root_ckpt, device), device)
-        ds, loader = make_forced_loader(cfg, train=False, split=cfg.eval_split,
-                                        only_solved=cfg.eval_split == "val" and cfg.only_solved_val,
-                                        max_samples=cfg.eval_max_samples)
-        describe_forced(ds, cfg.eval_split)
+    if cfg.eval_split not in ROOT_SPLITS:
+        raise ValueError(f"eval_split must be one of {sorted(ROOT_SPLITS)}")
+    model = load_scc_net(cfg.ckpt, device)
+    ds, loader = make_root_loader(cfg, ROOT_SPLITS[cfg.eval_split], train=False, max_samples=cfg.eval_max_samples)
+    describe_root(ds, cfg.eval_split)
     losses, overall, grouped, calib = evaluate(model, SetCriterion(cfg), loader, device, cfg)
     print(f"checkpoint {cfg.ckpt}")
     print("loss    : " + " ".join(f"{k} {v:.4f}" for k, v in losses.items()))
     print("metrics : " + format_metrics(overall))
     print(f"existence ECE {calib['ece']:.4f}")
     os.makedirs(cfg.out_dir, exist_ok=True)
-    out_path = os.path.join(cfg.out_dir, f"eval_{net}_{cfg.eval_split}.json")
+    out_path = os.path.join(cfg.out_dir, f"eval_{cfg.eval_split}.json")
     write_json(out_path, {"checkpoint": cfg.ckpt, "split": cfg.eval_split, "samples": len(ds), "loss": losses,
                           "overall": overall, "by_group": grouped, "calibration": calib})
     print(f"wrote {out_path}")
 
 
 def main():
-    net, cfg = parse_config()
+    cfg = parse_config()
     if cfg.mode == "cache":
-        if net == "root":
-            build_root_cache(cfg.corpus_dir, cfg.cache_dir, cfg.max_fp)
-        else:
-            build_forced_cache(cfg.corpus_dir, cfg.cache_dir)
+        build_root_cache(cfg.corpus_dir, cfg.cache_dir, cfg.max_fp)
     elif cfg.mode == "train":
-        run_train(net, cfg)
+        run_train(cfg)
     elif cfg.mode == "eval":
-        run_eval(net, cfg)
+        run_eval(cfg)
     else:
         raise ValueError("mode must be cache, train or eval")
 

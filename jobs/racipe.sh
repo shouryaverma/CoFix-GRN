@@ -10,8 +10,8 @@
 # Builds certified RACIPE Hill ODE ensembles (all/ and attractor-matched/) and scores checkpoints at R = 0, 15.
 #
 # Usage:
-#   bash jobs/racipe.sh                 # Unified 3-seed ensemble (release/unified_seed{0,1,2}.pt, root-only)
-#   MODE=baseline bash jobs/racipe.sh   # Baseline Root+Forced 3-seed ensemble
+#   bash jobs/racipe.sh                      # Ours (Full: + L_inf & Rel-ODE) 3-seed ensemble
+#   MODE=ours_uniform bash jobs/racipe.sh    # Ours (Uniform, n<=6) 3-seed ensemble
 #   NO_CUDA=1 SCORE_WORKERS=8 bash jobs/racipe.sh
 
 set -euo pipefail
@@ -24,7 +24,7 @@ if command -v conda > /dev/null 2>&1; then
 fi
 export PYTHONPATH=$REPO PYTHONUNBUFFERED=1
 
-MODE=${MODE:-unified}
+MODE=${MODE:-ours_full}
 MODELS=${MODELS:-2000}
 SEED=${SEED:-0}
 OUT=${OUT:-$REPO/work/validation/racipe}
@@ -35,28 +35,18 @@ CUDA_FLAG=()
 [ -n "${NO_CUDA:-}" ] && CUDA_FLAG=(--no_cuda)
 stage() { echo "[$(date '+%F %T')] $*"; }
 
-if [ -n "${ROOT_CKPTS:-}" ]; then
-  read -r -a ROOT_ARGS <<< "$ROOT_CKPTS"
-  if [ -n "${FORCED_CKPTS:-}" ]; then
-    read -r -a FORCED_ARGS <<< "$FORCED_CKPTS"
-  else
-    FORCED_ARGS=(none)
-  fi
+if [ -n "${CKPTS:-}" ]; then
+  read -r -a CKPT_ARGS <<< "$CKPTS"
   TAG=${TAG:-custom}
-elif [ "$MODE" = "baseline" ]; then
-  ROOT_ARGS=("$RELEASE"/root_seed{0,1,2}.pt)
-  FORCED_ARGS=("$RELEASE"/forced_seed{0,1,2}.pt)
-  TAG=${TAG:-baseline}
+elif [ "$MODE" = "ours_uniform" ]; then
+  CKPT_ARGS=("$RELEASE"/ours_uniform_n6_seed{0,1,2}.pt)
+  TAG=${TAG:-ours_uniform_n6}
 else
-  ROOT_ARGS=("$RELEASE"/unified_seed{0,1,2}.pt)
-  FORCED_ARGS=(none)
-  TAG=${TAG:-unified}
+  CKPT_ARGS=("$RELEASE"/ours_full_seed{0,1,2}.pt)
+  TAG=${TAG:-ours_full}
 fi
 
-for f in "${ROOT_ARGS[@]}"; do [ -f "$f" ] || { echo "missing $f"; exit 1; }; done
-if [ "${FORCED_ARGS[0]}" != "none" ]; then
-  for f in "${FORCED_ARGS[@]}"; do [ -f "$f" ] || { echo "missing $f"; exit 1; }; done
-fi
+for f in "${CKPT_ARGS[@]}"; do [ -f "$f" ] || { echo "missing $f"; exit 1; }; done
 mkdir -p "$OUT" "$SCORES"
 
 stage "structure -> $SCORES/structure.txt"
@@ -72,7 +62,7 @@ for subset in all matched; do
     [ -f "$dest/summary.json" ] && continue
     stage "score $TAG ($subset, R = $R) -> $dest"
     python validation/scripts/validate.py score --data_dir "$OUT/$subset" \
-        --root "${ROOT_ARGS[@]}" --forced "${FORCED_ARGS[@]}" \
+        --ckpts "${CKPT_ARGS[@]}" \
         --refine_steps "$R" --out_dir "$dest" --table_cache_dir "$OUT/_tables_${subset}" \
         --workers "$SCORE_WORKERS" ${CUDA_FLAG[@]+"${CUDA_FLAG[@]}"}
   done

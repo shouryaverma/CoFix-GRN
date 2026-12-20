@@ -1,12 +1,13 @@
 """Composition pipeline for GRNs of any size.
 
-decompose_grn splits a GRN into SCCs ordered along the condensation DAG; walk_dag calls the root
-network on root SCCs and the forced network on every forced SCC once per consistent choice of
-parent fixed points; assemble_global_fps enumerates the consistent paths (the Jacobian is block
-lower-triangular, so global stability combines the per-SCC classes). Ensembles merge their members
-per SCC call; a Pipeline is an ensemble, one member being a single model. solve_dag runs the
-numerical solver along the same DAG. extract_case_labels goes the other way: from the global fixed
-points of a GRN to the labels of every branch (one SCC under one parent context).
+decompose_grn splits a GRN into SCCs ordered along the condensation DAG; walk_dag calls the unified
+SCC operator (SCCNet) on every SCC in its exact forced frame P' = P * u (u = 1 on roots, and constant
+upstream Hill product u per consistent choice of parent fixed points on downstream SCCs);
+assemble_global_fps enumerates the consistent paths (the Jacobian is block lower-triangular, so global
+stability combines the per-SCC classes). Ensembles merge their members per SCC call; a Pipeline is an
+ensemble, one member being a single model. solve_dag runs the numerical solver along the same DAG.
+extract_case_labels goes the other way: from the global fixed points of a GRN to the labels of every
+branch (one SCC under one parent context).
 """
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Tuple
@@ -17,7 +18,7 @@ import torch.nn as nn
 from scipy.optimize import linear_sum_assignment
 
 from data import EPS_BOX
-from model import FORCED_TOL, decode_position, decode_slots, load_forced_net, load_root_net, newton_refine
+from model import decode_position, decode_slots, load_scc_net, newton_refine
 from solver import prepare_params, root_properties, solve_draws
 from topology import feedback_loops, loop_class
 
@@ -197,13 +198,13 @@ def compute_forcing(dag, parent_id, child_id, parent_x, T, nh, F, dtype=np.float
     return u.astype(dtype)
 
 
-def infer_scc(scc, u, root, forced, device, refine_steps):
+def infer_scc(scc, u, model, device, refine_steps):
     """(x [n], stability class, existence probability) of every predicted fixed point: exactly the
     count head's k slots, filled in existence order with refined points distinct within DEDUP_TOL
     (a duplicate is kept only when fewer than k are distinct)."""
     batch = scc_batch(scc, u, device)
     with torch.no_grad():
-        out = root(batch) if np.all(np.abs(u - 1.0) < FORCED_TOL) else forced(batch)
+        out = model(batch)
     n = scc.n
     P, Kd, xmax = batch["P"].double(), batch["K"].double(), batch["xmax"].double()
     T, nh, F = batch["T"].double(), batch["nh"].double(), batch["F"].double()
@@ -267,8 +268,8 @@ def walk_dag(dag, T, nh, F, infer: Callable, dtype=np.float32):
     return branches
 
 
-def run_inference(dag, T, nh, F, root, forced, device, refine_steps):
-    return walk_dag(dag, T, nh, F, lambda scc, u: infer_scc(scc, u, root, forced, device, refine_steps))
+def run_inference(dag, T, nh, F, model, device, refine_steps):
+    return walk_dag(dag, T, nh, F, lambda scc, u: infer_scc(scc, u, model, device, refine_steps))
 
 
 # ---------------------------------------------------------------------------
@@ -407,7 +408,7 @@ def merge_outputs(outs, node_mask):
 
 
 class Ensemble(nn.Module):
-    """Root or forced members called on one SCC; records the count confidence of every call."""
+    """Unified SCCNet members called on one SCC; records the count confidence of every call."""
 
     def __init__(self, members, recorder):
         super().__init__()
@@ -422,21 +423,20 @@ class Ensemble(nn.Module):
         return out
 
 
-def load_ensemble(root_ckpts, forced_ckpts, device):
-    """(root ensemble, forced ensemble, recorder); forced member i runs on root member i."""
-    if len(root_ckpts) != len(forced_ckpts) or not root_ckpts:
-        raise ValueError("give as many forced checkpoints as root checkpoints")
+def load_ensemble(ckpts, device):
+    """(SCCNet ensemble, recorder) from one or more checkpoints."""
+    if not ckpts:
+        raise ValueError("give at least one checkpoint")
     recorder = CountRecorder()
-    roots = [load_root_net(p, device) for p in root_ckpts]
-    forced = [load_forced_net(q, r, device) for q, r in zip(forced_ckpts, roots)]
-    return Ensemble(roots, recorder).eval(), Ensemble(forced, recorder).eval(), recorder
+    members = [load_scc_net(p, device) for p in ckpts]
+    return Ensemble(members, recorder).eval(), recorder
 
 
 class Pipeline:
-    """Root and forced ensembles with refine_steps Newton steps per SCC (0: pure ML)."""
+    """Unified SCCNet ensemble with refine_steps Newton steps per SCC (0: pure ML)."""
 
-    def __init__(self, root_ckpts, forced_ckpts, device, refine_steps):
-        self.root, self.forced, self.recorder = load_ensemble(root_ckpts, forced_ckpts, device)
+    def __init__(self, ckpts, device, refine_steps):
+        self.model, self.recorder = load_ensemble(ckpts, device)
         self.device = device
         self.refine_steps = refine_steps
 
@@ -446,7 +446,7 @@ class Pipeline:
         self.recorder.reset()
         with torch.no_grad():
             dag = decompose_grn(adj, P, K, T, nh, F)
-            branches = run_inference(dag, T, nh, F, self.root, self.forced, self.device, self.refine_steps)
+            branches = run_inference(dag, T, nh, F, self.model, self.device, self.refine_steps)
             out = assemble_global_fps(dag, branches)
         out.update(dag=dag, branches=branches, n_calls=len(self.recorder.values))
         if confidence:

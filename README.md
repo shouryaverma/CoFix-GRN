@@ -1,70 +1,73 @@
 # Unified Compositional Neural Fixed-Point Solvers for Gene Regulatory Networks
 
-A compositional deep-learning framework that finds **all fixed points** (stable attractors and unstable saddles), their positions, and their linear stability for continuous Hill-kinetics gene regulatory networks (GRNs) of arbitrary DAG depth—without training a separate conditioning adapter and with finite-sample risk guarantees.
+A unified compositional deep-learning framework (`SCCNet`) that finds **all fixed points** (stable attractors and unstable saddles), their continuous positions, and their linear stability for continuous Hill-kinetics gene regulatory networks (GRNs) of arbitrary DAG depth—with finite-sample risk guarantees and zero-shot transfer to published biological networks.
 
 ---
 
-## 1. Mathematical Reduction & Key Ideas
+## 1. Mathematical Reduction & Method
 
 Any directed gene regulatory network governed by multiplicative shifted-Hill kinetics,
 $$\dot{x}_i = P_i \prod_{j \to i} H_{ji}(x_j) - K_i x_i = 0, \qquad H_{ji}(x_j) = \frac{1 + F_{ji}(x_j / T_{ji})^{n_{ji}}}{1 + (x_j / T_{ji})^{n_{ji}}},$$
 decomposes via **Tarjan's algorithm** into a condensation DAG of strongly connected components (SCCs):
 
-1. **Exact Forcing Invariance (`P' = P · u`):** Along any fixed-point branch $x_{\mathrm{up}}^*$ of upstream SCCs, all incoming cross-SCC edges collapse into a constant node-wise scalar $u_i = \prod_{j \to i} H_{ji}(x_{\mathrm{up},j}^*)$. Folding $u_i$ into the basal production rate $P_i' = P_i u_i$ maps every downstream SCC to the **exact same autonomous Hill ODE family** as a root SCC. One unified SCC neural operator (`RootNet`, `10.43M` parameters, `N_MAX = 10`, `16` DETR slots) therefore solves every module at every DAG depth—eliminating the frozen conditioning adapter (`ForcedNet`) and accelerating inference `1.18×–1.41×` on GPU (`1.25×–1.56×` on CPU).
-2. **Exact Compositional Assembly & Stability:** Evaluating SCCs in topological order yields exact global fixed-point counts $K_{\mathrm{global}} = \sum_b k_b$ and exact linear stability from the block-triangular global Jacobian ($\lambda(J) = \bigcup_m \lambda(J_{\mathrm{SCC}_m})$). Optional float64 damped Newton polishing (`R = 15` steps/SCC) refines coordinates to machine residual with analytical $\det(-J)$ verification.
-3. **Physics & Topological Supervision:** Alongside Brouwer degree parity ($\sum \operatorname{sgn}\det(-J) = +1$), odd-parity count prediction, and Thomas's first rule (no positive feedback loop $\Rightarrow k = 1$), two surgical loss terms remove the coordinate bottleneck on large and repressed genes:
-   - **Worst-gene ($L_\infty$) coordinate Huber loss:** $\max_{i \le n} \mathrm{Huber}_\delta(\hat{z}_i, z_i^*)$, directly penalizing single outlier genes that fail max-norm fixed-point Hausdorff distance (`FP-HD`).
-   - **Log-balanced relative ODE residual:** $r_i = f_i / (P_i' R_i + K_i x_i) = \tanh\!\big(\tfrac{1}{2}\log\frac{P_i' R_i}{K_i x_i}\big) \in [-1, 1]$, giving repressed OFF genes ($x_i / x_{\max} < 10^{-2}$) full gradient weight rather than vanishing under `ode_rhs / (K · x_max)`.
-4. **Data & Compute Efficiency (`4×` Fewer Simulations, `-20%` to `-29%` Steps):**
+1. **Exact Forcing Invariance (`P' = P · u`):** Along any fixed-point branch $x_{\mathrm{up}}^*$ of upstream SCCs, all incoming cross-SCC edges collapse into a constant node-wise scalar $u_i = \prod_{j \to i} H_{ji}(x_{\mathrm{up},j}^*)$. Folding $u_i$ into the basal production rate $P_i' = P_i u_i$ maps every downstream SCC to the **exact same autonomous Hill ODE family** as a root SCC. One unified SCC neural operator (`SCCNet`, `10.43M` parameters, `N_MAX = 10`, `16` DETR slots) therefore solves every module at every DAG depth.
+2. **Exact Compositional Assembly & Stability:** Evaluating SCCs in topological order yields exact global fixed-point counts $K_{\mathrm{global}} = \sum_b k_b$ (with ancestor-consistent diamond handling) and exact linear stability from the block-triangular global Jacobian ($\lambda(J) = \bigcup_m \lambda(J_{\mathrm{SCC}_m})$). Optional float64 damped Newton polishing (`R = 15` steps/SCC) refines coordinates to machine residual with analytical $\det(-J)$ verification.
+3. **Physics & Topological Supervision:** Alongside Brouwer degree parity ($\sum \operatorname{sgn}\det(-J) = +1$), odd-parity count prediction ($k \in \{1, 3, \dots, 15\}$), and Thomas's first rule (no positive feedback loop $\Rightarrow k = 1$), two coordinate/physics loss terms eliminate the continuous error bottleneck on large SCCs and repressed genes:
+   - **Worst-gene ($L_\infty$) coordinate Huber loss:** $\max_{i \le n} \mathrm{Huber}_\delta(\hat{z}_i, z_i^*)$, directly penalizing single outlier genes that dominate max-norm fixed-point Hausdorff distance (`FP-HD`).
+   - **Log-balanced relative ODE residual:** $r_i = f_i / (P_i' R_i + K_i x_i) = \tanh\!\big(\tfrac{1}{2}\log\frac{P_i' R_i}{K_i x_i}\big) \in [-1, 1]$, giving repressed OFF genes ($x_i / x_{\max} < 10^{-2}$) equal gradient signal rather than vanishing under `ode_rhs / (K · x_max)`.
+4. **Data & Compute Efficiency (`4.1×` Fewer Simulations, `-21%` to `-27%` Steps):**
    - **Physics-Residual Power-SBAL** scores cheap `8×–10×` unsolved `(G, θ, u)` pools on GPU using label-free ODE residuals, count-head entropy, and a non-hyperbolic tractability guard, enriching multistable (`k ≥ 3`) training samples `1.5×–2.4×` while preserving a uniform anti-shift floor plus a short uniform calibration tail.
-   - **Unbiased InfoBatch** dynamically prunes already-mastered samples with probability $r$ and rescales surviving easy-sample losses by $1/(1-r)$, cutting optimizer steps and wall-clock GPU time by `20%–29%` with lossless accuracy.
-5. **Certified Deployment (Learn-then-Test):** Ensemble uncertainty scores calibrate finite-sample deferral thresholds ($\delta = 0.10$) guaranteeing empirical count error $\le \alpha$ on accepted networks while deferring hard cases to the certified float64 solver.
+   - **Unbiased InfoBatch** dynamically prunes already-mastered samples with probability $r$ and rescales surviving easy-sample losses by $1/(1-r)$, cutting optimizer steps and wall-clock GPU time by `21%–27%` with lossless accuracy.
+5. **Certified Deployment (Learn-then-Test):** Ensemble uncertainty scores calibrate finite-sample deferral thresholds ($\delta = 0.10$) guaranteeing empirical count error $\le \alpha$ on accepted networks while deferring uncertain cases to the certified float64 solver.
 
 ---
 
 ## 2. Headline Results
 
-All reported confidence intervals and significance markers (`*`, paired 95% CI > 0 vs. Baseline) use 10,000-resample paired bootstrap (`seed = 0`) over identical test cases. **`SCC 9*, 10*` and `9+3*` contain strictly unseen SCC sizes (0 training or active-pool graphs with `n = 9, 10`).**
+All confidence intervals and significance markers (`*`, paired 95% CI > 0 vs. `Ours (Uniform, n≤6)`) use 10,000-resample paired bootstrap (`seed = 0`) over identical test cases. **`SCC 9*, 10*` and `9+3*` contain strictly unseen SCC sizes (0 training or active-pool graphs with `n = 9, 10`).**
 
-### 2.1 Synthetic Benchmarks (3-Seed Ensembles; Count Exact / Position FP-HD / Stability Acc)
+### 2.1 Synthetic Benchmarks (Count Exact / Position FP-HD / Stability Acc)
 
-| Method (3-seed) | `R` | Train (`6g`) | `6+6` (`12g`) | Unseen Pairs (`7–12g`) | Multi-SCC DAGs | Pairs (`n=7,8`) | **SCC 9–10\*** (Unseen) | **9+3\*** (Unseen) |
+| Method | `R` | Train (`6g`) | `6+6` (`12g`) | Unseen Pairs (`7–12g`) | Multi-SCC DAGs | Pairs (`n=7,8`) | **SCC 9–10\*** (Unseen) | **9+3\*** (Unseen) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| Baseline (Root+Forced, `n≤6`) | `0` | 0.842 / 0.835 / 0.867 | 0.708 / 0.479 / 0.629 | 0.773 / 0.654 / 0.762 | 0.742 / 0.720 / 0.797 | 0.712 / 0.503 / 0.616 | 0.551 / 0.510 / 0.480 | 0.517 / 0.501 / 0.468 |
-| Drop ForcedNet (Root-Only, `n≤6`) | `0` | 0.845 / 0.839 / 0.872\* | 0.702 / 0.498\* / 0.645\* | 0.775 / 0.667\* / 0.773\* | 0.743 / 0.728\* / 0.804\* | 0.716 / 0.517\* / 0.632\* | 0.551 / 0.510 / 0.480 | 0.520 / 0.502 / 0.467 |
-| **Unified Method (Ours)** | `0` | **0.855 / 0.861\* / 0.884\*** | 0.698 / **0.591\* / 0.717\*** | **0.786\* / 0.718\* / 0.808\*** | **0.756\* / 0.767\* / 0.828\*** | **0.738\* / 0.614\* / 0.712\*** | **0.854\* / 0.585\* / 0.744\*** | **0.718\* / 0.580\* / 0.654\*** |
-| Baseline (Root+Forced, `n≤6`) | `15` | 0.849 / 0.859 / 0.870 | 0.696 / 0.593 / 0.691 | 0.772 / 0.731 / 0.790 | 0.750 / 0.770 / 0.813 | 0.714 / 0.638 / 0.696 | 0.551 / 0.642 / 0.543 | 0.522 / 0.641 / 0.536 |
-| **Unified Method (Ours)** | `15` | **0.857 / 0.880\* / 0.889\*** | 0.690 / **0.624\* / 0.726\*** | **0.786\* / 0.751\* / 0.814\*** | **0.762\* / 0.800\* / 0.835\*** | **0.739\* / 0.677\* / 0.734\*** | **0.854\* / 0.652 / 0.774\*** | **0.700\* / 0.658 / 0.696\*** |
+| Whole-Network GNN (baseline) | `0` | 0.787 / 0.614 / 0.731 | 0.004 / 0.296 / 0.042 | 0.403 / 0.425 / 0.376 | — | — | — | — |
+| Compositional MLP (baseline) | `0` | 0.641 / 0.253 / 0.310 | 0.482 / 0.007 / 0.012 | 0.583 / 0.084 / 0.122 | 0.506 / 0.104 / 0.168 | — | — | — |
+| Ours w/o Count Head (3-seed) | `0` | 0.813 / 0.822 / 0.868 | 0.636 / 0.474 / 0.635 | 0.722 / 0.646 / 0.770 | 0.701 / 0.707 / 0.799 | — | — | — |
+| Ours (Uniform, `n≤6`, 3-seed) | `0` | 0.845 / 0.839 / 0.872 | **0.702** / 0.498 / 0.645 | 0.775 / 0.667 / 0.773 | 0.743 / 0.728 / 0.804 | 0.716 / 0.517 / 0.632 | 0.551 / 0.510 / 0.480 | 0.520 / 0.502 / 0.467 |
+| **Ours (Full: + $L_\infty$ & Rel-ODE, 3-seed)** | `0` | **0.855 / 0.861\* / 0.884\*** | 0.698 / **0.591\* / 0.717\*** | **0.786\* / 0.718\* / 0.808\*** | **0.756\* / 0.767\* / 0.828\*** | **0.738\* / 0.614\* / 0.712\*** | **0.854\* / 0.585\* / 0.744\*** | **0.718\* / 0.580\* / 0.654\*** |
+| Ours (Uniform, `n≤6`, 3-seed) | `15` | 0.851 / 0.860 / 0.875 | **0.700** / 0.598 / 0.701 | 0.777 / 0.734 / 0.797 | 0.750 / 0.775 / 0.819 | 0.718 / 0.635 / 0.703 | 0.551 / 0.642 / 0.543 | 0.522 / 0.639 / 0.533 |
+| **Ours (Full: + $L_\infty$ & Rel-ODE, 3-seed)** | `15` | **0.857 / 0.880\* / 0.889\*** | 0.690 / **0.624\* / 0.726\*** | **0.786\* / 0.751\* / 0.814\*** | **0.762\* / 0.800\* / 0.835\*** | **0.739\* / 0.677\* / 0.734\*** | **0.854\* / 0.652 / 0.774\*** | **0.700\* / 0.658 / 0.696\*** |
 
-*A monolithic Whole-Network GNN (`10.45M` params, `32` slots) drops to `0.00–0.05` exact count on networks of `≥ 9` genes (`paper/figures/fig2_compositional_generalization.pdf`).*
+*Always-1 Prior count exact: `0.476` on Unseen Pairs, `0.394` on Multi-SCC DAGs. Full 4-stage unified progression and isolated ablations are in `paper/results/table1_main_benchmarks.tex` and `paper/results/tableS1_isolated_ablations.tex`.*
 
 ### 2.2 Zero-Shot Transfer to Published Biological GRNs & RACIPE Cell-Fate Circuits (Zero Biological Training)
 
 | Method (3-seed) | `R` | 84 Real GRNs: All (`4,200`) | GRNs `SCC 2–6` (`57`) | GRNs `SCC 7–10` (`27`) | GRNs **`SCC 9–10*`** (`15`) | RACIPE Pooled (`4,000`, cnt/rec/srec) | RACIPE Shin Match |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| Baseline (Root+Forced, `n≤6`) | `0` | 0.837 / 0.562 / 0.785 | 0.925 / 0.865 / 0.934 | 0.650 / 0.284 / 0.471 | 0.693 / 0.297 / 0.456 | 0.331 / 0.252 / 0.352 | 0.760 / 0.218 / 0.356 |
-| **Unified Method (Ours)** | `0` | **0.867\* / 0.687\* / 0.856\*** | **0.938\* / 0.896\* / 0.953\*** | **0.717\* / 0.496\* / 0.652\*** | **0.768\* / 0.394\* / 0.647\*** | **0.374\* / 0.462\* / 0.661\*** | **0.773 / 0.576\* / 0.919\*** |
-| Baseline (Root+Forced, `n≤6`) | `15` | 0.847 / 0.737 / 0.850 | 0.936 / 0.910 / 0.949 | 0.659 / 0.579 / 0.640 | 0.703 / 0.471 / 0.611 | 0.327 / 0.511 / 0.695 | 0.760 / 0.603 / 0.919 |
-| **Unified Method (Ours)** | `15` | **0.872\* / 0.764\* / 0.882\*** | **0.942 / 0.922\* / 0.959\*** | **0.723\* / 0.618\* / 0.721\*** | **0.781\* / 0.526\* / 0.719\*** | **0.376\* / 0.557\* / 0.745\*** | **0.773 / 0.675 / 0.948\*** |
+| Ours (Uniform, `n≤6`) | `0` | 0.788 / 0.614 / 0.775 | 0.924 / 0.878 / 0.939 | 0.501 / 0.373 / 0.430 | 0.407 / 0.334 / 0.334 | 0.328 / 0.337 / 0.482 | 0.760 / 0.408 / 0.667 |
+| Ours (+ Active `n≤8` & Calib) | `0` | 0.861\* / 0.632\* / 0.832\* | 0.934\* / 0.885 / 0.946\* | 0.705\* / 0.400 / 0.591\* | 0.760\* / 0.363\* / 0.596\* | 0.367\* / 0.391\* / 0.539\* | **0.773** / 0.471\* / 0.674 |
+| **Ours (Full: + $L_\infty$ & Rel-ODE)** | `0` | **0.867\* / 0.687\* / 0.856\*** | **0.938\* / 0.896 / 0.953\*** | **0.717\* / 0.496\* / 0.652\*** | **0.768\* / 0.394\* / 0.647\*** | **0.374\* / 0.462\* / 0.661\*** | **0.773 / 0.576\* / 0.918\*** |
+| Ours (Uniform, `n≤6`) | `15` | 0.795 / 0.737 / 0.818 | 0.932 / 0.910 / 0.949 | 0.504 / 0.579 / 0.540 | 0.413 / 0.489 / 0.421 | 0.323 / 0.508 / 0.702 | 0.760 / 0.614 / 0.918 |
+| **Ours (Full: + $L_\infty$ & Rel-ODE)** | `15` | **0.872\* / 0.764\* / 0.882\*** | **0.942\* / 0.922\* / 0.959\*** | **0.723\* / 0.619\* / 0.721\*** | **0.781\* / 0.526\* / 0.719\*** | **0.376\* / 0.557\* / 0.745\*** | **0.773 / 0.675 / 0.948\*** |
 
-- ***Drosophila* Gap-Gene Models A & B:** Model B (`{Hb,Kni} → {Kr,Gt}`) achieves exact `1.000 / 1.000 / 1.000` across all 3 AP positions (`37%, 45%, 55%`); Model A doubles exact count (`0.333 → 0.667`).
+- ***Drosophila* Gap-Gene Models A & B:** Model B (`{Hb,Kni} → {Kr,Gt}`) achieves exact `1.000 / 1.000 / 1.000` across all 3 AP positions (`37%, 45%, 55%`); Model A achieves `0.667` exact count (doubling `0.333`).
 - **RACIPE Validation Protocol:** Two published multi-SCC biological switches—**Krumsiek et al. (2011)** myeloid differentiation (`11` genes, `8 → 3` SCCs) and **Shin et al. (2025)** colorectal tumorigenesis reversion switch (`15` genes, `3 → 2 → 7` SCCs + `KLF6 → BHLHE40`)—parameterized via the exact `RACIPELIB.c` half-functional rule (`maxN = 5`, `minF = 2`, `2,000` certified models each) and evaluated on both unfiltered (`all/`) and attractor-consistent (`matched/`) ensembles.
 - **Architectural Boundaries (documented transparently in `figS4`):** (i) Models use `16` DETR slots (`max_fp = 16`), capping recall on heavily saturated Boolean-limit circuits with `48–165` fixed points; (ii) across `284` Biodivine biological models (`≤ 200` genes), `93` (`32.7%`) have largest SCC `≤ 10` genes and `191` (`67.3%`) exceed `N_MAX = 10`.
 
 ### 2.3 From-Scratch `0.25×` Data Efficiency (`seed = 0`, Strictly Random Initialization)
 
-Training our unified method strictly from random initialization on **`568,490` solved systems** (`0.246×` Corpus A = **`4.07×` fewer**; **`4.31×` fewer** than Corpus A + D) with **`87,659` final optimizer steps** (`-27.0%` steps / `-25.7%` GPU time vs. matched Random `120,000` steps; `117,659` including both 15-epoch bootstrap scorers—still `< 120,000` and `2.04×` fewer than Baseline's `240,000`) surpasses both `1.0×` baselines and matched `0.25×` random training (`R = 0`):
+Training `SCCNet` strictly from random initialization on **`568,490` solved systems** (`0.246×` Corpus A = **`4.07×` fewer**) with **`87,659` final optimizer steps** (`-27.0%` steps / `-25.7%` GPU time vs. matched Random `120,000` steps; `117,659` including both 15-epoch bootstrap scorers—still `< 120,000`) outperforms both `Ours (Uniform 1.0×, n≤6)` and matched `0.25×` random training (`R = 0`):
 
 | Single-Seed Model (`seed = 0`) | Systems | Opt. Steps | Train (`6g`) | `6+6` (`12g`) | Unseen Pairs | **SCC 9–10\*** | 84 GRNs (All) | RACIPE Pooled |
 | :--- | ---: | ---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| Baseline (`1.0×`, Root+Forced) | 2,448,749 | 240,000 | 0.838/0.827/0.859 | 0.674/0.482/0.620 | 0.757/0.641/0.747 | 0.414/0.521/0.365 | 0.798/0.545/0.753 | 0.289/0.258/0.367 |
-| From-Scratch Random (`0.25×`, `n≤8`) | 572,381 | 120,000 | 0.831/0.842/0.871 | 0.694/0.579/0.713 | 0.761/0.704/0.793 | 0.778/0.600/0.708 | 0.833/0.663/0.840 | 0.332/0.417/0.624 |
-| **From-Scratch Active + InfoBatch (`0.25×`)** | **568,490** | **87,659** | **0.846/0.857\*/0.880\*** | **0.720\*/0.599\*/0.715\*** | **0.768/0.717\*†/0.801\*†** | **0.815\*†/0.585\*/0.731\*†** | **0.850\*†/0.672\*/0.849\*†** | **0.351\*†/0.466\*†/0.665\*†** |
+| Ours (Uniform `1.0×` Data, `n≤6`) | 2,310,945 | 120,000 | 0.839/0.833/0.863 | 0.686/0.507/0.654 | 0.764/0.661/0.764 | 0.414/0.521/0.365 | 0.775/0.607/0.760 | 0.292/0.329/0.477 |
+| Ours (From-Scratch `0.25×` Random, `n≤8`) | 572,381 | 120,000 | 0.831/0.842/0.871 | 0.694/0.579/0.713 | 0.761/0.704/0.793 | 0.778/**0.600**/0.708 | 0.833/0.663/0.840 | 0.332/0.417/0.624 |
+| **Ours (From-Scratch `0.25×` Active+InfoBatch, `n≤8`)** | **568,490** | **87,659** | **0.846/0.857\*/0.880\*** | **0.720\*/0.599\*/0.715\*** | **0.768/0.717\*†/0.801\*†** | **0.815\*†/0.585\*/0.731\*†** | **0.850\*†/0.672\*/0.849\*†** | **0.351\*†/0.466\*†/0.665\*†** |
 
 ### 2.4 Operational Efficiency: Inference Latency & Selective Deferral
 
-- **Single-case latency (interleaved 3-seed ensemble, `R = 0`):** Eliminating `ForcedNet` speeds up GPU inference `1.18×–1.41×` (`112.0 ms` vs. `158.3 ms` on `3+3`; `280.3 ms` vs. `389.9 ms` on `12`-gene Diamond DAG; vs. `251.6–647.3 ms` GPU DAG solver and `104 s – 301,000 s` projected CPU `HomotopyContinuation.jl`).
-- **Selective deferral (Learn-then-Test, $\delta = 0.10$, `R = 0`):** Reduces unseen-pair AURC by `-13.3%` (`0.0585 → 0.0507`) and train-pair AURC by `-17.3%` (`0.0345 → 0.0285`), expanding certified unseen coverage at $\alpha = 0.10$ from `62.0% → 66.8%` (`+4.8 pp`, empirical risk `0.061 ≤ 0.10`).
+- **Single-case latency (interleaved 3-seed `SCCNet` ensemble, `R = 0`):** `112.0 ms` on `3+3` (`2.25×` faster than `GPU Newton (DAG)` at `251.6 ms`), `119.8 ms` on `6+6` (`3.47×` faster than `GPU Newton (DAG)` at `415.0 ms`), and `280.3 ms` on `12`-gene Diamond DAG (`2.31×` faster than `GPU Newton (DAG)` at `647.3 ms`), compared to `104 s – 301,000 s` projected median CPU time for exact polyhedral `HomotopyContinuation.jl`.
+- **Selective deferral (Learn-then-Test, $\delta = 0.10$, `R = 0`):** Reduces unseen-pair AURC by `-10.4%` (`0.0566 → 0.0507`) and train-pair AURC by `-10.4%` (`0.0318 → 0.0285`) relative to `Ours (Uniform, n≤6)`, expanding certified unseen coverage at $\alpha = 0.10$ from `62.7% → 66.8%` (`+4.1 pp`, empirical risk `0.061 ≤ 0.10`).
 
 ---
 
@@ -72,14 +75,14 @@ Training our unified method strictly from random initialization on **`568,490` s
 
 ```text
 .
-├── model.py, solver.py, topology.py       # Unified RootNet (plus legacy ForcedNet), GPU/CPU float64 Newton + Brouwer solver, WL topology deduplication
-├── data.py, generate.py, train.py         # HDF/NPY caches, InfoBatchSampler, Power-SBAL active generation, L_inf + Rel-ODE + calibration tail training
+├── model.py, solver.py, topology.py       # Unified SCCNet (10.43M params), GPU/CPU float64 Newton + Brouwer solver, WL topology deduplication
+├── data.py, generate.py, train.py         # NPY caches, InfoBatchSampler, dataset generation, L_inf + Rel-ODE + calibration tail training
 ├── compositions.py, assemble.py           # SCC condensation, branch assembly, exact forcing invariance P' = P * u, Newton polish
-├── evaluate.py, baselines.py, analysis.py # Pipeline evaluation, root-only / solver / MLP baselines, paired bootstrap, timing, Learn-then-Test deferral
+├── evaluate.py, baselines.py, analysis.py # Pipeline evaluation, MLP/threshold/solver baselines, paired bootstrap, timing, Learn-then-Test deferral
 ├── real_grn.py                            # 84 Biodivine published biological GRNs builder & evaluator
 ├── homotopy/                              # Julia HomotopyContinuation.jl polyhedral homotopy baseline
 ├── validation/                            # Published cell-fate models (Krumsiek 2011, Shin 2025, T-cell/lymphopoiesis), RACIPE builder & scorer
-├── jobs/                                  # Clean reproduction scripts (data, train, train_from_scratch, evaluate, racipe, baselines, homotopy, timing)
+├── jobs/                                  # Clean reproduction scripts (data, gen_active_scc, train, train_from_scratch, evaluate, racipe, baselines, homotopy, timing)
 ├── paper/
 │   ├── schematics.py                      # Generates PNAS Figure 1 (fig1_method_schematic.{pdf,png})
 │   ├── figures.py                         # Generates Figures 2–5, SI Figures S1–S4, and booktabs LaTeX/CSV Tables 1–2, S1–S3
@@ -100,11 +103,10 @@ Pretrained `.pt` weights are packaged in `release/` for Zenodo deposition (exclu
 
 | File | Role | Size | SHA-256 (prefix) |
 | :--- | :--- | ---: | :--- |
-| **`unified_seed{0,1,2}.pt`** | **Recommended 3-seed Unified `RootNet` ensemble (`n ≤ 8`, no `ForcedNet`)** | 41.8 MB ea | `e8a67923`, `2436c7ce`, `d057d4d1` |
-| **`unified_from_scratch_025x_seed0.pt`** | **From-scratch `0.25×`-data Unified `RootNet` (`568k` systems, random init)** | 41.8 MB | `94d02cf5` |
-| `root_seed{0,1,2}.pt` | Baseline `RootNet` (`Corpus A`, `n ≤ 6`) | 41.8 MB ea | `f0a96929`, `f8c261c9`, `92991c53` |
-| `forced_seed{0,1,2}.pt` | Baseline frozen-adapter `ForcedNet` (`Corpus D`, kept for ablation parity) | 9.6 MB ea | `4ba5a27c`, `1cc855b2`, `9fbf73d8` |
-| `whole.pt` | Baseline monolithic Whole-Network GNN (`32` slots, `Corpus A + W`) | 41.9 MB | `7640f689` |
+| **`ours_full_seed{0,1,2}.pt`** | **Recommended 3-seed `Ours (Full: + L∞ & Rel-ODE)` unified `SCCNet` ensemble (`n ≤ 8`)** | 41.8 MB ea | `e8a67923`, `2436c7ce`, `d057d4d1` |
+| **`ours_from_scratch_025x_seed0.pt`** | **From-scratch `0.25×`-data `SCCNet` (`568k` systems, random init)** | 41.8 MB | `94d02cf5` |
+| `ours_uniform_n6_seed{0,1,2}.pt` | Uniform `n ≤ 6` unified `SCCNet` ensemble (Corpus A) | 41.8 MB ea | `f0a96929`, `f8c261c9`, `92991c53` |
+| `baseline_whole_gnn.pt` | Baseline monolithic Whole-Network GNN (`32` slots, Corpus A + W) | 41.9 MB | `7640f689` |
 
 Verify downloaded checkpoints:
 ```bash
@@ -126,11 +128,10 @@ export PYTHONPATH=$PWD
 pytest -q tests/
 ```
 
-### Quick Inference with the Recommended Unified 3-Seed Ensemble
+### Quick Inference with the Recommended 3-Seed `SCCNet` Ensemble
 ```bash
-python baselines.py pipeline \
-  --root release/unified_seed0.pt release/unified_seed1.pt release/unified_seed2.pt \
-  --forced none \
+python evaluate.py pipeline \
+  --ckpts release/ours_full_seed0.pt release/ours_full_seed1.pt release/ours_full_seed2.pt \
   --eval_dir work/full/compositions/test_6p6 \
   --refine_steps 0 \
   --out_csv out_6p6_r0.csv
@@ -147,8 +148,8 @@ PYTHONPATH=$PWD python paper/figures.py
 # 1. Build synthetic corpora, test/cal pairs & DAGs, and n = 7..10 unseen-SCC benchmarks
 bash jobs/data.sh
 
-# 2. Train the Unified 3-seed ensemble (active n<=8 + InfoBatch + L_inf/Rel-ODE + calib tail)
-for s in 0 1 2; do bash jobs/train.sh unified "$s"; done
+# 2. Train the Ours (Full) 3-seed unified SCCNet ensemble (active n<=8 + InfoBatch + L_inf/Rel-ODE + calib tail)
+for s in 0 1 2; do bash jobs/train.sh ours_full "$s"; done
 
 # 3. Train strictly from scratch on 0.25x data (reuses work/active_025x/cache_active for seeds 1 & 2)
 SEED=0 bash jobs/train_from_scratch.sh
@@ -156,7 +157,7 @@ SEED=1 bash jobs/train_from_scratch.sh
 SEED=2 bash jobs/train_from_scratch.sh
 
 # 4. Evaluate synthetic pairs/DAGs, unseen SCCs, 84 real GRNs, gap genes, and selective deferral
-bash jobs/evaluate.sh unified
+bash jobs/evaluate.sh ours_full
 
 # 5. Run RACIPE zero-shot biological validation (Krumsiek 2011 & Shin 2025)
 bash jobs/racipe.sh

@@ -1,7 +1,8 @@
-"""Root and forced networks, and the Hill ODE shared with the loss, the solver and inference.
+"""Unified SCC fixed-point neural operator (SCCNet) and the Hill ODE shared with loss, solver, and inference.
 
-RootNet maps a parameterised SCC to its fixed-point set. ForcedNet does the same for an SCC under
-constant forcing u from its parent SCCs, on a frozen RootNet backbone.
+SCCNet maps any parameterised strongly connected component (SCC)—autonomous or under constant upstream
+forcing u folded into effective production P' = P * u—to its complete set of fixed points, positions,
+characteristic polynomials, stability classes, and odd fixed-point count.
 """
 import math
 from types import SimpleNamespace
@@ -17,11 +18,7 @@ LOG_SPAN = -math.log(LOG_EPS)
 CHARPOLY_SCALE = 10.0                     # symlog charpoly targets are divided by this
 NODE_FEATURES = 11
 PAIR_FEATURES = 11
-FORCED_TOL = 1e-5                         # a gene with |u - 1| above this is forced
-PORT_T, PORT_NH, PORT_F = 1.0, 2.0, 2.0   # constant port edge descriptors; the forcing is u itself
-MAX_COUNT_FORCED = 32                     # count classes 0..32 of the forced count head
 ARCH_FIELDS = ("d_model", "n_gnn_layers", "n_attn_layers", "n_dec_layers", "n_heads", "dropout", "max_fp")
-FORCED_MODULES = ("phi_psi", "a_eta", "u_omega", "forcing_count_head")
 
 
 # ---------------------------------------------------------------------------
@@ -293,9 +290,9 @@ class CountHead(nn.Module):
 
 
 # ---------------------------------------------------------------------------
-# 4. Root network
+# 4. Unified SCC network
 # ---------------------------------------------------------------------------
-class RootNet(nn.Module):
+class SCCNet(nn.Module):
     """Per slot: exist_logit, stab_logit, pos (log-scaled box fraction), charpoly.
     Per graph: count_logit, stable_count_logit."""
 
@@ -315,7 +312,7 @@ class RootNet(nn.Module):
         self.charpoly_head = MLP(2 * d, d, N_MAX)
         self.count_head = CountHead(d, cfg.max_fp, cfg.max_fp, cfg.dropout)
         self.stable_count_head = CountHead(d, cfg.max_fp, cfg.max_fp, cfg.dropout)
-        self.count_detach = bool(cfg.count_detach)    # False: the count loss also trains the backbone
+        self.count_detach = bool(getattr(cfg, "count_detach", False))
         self.arch = {k: getattr(cfg, k) for k in ARCH_FIELDS}
 
     def encode(self, batch):
@@ -353,211 +350,13 @@ class RootNet(nn.Module):
 
 
 # ---------------------------------------------------------------------------
-# 5. Forced network
+# 5. Checkpoints and decoding
 # ---------------------------------------------------------------------------
-def forcing_ports(u, n, max_ports):
-    """Port slots: every forced gene, strongest |log u| first.
-    Returns gene [B, L] (-1 inactive), u, T, nh, F [B, L] and mask [B, L]."""
-    B = u.shape[0]
-    dev = u.device
-    gene = torch.full((B, max_ports), -1, dtype=torch.long, device=dev)
-    pu = torch.zeros((B, max_ports), dtype=torch.float32, device=dev)
-    mask = torch.zeros((B, max_ports), dtype=torch.bool, device=dev)
-    for b in range(B):
-        nb = int(n[b].item())
-        u_b = u[b, :nb]
-        idxs = ((u_b - 1.0).abs() > FORCED_TOL).nonzero(as_tuple=False).squeeze(1)
-        if idxs.numel() == 0:
-            continue
-        idxs = idxs[u_b[idxs].clamp_min(1e-9).log().abs().argsort(descending=True)]
-        k = min(idxs.numel(), max_ports)
-        gene[b, :k] = idxs[:k]
-        pu[b, :k] = u_b[idxs[:k]]
-        mask[b, :k] = True
-
-    def const(v):
-        return torch.full((B, max_ports), v, dtype=torch.float32, device=dev)
-
-    return gene, pu, const(PORT_T), const(PORT_NH), const(PORT_F), mask
-
-
-def forcing_stats(u, node_mask):
-    """(max |log u|, mean |log u| over forced genes, forced share) [B, 3]."""
-    forced_f = (((u - 1.0).abs() > FORCED_TOL) & node_mask).float()
-    n_forced = forced_f.sum(dim=1)
-    n_f = node_mask.float().sum(dim=1).clamp_min(1.0)
-    a = u.clamp_min(1e-9).log().abs() * forced_f
-    return torch.stack([a.max(dim=1).values, a.sum(dim=1) / n_forced.clamp_min(1.0), n_forced / n_f], dim=1)
-
-
-class PortMessage(nn.Module):
-    """m_k = MLP(u_k, z, h_{b_k}, log T / 3, n / 5, log F / 5) for every port."""
-
-    def __init__(self, d, m, dropout):
-        super().__init__()
-        self.net = MLP(2 * d + 4, d, m, n_layers=3, dropout=dropout)
-
-    def forward(self, u, z, h_b, port_T, port_nh, port_F):
-        B, L = u.shape
-        xi = torch.stack([port_T.clamp_min(1e-6).log() / 3.0, port_nh / 5.0,
-                          port_F.clamp_min(1e-6).log() / 5.0], dim=-1)
-        z_exp = z.unsqueeze(1).expand(B, L, z.shape[-1])
-        return self.net(torch.cat([u.unsqueeze(-1), z_exp, h_b, xi], dim=-1))
-
-
-class PortAggregate(nn.Module):
-    """DeepSets: masked mean of rho(m_k), then phi and LayerNorm."""
-
-    def __init__(self, m, dropout):
-        super().__init__()
-        self.rho = MLP(m, m, m, n_layers=2, dropout=dropout)
-        self.phi = MLP(m, m, m, n_layers=2, dropout=dropout)
-        self.norm = nn.LayerNorm(m)
-
-    def forward(self, msg, port_mask):
-        e = self.rho(msg)
-        msk = port_mask.unsqueeze(-1).float()
-        return self.norm(self.phi((e * msk).sum(1) / msk.sum(1).clamp_min(1.0)))
-
-
-class FilmInjection(nn.Module):
-    """Adds (gamma - 1) * h_g + beta at every port gene g, with gamma, beta from M."""
-
-    def __init__(self, m, d):
-        super().__init__()
-        self.gamma_mlp = nn.Linear(m, d)
-        self.beta_mlp = nn.Linear(m, d)
-
-    def forward(self, h, M, port_gene, port_mask):
-        B, N, d = h.shape
-        gamma = 1.0 + self.gamma_mlp(M)
-        beta = self.beta_mlp(M)
-        delta = torch.zeros_like(h)
-        msk = port_mask.float()
-        rows = torch.arange(B, device=h.device)
-        for k in range(port_gene.shape[1]):
-            gene = port_gene[:, k].clamp(min=0)
-            inc = ((gamma - 1.0) * h[rows, gene] + beta) * msk[:, k].unsqueeze(-1)
-            delta.scatter_add_(1, gene.view(B, 1, 1).expand(B, 1, d), inc.unsqueeze(1))
-        return h + delta
-
-
-class Conditioner(nn.Module):
-    """Conditioned embeddings (z, h) from the root embeddings, the port message M and the root
-    network's own fixed-point portrait of the SCC."""
-
-    def __init__(self, d, m, K, n_layers, dropout):
-        super().__init__()
-        self.portrait_proj = MLP(K * (1 + NUM_STABILITY + N_MAX), d, d, n_layers=2)
-        self.cond_proj = nn.Linear(m + d, d)
-        self.film = FilmInjection(m, d)
-        self.gnn_layers = nn.ModuleList([GraphNetBlock(d, dropout) for _ in range(n_layers)])
-        self.graph_update = MLP(2 * d, d, d)
-        self.graph_norm = nn.LayerNorm(d)
-
-    def forward(self, z0, h0, e0, edge_mask, node_mask, M, exist0, stab0, pos0, port_gene, port_mask):
-        B, N, _ = h0.shape
-        K = exist0.shape[1]
-        pos0 = pos0 * node_mask.unsqueeze(1).to(pos0.dtype)    # padded genes carry no position
-        if pos0.shape[-1] < N_MAX:
-            pad = torch.zeros(B, K, N_MAX - pos0.shape[-1], device=pos0.device, dtype=pos0.dtype)
-            pos0 = torch.cat([pos0, pad], dim=-1)
-        else:
-            pos0 = pos0[..., :N_MAX]
-        portrait = self.portrait_proj(
-            torch.cat([exist0, stab0.flatten(1), pos0.flatten(1)], dim=-1).detach())
-        h = h0 + self.cond_proj(torch.cat([M, portrait], dim=-1)).unsqueeze(1)
-        h = self.film(h, M, port_gene, port_mask)
-        for layer in self.gnn_layers:
-            h, _ = layer(h, e0, edge_mask, node_mask)
-        nm = node_mask.unsqueeze(-1).float()
-        mean_h = (h * nm).sum(1) / nm.sum(1).clamp_min(1.0)
-        return self.graph_norm(z0 + self.graph_update(torch.cat([z0, mean_h], dim=-1))), h
-
-
-class ForcingCountHead(nn.Module):
-    """Count logits from the sorted existence probabilities, z, the forcing statistics and the Thomas class."""
-
-    def __init__(self, d, K, max_count, dropout):
-        super().__init__()
-        self.mlp = MLP(K + d + 6, d, max_count + 1, n_layers=3, dropout=dropout)
-
-    def forward(self, exist_logit, z, u_stats, tc_onehot):
-        probs = torch.sigmoid(exist_logit).sort(dim=1, descending=True).values
-        return self.mlp(torch.cat([probs, z, u_stats, tc_onehot], dim=-1))
-
-
-class ForcedNet(nn.Module):
-    """Frozen root network (backbone) + port messages (phi_psi), aggregation (a_eta), conditioning
-    (u_omega) and the forcing count head; slots are decoded by the backbone's decoder and heads."""
-
-    def __init__(self, root, cfg):
-        super().__init__()
-        self.backbone = root
-        for p in root.parameters():
-            p.requires_grad_(False)
-        root.eval()
-        d, m, K = cfg.d_model, cfg.m_dim, cfg.max_fp
-        self.max_ports = cfg.max_ports
-        self.phi_psi = PortMessage(d, m, cfg.dropout)
-        self.a_eta = PortAggregate(m, cfg.dropout)
-        self.u_omega = Conditioner(d, m, K, cfg.n_u_layers, cfg.dropout)
-        self.forcing_count_head = ForcingCountHead(d, K, MAX_COUNT_FORCED, cfg.dropout)
-
-    def forward(self, batch):
-        bb = self.backbone
-        node_mask = batch["node_mask"]
-        edge_mask = batch["adj"] != 0
-        dev = node_mask.device.type
-        with torch.no_grad():
-            h0, e0, z0 = bb.encode(batch)
-            s0 = bb.decoder(z0, h0, node_mask)
-            with torch.autocast(device_type=dev, enabled=False):
-                s0, h0, z0, e0 = s0.float(), h0.float(), z0.float(), e0.float()
-                exist0 = bb.exist_head(s0).squeeze(-1)
-                stab0 = bb.stab_head(s0)
-                pos0 = torch.sigmoid(bb.pos_head(s0, h0))
-        gene, pu, pT, pnh, pF, pmask = forcing_ports(batch["u"], batch["n"], self.max_ports)
-        B, N = node_mask.shape
-        idx = gene.clamp_min(0).clamp_max(N - 1)
-        h_b = h0[torch.arange(B, device=h0.device).unsqueeze(1).expand(B, gene.shape[1]), idx]
-        M = self.a_eta(self.phi_psi(pu, z0, h_b, pT, pnh, pF), pmask)
-        z, h = self.u_omega(z0, h0, e0, edge_mask, node_mask, M, exist0, stab0, pos0, gene, pmask)
-        with torch.autocast(device_type=dev, enabled=False):
-            s = bb.decoder(z, h, node_mask).float()
-            z = z.float()
-            out = bb.heads(s, h.float(), z, batch["has_pos_fb"])
-        tc = Fnn.one_hot((batch["tc"] - 1).clamp(0, 2), num_classes=3).float()
-        out["count_logit"] = self.forcing_count_head(
-            out["exist_logit"].detach(), z.detach(), forcing_stats(batch["u"], node_mask), tc)
-        return out
-
-
-# ---------------------------------------------------------------------------
-# 6. Checkpoints and decoding
-# ---------------------------------------------------------------------------
-def load_root_net(path, device):
-    """Root network of a release-format checkpoint {"cfg", "weights", "epoch", "best"}."""
+def load_scc_net(path, device):
+    """Load SCCNet from a release-format checkpoint {"cfg", "weights", "epoch", "best"}."""
     ck = torch.load(path, map_location=device, weights_only=False)
-    net = RootNet(SimpleNamespace(**ck["cfg"]))
+    net = SCCNet(SimpleNamespace(**ck["cfg"]))
     net.load_state_dict(ck["weights"])
-    return net.to(device).eval()
-
-
-def load_forced_net(path, root, device):
-    """Forced network of a release-format checkpoint, attached to `root` (shared, frozen)."""
-    ck = torch.load(path, map_location=device, weights_only=False)
-    cfg = SimpleNamespace(**ck["cfg"])
-    if cfg.d_model != root.arch["d_model"] or cfg.max_fp != root.arch["max_fp"]:
-        raise ValueError(f"{path} does not fit the given root network")
-    net = ForcedNet(root, cfg)
-    w = ck["weights"]
-    other = [k for k in w if k.split(".")[0] not in FORCED_MODULES]
-    if other:
-        raise ValueError(f"{path}: keys outside {FORCED_MODULES}: {other[:5]}")
-    for name in FORCED_MODULES:
-        prefix = name + "."
-        getattr(net, name).load_state_dict({k[len(prefix):]: v for k, v in w.items() if k.startswith(prefix)})
     return net.to(device).eval()
 
 

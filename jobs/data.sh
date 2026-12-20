@@ -4,11 +4,11 @@
 #   nohup bash jobs/data.sh > logs/data/data.out 2>&1 &
 #
 # 1. Corpus A on the GPU (generate.py root, preset corpus_a), then its cache.
-# 2. CPU tasks, JOBS at a time, one thread each: Corpus D (6 jobs), the composition test and
-#    calibration sets of SCC pairs and of DAGs, the gap gene networks, Corpus W (500 train, 5 val
-#    and 2 test shards of 2000 cases).
-# 3. Corpus D and Corpus W caches.
-# Data in work/full/, logs in logs/data/.
+# 2. CPU tasks, JOBS at a time, one thread each: the composition test and calibration sets of SCC
+#    pairs and of DAGs, the gap gene networks, Corpus W (500 train, 5 val, 2 test shards).
+# 3. Corpus W cache.
+# 4. Large-SCC topologies (n = 7..10) and frozen unseen-SCC benchmarks.
+# Data in work/full/ and work/large_scc/, logs in logs/data/.
 
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")/.." && pwd)
@@ -26,18 +26,14 @@ if [ ! -f "$DATA/corpusA/cache/.done" ]; then
   stage "Corpus A -> $LOG/corpusA.log"
   python generate.py root --preset corpus_a --out_dir "$DATA/corpusA" --device cuda \
       --workers $(( NPROC > 12 ? 12 : NPROC )) > "$LOG/corpusA.log" 2>&1
-  python train.py --net root --mode cache --corpus_dir "$DATA/corpusA" --cache_dir "$DATA/corpusA/cache" \
+  python train.py --mode cache --corpus_dir "$DATA/corpusA" --cache_dir "$DATA/corpusA/cache" \
       > "$LOG/corpusA_cache.log" 2>&1
   touch "$DATA/corpusA/cache/.done"
 fi
 
 # ---------------------------------------------------------------------------- 2. CPU tasks
 tasks() {
-  local j=0 i=0 pair shape spec
-  for pair in 3:3 3:3 3:3 3:3 2:4 4:2; do
-    echo "forced $j ${pair%:*} ${pair#*:}"
-    j=$(( j + 1 ))
-  done
+  local i=0 shape spec
   for shape in 3p3 2p4 4p2 3p4 4p3 4p4 3p5 5p3 4p5 5p5 6p6; do
     echo "pair test_$shape $(( 3101 + i ))"
     echo "pair cal_$shape $(( 4101 + i ))"
@@ -60,12 +56,6 @@ tasks() {
 run_task() {
   local kind=$1 cache=$DATA/corpusA/cache comp=$DATA/compositions
   case $kind in
-    forced)
-      local j=$2 na=$3 nb=$4
-      [ -f "$DATA/corpusD/.done_$j" ] && return 0
-      python generate.py forced --corpus_cache "$cache" --out_dir "$DATA/corpusD" --split train \
-          --na "$na" --nb "$nb" --n_cases 10000 --shard_size 1000 --shard_offset $(( j * 1000 )) \
-          --seed $(( 500 + j )) --no_cuda > "$LOG/corpusD_$j.log" 2>&1 && touch "$DATA/corpusD/.done_$j" ;;
     pair)
       local name=$2 seed=$3 shape=${2#*_}
       [ -f "$comp/$name/.done" ] && return 0
@@ -99,16 +89,10 @@ if [ "$status" -ne 0 ]; then
   exit "$status"
 fi
 
-# ---------------------------------------------------------------------------- 3. caches
-if [ ! -f "$DATA/corpusD/cache/.done" ]; then
-  stage "Corpus D cache -> $LOG/corpusD_cache.log"
-  python train.py --net forced --mode cache --corpus_dir "$DATA/corpusD" --cache_dir "$DATA/corpusD/cache" \
-      > "$LOG/corpusD_cache.log" 2>&1
-  touch "$DATA/corpusD/cache/.done"
-fi
+# ---------------------------------------------------------------------------- 3. Corpus W cache
 if [ ! -f "$DATA/corpusW/cache/.done" ]; then
   stage "Corpus W cache -> $LOG/corpusW_cache.log"
-  python train.py --net root --mode cache --corpus_dir "$DATA/corpusW" --cache_dir "$DATA/corpusW/cache" \
+  python train.py --mode cache --corpus_dir "$DATA/corpusW" --cache_dir "$DATA/corpusW/cache" \
       --max_fp 32 > "$LOG/corpusW_cache.log" 2>&1
   touch "$DATA/corpusW/cache/.done"
 fi

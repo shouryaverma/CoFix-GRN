@@ -1,26 +1,20 @@
 """Baselines and ablations on the composition datasets. Every command writes the per-case CSV and JSON
-summary of evaluate.py, so analysis.py bootstrap and paper/results.py read the outputs like any run.
+summary of evaluate.py, so analysis.py bootstrap and paper/figures.py read the outputs like any run.
 
     python baselines.py train_mlp --cache_dir work/full/corpusA/cache --out_dir work/train/mlp_seed0
-    python baselines.py pipeline --root release/root_seed0.pt release/root_seed1.pt release/root_seed2.pt \
-        --forced none --eval_dir work/full/compositions/test_6p6 --refine_steps 0 \
-        --out_csv logs/eval/root_only/test_6p6_r0.csv
-    python baselines.py pipeline --root work/train/mlp_seed0/best.pt --forced none \
+    python baselines.py pipeline --ckpts work/train/mlp_seed0/best.pt \
         --eval_dir work/full/compositions/test_6p6 --refine_steps 0 --out_csv logs/eval/mlp/test_6p6_r0.csv
-    python baselines.py pipeline --root release/root_seed0.pt release/root_seed1.pt release/root_seed2.pt \
-        --forced release/forced_seed0.pt release/forced_seed1.pt release/forced_seed2.pt --decode all \
-        --eval_dir work/full/compositions/test_6p6 --refine_steps 0 --out_csv logs/eval/decode_all/test_6p6_r0.csv
+    python baselines.py pipeline --ckpts release/ours_full_seed0.pt release/ours_full_seed1.pt release/ours_full_seed2.pt \
+        --decode all --eval_dir work/full/compositions/test_6p6 --refine_steps 0 \
+        --out_csv logs/eval/decode_all/test_6p6_r0.csv
     python baselines.py prior --cache_dir work/full/corpusA/cache --eval_dir work/full/compositions/test_6p6 \
         --out_csv logs/eval/prior/test_6p6_r0.csv
     python baselines.py solver --scope dag --budget 8 --eval_dir work/full/compositions/test_6p6 \
         --out_csv logs/eval/solver_dag_b8/test_6p6_r0.csv
 
 Runs and what each removes from the method
-  root_only          the forced network: every SCC goes to the root network with production P * u (a
-                     constant forcing only rescales production, so this is the same fixed-point problem
-                     without the forcing-specific network)
-  mlp                message passing: a residual MLP on the flattened padded SCC with the root network's
-                     outputs, set loss, slots and training budget, composed like root_only
+  mlp                message passing: a residual MLP on the flattened padded SCC with SCCNet's
+                     outputs, set loss, slots and training budget, composed along the DAG
   decode_all         the odd-count constraint: k is the argmax over every count
   decode_threshold   the count head: k is the number of slots with existence probability above 0.5
   prior              the parameters: per SCC the most frequent count of its (genes, Thomas class) among the
@@ -28,7 +22,7 @@ Runs and what each removes from the method
   solver_<scope>_b<B>  learning: one round of the label solver from B random seeds, no corner seeds, per SCC
                      along the DAG (dag, assemble.solve_dag) or on the whole network (whole)
 The confidence column of pipeline runs is the probability of the decoded odd count, as in the release.
-Elsewhere: the whole-network GNN (evaluate.py whole), always one fixed point (paper/results.py), Newton
+Elsewhere: the whole-network GNN (evaluate.py whole), always one fixed point (paper/figures.py), Newton
 from random seeds (fp_hits_random of every run), single seeds against the ensemble (jobs/evaluate.sh).
 """
 import argparse
@@ -51,9 +45,9 @@ from assemble import (DEDUP_TOL, CountRecorder, Ensemble, assemble_global_fps, d
 from data import (CASE_KEYS, N_MAX, NUM_STABILITY, SPLIT_TRAIN, SPLIT_VAL, case_fixed_points, describe_root,
                   make_root_loader, open_root_cache)
 from evaluate import case_row, load_cases, pick_device, seeded_generator, write_rows
-from model import FORCED_TOL, decode_position, load_forced_net, load_root_net, newton_refine
+from model import decode_position, load_scc_net, newton_refine
 from solver import SolverConfig, solve_draws
-from train import (EMA, RootConfig, SetCriterion, append_csv, as_bool, autocast_ctx, build_optimizer,
+from train import (EMA, Config, SetCriterion, append_csv, as_bool, autocast_ctx, build_optimizer,
                    build_scheduler, check_labels, describe_model, format_metrics, get_device, set_seed, to_device,
                    write_json)
 from train import evaluate as evaluate_split
@@ -63,16 +57,16 @@ from train import evaluate as evaluate_split
 # 1. MLP set predictor (no graph structure)
 # ---------------------------------------------------------------------------
 @dataclass
-class MLPConfig(RootConfig):
+class MLPConfig(Config):
     arch: str = "mlp"
-    hidden: int = 1472                  # about the root network's 10.4M parameters at 4 layers
+    hidden: int = 1472                  # about SCCNet's 10.4M parameters at 4 layers
     layers: int = 4
 
 
 class MLPNet(nn.Module):
     """The padded SCC flattened into one vector (per gene log P, log K, log xmax, mask; per ordered pair
     activation, repression, log T, n, log F; the positive-loop flag), a residual MLP, and every output of
-    RootNet read off one linear layer. Not permutation invariant: the ablation of message passing."""
+    SCCNet read off one linear layer. Not permutation invariant: the ablation of message passing."""
 
     def __init__(self, cfg):
         super().__init__()
@@ -107,7 +101,7 @@ class MLPNet(nn.Module):
         h = self.inp(self.features(batch))
         for blk in self.blocks:
             h = h + blk(h)
-        # outputs in float32 under bf16 autocast, as RootNet's heads
+        # outputs in float32 under bf16 autocast, as SCCNet's heads
         with torch.autocast(device_type=h.device.type, enabled=False):
             o = self.out(self.norm(h.float()))
         B, K, S = o.shape[0], self.K, NUM_STABILITY
@@ -212,25 +206,25 @@ def train_mlp(cfg):
                     "sched": sched.state_dict(), "epoch": epoch + 1, "best": best, "cfg": asdict(cfg)}, last_path)
 
 
-def load_root_model(path, device):
-    """RootNet or MLPNet of a release-format checkpoint."""
+def load_scc_model(path, device):
+    """SCCNet or MLPNet of a release-format checkpoint."""
     ck = torch.load(path, map_location=device, weights_only=False)
     if ck["cfg"].get("arch") != "mlp":
-        return load_root_net(path, device)
+        return load_scc_net(path, device)
     net = MLPNet(SimpleNamespace(**ck["cfg"]))
     net.load_state_dict(ck["weights"])
     return net.to(device).eval()
 
 
 # ---------------------------------------------------------------------------
-# 2. Pipeline variants: root-only composition, other count decodings, other root models
+# 2. Pipeline variants: alternative count decodings and backbone architectures
 # ---------------------------------------------------------------------------
-def infer_decoded(scc, u, root, forced, device, refine_steps, decode):
+def infer_decoded(scc, u, model, device, refine_steps, decode):
     """assemble.infer_scc with k from another decoding: 'all' (argmax over every count) or 'threshold'
     (slots with existence probability above 0.5)."""
     batch = scc_batch(scc, u, device)
     with torch.no_grad():
-        out = root(batch) if np.all(np.abs(u - 1.0) < FORCED_TOL) else forced(batch)
+        out = model(batch)
     n_slots = out["exist_logit"].shape[1]
     if decode == "all":
         k_head = int(out["count_logit"].float()[0].argmax().item())
@@ -262,28 +256,19 @@ def infer_decoded(scc, u, root, forced, device, refine_steps, decode):
 
 
 class BaselinePipeline:
-    """Root models (RootNet or MLPNet, one or an ensemble); forced networks, or 'none' for the root models
-    on every SCC; decoding 'odd' (the release), 'all' or 'threshold'."""
+    """Unified SCC models (SCCNet or MLPNet, one or an ensemble) with decoding 'odd' (the release),
+    'all', or 'threshold'."""
 
-    def __init__(self, root_ckpts, forced_ckpts, device, refine_steps, decode):
+    def __init__(self, ckpts, device, refine_steps, decode):
         self.device, self.refine_steps, self.decode = device, refine_steps, decode
         self.recorder = CountRecorder()
-        roots = [load_root_model(p, device) for p in root_ckpts]
-        self.root = Ensemble(roots, self.recorder).eval()
-        if forced_ckpts == ["none"]:
-            self.forced = self.root
-        else:
-            if len(forced_ckpts) != len(roots):
-                raise ValueError("give one forced checkpoint per root checkpoint, or --forced none")
-            if any(isinstance(r, MLPNet) for r in roots):
-                raise ValueError("a forced network needs RootNet members; use --forced none with an MLP")
-            self.forced = Ensemble([load_forced_net(q, r, device) for q, r in zip(forced_ckpts, roots)],
-                                   self.recorder).eval()
+        members = [load_scc_model(p, device) for p in ckpts]
+        self.model = Ensemble(members, self.recorder).eval()
 
     def infer(self, scc, u):
         if self.decode == "odd":
-            return infer_scc(scc, u, self.root, self.forced, self.device, self.refine_steps)
-        return infer_decoded(scc, u, self.root, self.forced, self.device, self.refine_steps, self.decode)
+            return infer_scc(scc, u, self.model, self.device, self.refine_steps)
+        return infer_decoded(scc, u, self.model, self.device, self.refine_steps, self.decode)
 
     def predict(self, adj, P, K, T, nh, F):
         self.recorder.reset()
@@ -295,7 +280,7 @@ class BaselinePipeline:
 
 def run_pipeline(args):
     device = pick_device(args.no_cuda)
-    pipe = BaselinePipeline(args.root, args.forced, device, args.refine_steps, args.decode)
+    pipe = BaselinePipeline(args.ckpts, device, args.refine_steps, args.decode)
     ds, N = load_cases(args)
     gen = seeded_generator(device, args.baseline_seed)
     rows = []
@@ -420,8 +405,7 @@ def main(argv=None):
         p.add_argument("--no_cuda", action="store_true")
 
     p = sub.add_parser("pipeline", help="composed pipeline variants")
-    p.add_argument("--root", nargs="+", required=True, help="RootNet or MLPNet checkpoints (an ensemble)")
-    p.add_argument("--forced", nargs="+", required=True, help="one per root checkpoint, or none")
+    p.add_argument("--ckpts", nargs="+", required=True, help="SCCNet or MLPNet checkpoints (an ensemble)")
     p.add_argument("--decode", choices=("odd", "all", "threshold"), default="odd")
     common(p, True)
     p = sub.add_parser("prior", help="topology prior of the count")

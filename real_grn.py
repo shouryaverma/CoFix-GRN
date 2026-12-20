@@ -5,8 +5,7 @@ states of the published Boolean model as a qualitative reference.
     git clone --depth 1 https://github.com/sybila/biodivine-boolean-models work/real/sources/bbm
     python real_grn.py build --sources work/real/sources/bbm --out_dir work/real/networks --draws 50 --workers 16
     python real_grn.py evaluate --data_dir work/real/networks \
-        --root release/root_seed0.pt release/root_seed1.pt release/root_seed2.pt \
-        --forced release/forced_seed0.pt release/forced_seed1.pt release/forced_seed2.pt \
+        --ckpts release/ours_full_seed0.pt release/ours_full_seed1.pt release/ours_full_seed2.pt \
         --refine_steps 0 --out_dir logs/real/ensemble_r0
 
 build
@@ -522,8 +521,8 @@ def run_build(args):
 class RealPipeline:
     """assemble.Pipeline with one-gene SCCs solved exactly and a cap on the SCC calls of one network."""
 
-    def __init__(self, root_ckpts, forced_ckpts, device, refine_steps, max_calls):
-        self.root, self.forced, self.recorder = load_ensemble(root_ckpts, forced_ckpts, device)
+    def __init__(self, ckpts, device, refine_steps, max_calls):
+        self.model, self.recorder = load_ensemble(ckpts, device)
         self.device, self.refine_steps, self.max_calls = device, refine_steps, max_calls
         self.calls = 0
 
@@ -534,7 +533,7 @@ class RealPipeline:
         if scc.n == 1:
             return one_gene_points(scc.P[0] * u[0], scc.K[0], scc.adj_intra[0, 0], scc.T[0, 0], scc.nh[0, 0],
                                    scc.F[0, 0])
-        return infer_scc(scc, u, self.root, self.forced, self.device, self.refine_steps)
+        return infer_scc(scc, u, self.model, self.device, self.refine_steps)
 
     def predict(self, adj, P, K, T, nh, F):
         self.recorder.reset()
@@ -652,7 +651,7 @@ def pooled(groups, out_dir):
 
 def run_evaluate(args):
     device = pick_device(args.no_cuda)
-    pipe = RealPipeline(args.root, args.forced, device, args.refine_steps, args.max_calls)
+    pipe = RealPipeline(args.ckpts, device, args.refine_steps, args.max_calls)
     gen = seeded_generator(device, args.baseline_seed)
     args.out = Path(args.out_dir)
     args.out.mkdir(parents=True, exist_ok=True)
@@ -727,8 +726,7 @@ def main(argv=None):
     p.add_argument("--device", default="cpu")
     p = sub.add_parser("evaluate", help="the pipeline against the ground truth, zero-shot")
     p.add_argument("--data_dir", required=True)
-    p.add_argument("--root", nargs="+", required=True)
-    p.add_argument("--forced", nargs="+", required=True)
+    p.add_argument("--ckpts", nargs="+", required=True)
     p.add_argument("--refine_steps", type=int, required=True)
     p.add_argument("--out_dir", required=True)
     p.add_argument("--networks", nargs="*", default=None, help="network names (default: all)")

@@ -1,4 +1,4 @@
-"""GPU-accelerated Physics-Residual Power-SBAL active dataset generator for RootNet (n=3..8).
+"""GPU-accelerated Physics-Residual Power-SBAL active dataset generator for SCCNet (n=2..8).
 
 Draws topologies strictly from SPLIT_TRAIN ONLY:
   - n in {3, 4, 5, 6}: work/full/corpusA/cache (g_split == SPLIT_TRAIN)
@@ -33,7 +33,7 @@ from data import (EPS_BOX, N_MAX, ROOT_REPORT_KEYS, SPLIT_TRAIN, SPLIT_VAL,
                   open_root_cache, report_root_cache, verify_root_cache)
 from generate import HILL_WEIGHTS, quantize, sample_params
 from model import (decode_charpoly, decode_position, decode_slots, graph_rate_scale, hill_residual,
-                   load_root_net)
+                   load_scc_net)
 from solver import SolverConfig, solve_draws
 import topology
 
@@ -519,7 +519,7 @@ def generate_dataset(args):
     models = None
     if args.active_ckpt:
         ckpt_paths = [p.strip() for p in args.active_ckpt.split(",") if p.strip()]
-        models = [load_root_net(p, device) for p in ckpt_paths]
+        models = [load_scc_net(p, device) for p in ckpt_paths]
         print(f"Loaded {len(models)} scoring model(s): {ckpt_paths} (brouwer_max_n={args.brouwer_max_n})", flush=True)
 
     # Default SolverConfig has seeds (96, 128, 160, 192, 224, 256, 288, 320, 352) for n = 2..10

@@ -1,13 +1,12 @@
 """Scores of the methods against the labels of composition datasets.
 
-    python evaluate.py pipeline --root release/root_seed0.pt release/root_seed1.pt release/root_seed2.pt \
-        --forced release/forced_seed0.pt release/forced_seed1.pt release/forced_seed2.pt \
+    python evaluate.py pipeline --ckpts release/ours_full_seed0.pt release/ours_full_seed1.pt release/ours_full_seed2.pt \
         --eval_dir work/full/compositions/test_6p6 --refine_steps 0 \
         --out_csv logs/eval/ensemble/test_6p6_r0.csv
-    python evaluate.py whole --ckpt release/whole.pt --eval_dir work/full/compositions/test_6p6 \
+    python evaluate.py whole --ckpt release/baseline_whole_gnn.pt --eval_dir work/full/compositions/test_6p6 \
         --refine_steps 0 --out_csv logs/eval/whole/test_6p6_r0.csv
-    python evaluate.py gap_gene --root release/root_seed0.pt --forced release/forced_seed0.pt \
-        --data_base work/full/real_grn --refine_steps 0 --out_json logs/eval/seed0/gap_gene_r0.json
+    python evaluate.py gap_gene --ckpts release/ours_full_seed0.pt release/ours_full_seed1.pt release/ours_full_seed2.pt \
+        --data_base work/full/real_grn --refine_steps 0 --out_json logs/eval/ensemble/gap_gene_r0.json
     python evaluate.py homotopy --data_root work/full/compositions --hc_root work/homotopy \
         --sets test_3p3 test_4p4 test_5p5 test_6p6 --max_cases 100 --out logs/homotopy/summary
 
@@ -31,7 +30,7 @@ from scipy.optimize import linear_sum_assignment
 from assemble import Pipeline, SccNode, infer_scc
 from compositions import GAP_GENES, GAP_POSITIONS
 from data import CASE_KEYS, case_fixed_points, load_composition, n_cases
-from model import load_root_net, newton_refine
+from model import load_scc_net, newton_refine
 from solver import cluster_roots, make_seeds, prepare_params, root_properties
 
 STABLE_CLASSES = (0, 1)
@@ -172,7 +171,7 @@ def load_cases(args):
 
 def run_pipeline(args):
     device = pick_device(args.no_cuda)
-    pipe = Pipeline(args.root, args.forced, device, args.refine_steps)
+    pipe = Pipeline(args.ckpts, device, args.refine_steps)
     ds, N = load_cases(args)
     gen = seeded_generator(device, args.baseline_seed)
     rows = []
@@ -191,7 +190,7 @@ def predict_whole(model, adj, P, K, T, nh, F, refine_steps, device):
                    P=np.asarray(P).astype(np.float32), K=np.asarray(K).astype(np.float32),
                    T=np.asarray(T).astype(np.float32), nh=np.asarray(nh).astype(np.float32),
                    F=np.asarray(F).astype(np.float32))
-    kept = infer_scc(node, np.ones(n, dtype=np.float32), model, None, device, refine_steps)
+    kept = infer_scc(node, np.ones(n, dtype=np.float32), model, device, refine_steps)
     if not kept:
         return np.zeros((0, n), dtype=np.float32), np.zeros(0, dtype=np.int64)
     return np.stack([x for x, _, _ in kept]).astype(np.float32), np.array([s for _, s, _ in kept], dtype=np.int64)
@@ -199,7 +198,7 @@ def predict_whole(model, adj, P, K, T, nh, F, refine_steps, device):
 
 def run_whole(args):
     device = pick_device(args.no_cuda)
-    model = load_root_net(args.ckpt, device)
+    model = load_scc_net(args.ckpt, device)
     ds, N = load_cases(args)
     gen = seeded_generator(device, args.baseline_seed)
     rows = []
@@ -220,7 +219,7 @@ def _state_line(tag, j, x, s, genes, P, K):
 
 def run_gap_gene(args):
     device = pick_device(args.no_cuda)
-    pipe = Pipeline(args.root, args.forced, device, args.refine_steps)
+    pipe = Pipeline(args.ckpts, device, args.refine_steps)
     gen = seeded_generator(device, args.baseline_seed)
     out = {"config": vars(args), "models": {}}
     for m in (("A", "B") if args.model == "both" else (args.model,)):
@@ -362,9 +361,8 @@ def main(argv=None):
         p.add_argument("--baseline_seed", type=int, default=0)
         p.add_argument("--no_cuda", action="store_true")
 
-    p = sub.add_parser("pipeline", help="root and forced networks (one model or an ensemble)")
-    p.add_argument("--root", nargs="+", required=True)
-    p.add_argument("--forced", nargs="+", required=True, help="one per root checkpoint")
+    p = sub.add_parser("pipeline", help="unified SCC network (one model or an ensemble)")
+    p.add_argument("--ckpts", nargs="+", required=True)
     p.add_argument("--eval_dir", required=True)
     p.add_argument("--out_csv", required=True)
     p.add_argument("--max_cases", type=int, default=None)
@@ -376,8 +374,7 @@ def main(argv=None):
     p.add_argument("--max_cases", type=int, default=None)
     common(p)
     p = sub.add_parser("gap_gene", help="Drosophila gap gene networks")
-    p.add_argument("--root", nargs="+", required=True)
-    p.add_argument("--forced", nargs="+", required=True)
+    p.add_argument("--ckpts", nargs="+", required=True)
     p.add_argument("--data_base", required=True, help="directory with gap_gene_model_a/ and gap_gene_model_b/")
     p.add_argument("--model", choices=("A", "B", "both"), default="both")
     p.add_argument("--out_json", required=True)

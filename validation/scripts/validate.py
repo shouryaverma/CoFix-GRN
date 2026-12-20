@@ -3,8 +3,7 @@ the released networks on them.
 
     python validation/scripts/validate.py build --cases 200
     python validation/scripts/validate.py score \
-        --root release/root_seed0.pt release/root_seed1.pt release/root_seed2.pt \
-        --forced release/forced_seed0.pt release/forced_seed1.pt release/forced_seed2.pt \
+        --ckpts release/ours_full_seed0.pt release/ours_full_seed1.pt release/ours_full_seed2.pt \
         --refine_steps 0 --out_dir logs/validation/ensemble_r0
 
 build  Every rule is a threshold function of its regulators (network.threshold_network). A parameter set
@@ -41,10 +40,9 @@ import torch.nn.functional as tf
 
 from network import (LOGS, ROOT, V_MAX, V_MIN, assignments, components, fixed_points, gnn_networks,
                      threshold_form, threshold_network, torch_device)
-from assemble import CountRecorder, Ensemble, assemble_global_fps, decompose_grn, infer_scc, walk_dag
+from assemble import assemble_global_fps, decompose_grn, infer_scc, walk_dag
 from data import CASE_KEYS, case_fixed_points, load_composition, n_cases, save_composition
 from evaluate import case_metrics, match_fixed_points, random_seed_hits, seeded_generator
-from model import load_root_net
 
 from solver import cluster_roots, prepare_params, root_properties
 
@@ -472,7 +470,7 @@ def score_sccs(case, table, pipe, tol):
         truth = table[(scc.scc_id, u.tobytes())][0]
         if scc.n > 1:
             with torch.no_grad():
-                pred = infer_scc(scc, u, pipe.root, pipe.forced, pipe.device, pipe.refine_steps)
+                pred = infer_scc(scc, u, pipe.model, pipe.device, pipe.refine_steps)
             row = fp_metrics([p[0] for p in pred], [p[1] for p in pred], [t[0] for t in truth],
                              [t[1] for t in truth], tol, scc.n)
             row.update(scc_size=scc.n, forced=int(bool(scc.parents)))
@@ -487,11 +485,11 @@ _WORKER_PIPE = None
 _WORKER_CFG = None
 
 
-def _init_score_worker(root_ckpts, forced_ckpts, refine_steps, max_calls, tol):
+def _init_score_worker(ckpts, refine_steps, max_calls, tol):
     global _WORKER_PIPE, _WORKER_CFG
     torch.set_num_threads(1)
     dev = torch.device("cpu")
-    _WORKER_PIPE = build_pipeline(root_ckpts, forced_ckpts, dev, refine_steps, max_calls)
+    _WORKER_PIPE = real_grn.RealPipeline(ckpts, dev, refine_steps, max_calls)
     _WORKER_CFG = (tol, refine_steps, dev)
 
 
@@ -555,7 +553,7 @@ def score_network(d, pipe, args, gen, device):
         ctx = mp.get_context("spawn")
         rows, scc_rows = [], []
         with ctx.Pool(workers, initializer=_init_score_worker,
-                      initargs=(args.root, args.forced, args.refine_steps, args.max_calls, args.tol)) as pool:
+                      initargs=(args.ckpts, args.refine_steps, args.max_calls, args.tol)) as pool:
             for r_chunk, s_chunk in pool.imap(_score_chunk, tasks):
                 rows.extend(r_chunk)
                 scc_rows.extend(s_chunk)
@@ -647,24 +645,10 @@ def write_csv(path, rows):
         w.writerows(rows)
 
 
-def build_pipeline(root_ckpts, forced_ckpts, device, refine_steps, max_calls):
-    """RealPipeline with optional --forced none (unified RootNet-only mode)."""
-    if not forced_ckpts or [str(p).lower() for p in forced_ckpts] == ["none"]:
-        pipe = object.__new__(real_grn.RealPipeline)
-        recorder = CountRecorder()
-        roots = [load_root_net(p, device) for p in root_ckpts]
-        ens = Ensemble(roots, recorder).eval()
-        pipe.root = pipe.forced = ens
-        pipe.recorder = recorder
-        pipe.device, pipe.refine_steps, pipe.max_calls, pipe.calls = device, refine_steps, max_calls, 0
-        return pipe
-    return real_grn.RealPipeline(root_ckpts, forced_ckpts, device, refine_steps, max_calls)
-
-
 def run_score(args):
     device = torch_device(args.no_cuda)
-    pipe = None if getattr(args, "workers", 1) > 1 else build_pipeline(
-        args.root, args.forced, device, args.refine_steps, args.max_calls)
+    pipe = None if getattr(args, "workers", 1) > 1 else real_grn.RealPipeline(
+        args.ckpts, device, args.refine_steps, args.max_calls)
     gen = seeded_generator(device, args.seed)
     args.out_dir.mkdir(parents=True, exist_ok=True)
     dirs = sorted(p.parent for p in args.data_dir.glob("*/meta.json"))
@@ -715,8 +699,7 @@ def main():
     p.add_argument("--no_cuda", action="store_true")
     p = sub.add_parser("score", help="the pipeline against the ground truth")
     p.add_argument("--data_dir", type=Path, default=CASES_DIR)
-    p.add_argument("--root", nargs="+", required=True)
-    p.add_argument("--forced", nargs="+", default=["none"], help="forced checkpoints or 'none' for unified RootNet")
+    p.add_argument("--ckpts", nargs="+", required=True)
     p.add_argument("--refine_steps", type=int, required=True)
     p.add_argument("--out_dir", type=Path, required=True)
     p.add_argument("--tol", type=float, default=0.5, help="matching tolerance in decades")

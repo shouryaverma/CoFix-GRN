@@ -4,10 +4,9 @@
         --out logs/eval/bootstrap_ensemble_seed0.txt
     python analysis.py select --log_root logs/eval --runs seed0 seed1 seed2 ensemble --alphas 0.05 0.1 \
         --delta 0.1 --out logs/eval/select
-    python analysis.py timing --root release/root_seed0.pt --forced release/forced_seed0.pt \
-        --ensemble_root release/root_seed0.pt release/root_seed1.pt release/root_seed2.pt \
-        --ensemble_forced release/forced_seed0.pt release/forced_seed1.pt release/forced_seed2.pt \
-        --whole_ckpt release/whole.pt --data_root work/full/compositions \
+    python analysis.py timing --ckpt release/ours_full_seed0.pt \
+        --ensemble release/ours_full_seed0.pt release/ours_full_seed1.pt release/ours_full_seed2.pt \
+        --whole_ckpt release/baseline_whole_gnn.pt --data_root work/full/compositions \
         --sets test_3p3 test_4p4 test_5p5 test_6p6 --max_cases 100 --devices cuda cpu --out logs/timing/timing
 
 bootstrap reads <log_root>/<run>/<set>_r<R>.csv (evaluate.py) for R = 0 and 15; cases are
@@ -41,7 +40,7 @@ from scipy.stats import binom
 from assemble import Pipeline, solve_dag
 from data import case_fixed_points, load_composition, n_cases
 from evaluate import case_metrics, predict_whole
-from model import load_root_net
+from model import load_scc_net
 from solver import LABEL_CONFIG, SolverConfig, solve_draws
 
 TRAIN_SHAPES = ("3p3", "2p4", "4p2")
@@ -277,14 +276,14 @@ def build_methods(args):
     methods = {}
     for dev in (torch.device(d) for d in args.devices):
         for R in (0, 15):
-            pipe = Pipeline([args.root], [args.forced], dev, R)
+            pipe = Pipeline([args.ckpt], dev, R)
             methods[(f"pipeline_r{R}", dev.type)] = lambda c, i, p=pipe, d=dev: timed(lambda: pipeline_points(p, c), d)
-            if args.ensemble_root:
-                ens = Pipeline(args.ensemble_root, args.ensemble_forced, dev, R)
+            if args.ensemble:
+                ens = Pipeline(args.ensemble, dev, R)
                 methods[(f"ensemble_r{R}", dev.type)] = (
                     lambda c, i, p=ens, d=dev: timed(lambda: pipeline_points(p, c), d))
         if args.whole_ckpt:
-            whole = load_root_net(args.whole_ckpt, dev)
+            whole = load_scc_net(args.whole_ckpt, dev)
             for R in (0, 15):
                 methods[(f"whole_r{R}", dev.type)] = (
                     lambda c, i, w=whole, r=R, d=dev: timed(lambda: predict_whole(w, *c, r, d), d))
@@ -346,8 +345,6 @@ def time_summary(rows, devices):
 
 
 def run_timing(args):
-    if len(args.ensemble_root) != len(args.ensemble_forced):
-        raise ValueError("--ensemble_root and --ensemble_forced need the same number of checkpoints")
     torch.set_num_threads(args.cpu_threads)
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -419,10 +416,8 @@ def main(argv=None):
     p.add_argument("--delta", type=float, default=0.1)
     p.add_argument("--out", required=True)
     p = sub.add_parser("timing")
-    p.add_argument("--root", required=True)
-    p.add_argument("--forced", required=True)
-    p.add_argument("--ensemble_root", nargs="*", default=[])
-    p.add_argument("--ensemble_forced", nargs="*", default=[])
+    p.add_argument("--ckpt", required=True)
+    p.add_argument("--ensemble", nargs="*", default=[])
     p.add_argument("--whole_ckpt", default="")
     p.add_argument("--data_root", required=True)
     p.add_argument("--sets", nargs="+", required=True)

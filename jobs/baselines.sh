@@ -1,13 +1,12 @@
 #!/bin/bash
-# Baselines and ablations of baselines.py on the composition test sets (SCC pairs and DAGs), R = 0 and 15
-# for the learned runs, then the bootstrap of the ensemble against each learned ablation; needs
-# jobs/data.sh and the release.
+# Baselines and structural ablations of baselines.py on the composition test sets (SCC pairs and DAGs),
+# R = 0 and 15 for learned runs, then paired bootstrap against the unified ensemble; needs jobs/data.sh.
 #
 #   nohup bash jobs/baselines.sh > logs/baselines/baselines.out 2>&1 &
 #
-# GPU, in parallel: root_only, decode_all, decode_threshold (release ensemble), and mlp (trained into
-# work/train/mlp_seed0 with the root network's budget, then evaluated root-only). CPU, in parallel, 4
-# threads each: prior, solver_dag_b8, solver_dag_b32, solver_whole_b8, solver_whole_b32. Outputs
+# GPU, in parallel: decode_all, decode_threshold (unified ensemble), and mlp (trained into
+# work/train/mlp_seed0 with SCCNet's budget, composed along the DAG). CPU, in parallel, 4 threads
+# each: prior, solver_dag_b8, solver_dag_b32, solver_whole_b8, solver_whole_b32. Outputs
 # logs/eval/<run>/<set>_r<R>.{csv,json,log} (prior and solver: r0 only); finished files are skipped.
 
 set -euo pipefail
@@ -23,12 +22,11 @@ MLP=$REPO/work/train/mlp_seed0
 SHAPES="3p3 2p4 4p2 3p4 4p3 4p4 3p5 5p3 4p5 5p5 6p6"
 DAGS="chain333 chain444 chain3333 fanout333 fanin333 diamond3333"
 SETS=$(for s in $SHAPES; do echo "test_$s"; done; for d in $DAGS; do echo "test_dag_$d"; done)
-ROOTS=("$RELEASE"/root_seed{0,1,2}.pt)
-FORCED=("$RELEASE"/forced_seed{0,1,2}.pt)
+CKPTS=("$RELEASE"/ours_uniform_n6_seed{0,1,2}.pt)
 stage() { echo "[$(date '+%F %T')] $*"; }
 
 for s in $SETS; do [ -f "$COMP/$s/.done" ] || { echo "missing data set $s"; exit 1; }; done
-for f in "${ROOTS[@]}" "${FORCED[@]}"; do [ -f "$f" ] || { echo "missing $f"; exit 1; }; done
+for f in "${CKPTS[@]}"; do [ -f "$f" ] || { echo "missing $f"; exit 1; }; done
 mkdir -p "$OUT" "$LOG" "$MLP"
 
 learned() {   # run name, then the model arguments of baselines.py pipeline
@@ -60,17 +58,14 @@ mlp() {
     python baselines.py train_mlp --cache_dir "$CACHE_A" --out_dir "$MLP" > "$LOG/train_mlp.log" 2>&1
     touch "$MLP/.done"
   fi
-  learned mlp --root "$MLP/best.pt" --forced none
+  learned mlp --ckpts "$MLP/best.pt"
 }
 
 stage "baselines -> $OUT/<run>/"
 pids=()
-learned root_only --root "${ROOTS[@]}" --forced none > "$LOG/root_only.out" 2>&1 &
+learned decode_all --ckpts "${CKPTS[@]}" --decode all > "$LOG/decode_all.out" 2>&1 &
 pids+=($!)
-learned decode_all --root "${ROOTS[@]}" --forced "${FORCED[@]}" --decode all > "$LOG/decode_all.out" 2>&1 &
-pids+=($!)
-learned decode_threshold --root "${ROOTS[@]}" --forced "${FORCED[@]}" --decode threshold \
-    > "$LOG/decode_threshold.out" 2>&1 &
+learned decode_threshold --ckpts "${CKPTS[@]}" --decode threshold > "$LOG/decode_threshold.out" 2>&1 &
 pids+=($!)
 mlp > "$LOG/mlp.out" 2>&1 &
 pids+=($!)
@@ -89,10 +84,4 @@ if [ "$status" -ne 0 ]; then
   stage "a run failed; $LOG/<run>.out says which"
   exit 1
 fi
-
-for ref in root_only mlp decode_all decode_threshold; do
-  stage "bootstrap, ensemble against $ref -> $OUT/bootstrap_ensemble_$ref.txt"
-  python analysis.py bootstrap --log_root "$OUT" --final ensemble --reference $ref \
-      --out "$OUT/bootstrap_ensemble_$ref.txt" > "$OUT/bootstrap_ensemble_$ref.log" 2>&1
-done
 stage "baselines finished"

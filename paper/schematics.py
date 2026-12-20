@@ -3,7 +3,7 @@
 Draws a self-contained, publication-grade 4-panel vector schematic in millimetre coordinates
 (183 mm double-column width, 128 mm height, Okabe-Ito/Tol colorblind-safe palette):
   (a) Exact DAG Reduction & Forcing Invariance (P' = P * u -> single unified operator)
-  (b) Unified SCC Neural Operator (RootNet) & Physics/Topological Supervision
+  (b) Unified SCC Neural Operator (SCCNet) & Physics/Topological Supervision
   (c) Physics-Guided Data & Compute Efficiency (Power-SBAL + GPU solver + InfoBatch)
   (d) Compositional Global Assembly, Newton Polish & Learn-then-Test Selective Deferral
 
@@ -192,7 +192,7 @@ def draw_panel_a(ax, w, h):
 
     # Bottom takeaway banner
     rbox(ax, w / 2, 6.4, w - 6.4, 7.2, fc=TEAL, ec="none", r=1.8, z=3)
-    ax.text(w / 2, 6.4, "Exact ODE Invariance:  P' = P · u  →  One Unified SCC Operator (Zero Adapter Overhead)",
+    ax.text(w / 2, 6.4, "Exact ODE Invariance:  P' = P · u  →  One Unified SCC Operator (SCCNet)",
             fontsize=5.4, fontweight="bold", color="white", ha="center", va="center", zorder=4)
 
 
@@ -200,7 +200,7 @@ def draw_panel_a(ax, w, h):
 # Panel (b): Unified SCC Neural Operator & Physics Supervision
 # ---------------------------------------------------------------------------
 def draw_panel_b(ax, w, h):
-    draw_panel_frame(ax, w, h, "b", "Unified SCC Operator (RootNet) & Physics Supervision")
+    draw_panel_frame(ax, w, h, "b", "Unified SCC Operator (SCCNet) & Physics Supervision")
 
     # Architecture pipeline (top row, y = 41.5)
     y_top = 42.2
@@ -269,13 +269,13 @@ def draw_panel_c(ax, w, h):
     # Bottom-right: GPU Float64 Certified Solver
     rbox(ax, 66.8, 16.5, 36.8, 17.5, fc=BLUE_LT, ec=BLUE, lw=0.8, r=2.0, z=2)
     ax.text(66.8, 23.4, "3. Certified Float64 Solver", fontsize=5.2, fontweight="bold", color=BLUE, ha="center", va="top")
-    ax.text(66.8, 18.0, "Multi-start Newton + Brouwer degree check\nOnly solve selected high-value systems\n→ 4.1×–4.3× fewer solves (0.57M vs 2.45M)",
+    ax.text(66.8, 18.0, "Multi-start Newton + Brouwer degree check\nOnly solve selected high-value systems\n→ 4.1× fewer solves (0.57M vs 2.31M)",
             fontsize=4.45, color=INK, ha="center", va="top", linespacing=1.26)
 
     # Bottom-left: InfoBatch Dynamic Pruning + Calib Tail
     rbox(ax, 20.0, 16.5, 33.4, 17.5, fc=TEAL_LT, ec=TEAL, lw=0.85, r=2.0, z=2)
     ax.text(20.0, 23.4, "4. InfoBatch + Calib Tail", fontsize=5.2, fontweight="bold", color=TEAL, ha="center", va="top")
-    ax.text(20.0, 18.0, "Drop easy samples w.p. r; rescale\nkept loss by 1/(1−r) (unbiased)\n→ −20% to −29% steps + uniform tail",
+    ax.text(20.0, 18.0, "Drop easy samples w.p. r; rescale\nkept loss by 1/(1−r) (unbiased)\n→ −21% to −27% steps + uniform tail",
             fontsize=4.45, color=INK, ha="center", va="top", linespacing=1.26)
 
     # Loop arrows
@@ -342,8 +342,8 @@ def draw_panel_d(ax, w, h):
     flow_arrow(ax, (45.7, 39.8), (48.8, 38.3), col=ORANGE, lw=0.8, rad=0.22, scale=0.75)
     ax.text(44.5, 43.4, "ML slot", fontsize=4.3, color=INK2, ha="center")
     ax.text(49.8, 34.4, r"$x^*$", fontsize=4.8, color=TEAL, fontweight="bold", ha="center")
-    ax.text(72.4, 41.2, "• 15 damped Newton steps/SCC\n• Analytical det(−J) stability\n• 1.2–1.4× faster GPU (no adapter)",
-            fontsize=4.5, color=INK, ha="center", va="center", linespacing=1.35)
+    ax.text(71.2, 41.2, "• 15 damped Newton steps/SCC\n• Analytical det(−J) stability\n• 2.3–3.5× faster vs. GPU DAG solver",
+            fontsize=4.25, color=INK, ha="center", va="center", linespacing=1.35)
 
     # Stage 3 (bottom-right): Learn-then-Test Selective Deferral
     rbox(ax, 62.2, 18.8, 46.8, 23.2, fc=PURPLE_LT, ec=PURPLE, lw=0.8, r=2.0, z=2)
@@ -357,8 +357,8 @@ def draw_panel_d(ax, w, h):
     ax.text(73.2, 23.6, "Accept (Risk ≤ α, δ=0.10)", fontsize=4.45, fontweight="bold", color=TEAL, ha="center", va="center")
     rbox(ax, 73.2, 15.6, 20.5, 5.2, fc=GREY_LT, ec=GREY, lw=0.7, r=1.2, z=3)
     ax.text(73.2, 15.6, "Defer to Certified Solver", fontsize=4.45, fontweight="bold", color=INK2, ha="center", va="center")
-    ax.text(62.2, 10.0, "Bonferroni guarantee (+4.8 pp unseen coverage at α = 0.10; −13.3% AURC)",
-            fontsize=3.95, color=INK2, ha="center", va="center")
+    ax.text(62.2, 10.0, "Bonferroni guarantee: +4.1 pp unseen cov. (α = 0.10), −10.4% AURC",
+            fontsize=3.85, color=INK2, ha="center", va="center")
 
 
 def main():

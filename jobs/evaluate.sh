@@ -2,15 +2,15 @@
 # Full evaluation suite at R = 0 and R = 15 Newton steps per SCC.
 #
 # Usage:
-#   bash jobs/evaluate.sh unified      # Unified 3-seed ensemble (release/unified_seed{0,1,2}.pt, root-only)
-#   bash jobs/evaluate.sh baseline     # Baseline 3-seed Root+Forced ensemble + single seeds + WholeNet
+#   bash jobs/evaluate.sh ours_full     # Ours (Full: + L_inf & Rel-ODE) 3-seed ensemble
+#   bash jobs/evaluate.sh ours_uniform  # Ours (Uniform, n<=6) 3-seed ensemble + Whole-Network GNN
 #
 # Evaluates: 11 SCC-pair sets (test & cal), 6 multi-SCC DAG sets (test & cal), 11 unseen-SCC sets
 # (n=7..10 under work/large_scc/benchmarks/), Drosophila gap-gene Models A & B, 84 published real GRNs,
 # and Learn-then-Test selective deferral. Finished outputs are skipped cleanly.
 
 set -euo pipefail
-MODE=${1:-unified}
+MODE=${1:-ours_full}
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 cd "$REPO"
 export PYTHONPATH=$REPO PYTHONUNBUFFERED=1
@@ -30,66 +30,61 @@ stage() { echo "[$(date '+%F %T')] $*"; }
 
 mkdir -p "$OUT"
 
-if [ "$MODE" = "unified" ]; then
-  ROOTS=("$RELEASE"/unified_seed{0,1,2}.pt)
-  for f in "${ROOTS[@]}"; do [ -f "$f" ] || { echo "missing $f"; exit 1; }; done
-  mkdir -p "$OUT/pairs_dags/unified_ens" "$OUT/unseen_scc/unified_ens" "$OUT/bio_ops/gap_gene" "$OUT/bio_ops/real_grn"
+eval_ensemble() {
+  local tag=$1
+  shift
+  local ckpts=("$@")
+  for f in "${ckpts[@]}"; do [ -f "$f" ] || { echo "missing $f"; exit 1; }; done
+  mkdir -p "$OUT/pairs_dags/$tag" "$OUT/unseen_scc/$tag" "$OUT/bio_ops/gap_gene" "$OUT/bio_ops/real_grn"
 
-  stage "Unified 3-seed ensemble: standard pairs & DAGs (test + cal)"
+  stage "$tag: standard pairs & DAGs (test + cal)"
   for R in 0 15; do
     for s in $ALL_STD; do
-      [ -f "$OUT/pairs_dags/unified_ens/${s}_r$R.json" ] && continue
-      python baselines.py pipeline --root "${ROOTS[@]}" --forced none \
+      [ -f "$OUT/pairs_dags/$tag/${s}_r$R.json" ] && continue
+      python evaluate.py pipeline --ckpts "${ckpts[@]}" \
           --eval_dir "$COMP/$s" --refine_steps "$R" \
-          --out_csv "$OUT/pairs_dags/unified_ens/${s}_r$R.csv" > "$OUT/pairs_dags/unified_ens/${s}_r$R.log" 2>&1
+          --out_csv "$OUT/pairs_dags/$tag/${s}_r$R.csv" > "$OUT/pairs_dags/$tag/${s}_r$R.log" 2>&1
     done
     if [ -d "$LARGE" ]; then
       for s in $UNSEEN_SCC; do
-        [ -f "$OUT/unseen_scc/unified_ens/${s}_r$R.json" ] && continue
-        python baselines.py pipeline --root "${ROOTS[@]}" --forced none \
+        [ -f "$OUT/unseen_scc/$tag/${s}_r$R.json" ] && continue
+        python evaluate.py pipeline --ckpts "${ckpts[@]}" \
             --eval_dir "$LARGE/$s" --refine_steps "$R" \
-            --out_csv "$OUT/unseen_scc/unified_ens/${s}_r$R.csv" > "$OUT/unseen_scc/unified_ens/${s}_r$R.log" 2>&1
+            --out_csv "$OUT/unseen_scc/$tag/${s}_r$R.csv" > "$OUT/unseen_scc/$tag/${s}_r$R.log" 2>&1
       done
     fi
-    if [ -d "$GAP" ] && [ ! -f "$OUT/bio_ops/gap_gene/unified_r$R.json" ]; then
-      python evaluate.py gap_gene --root "${ROOTS[@]}" --forced "${ROOTS[@]}" \
+    if [ -d "$GAP" ] && [ ! -f "$OUT/bio_ops/gap_gene/${tag}_r$R.json" ]; then
+      python evaluate.py gap_gene --ckpts "${ckpts[@]}" \
           --data_base "$GAP" --model both --refine_steps "$R" \
-          --out_json "$OUT/bio_ops/gap_gene/unified_r$R.json" > "$OUT/bio_ops/gap_gene/unified_r$R.log" 2>&1 || true
+          --out_json "$OUT/bio_ops/gap_gene/${tag}_r$R.json" > "$OUT/bio_ops/gap_gene/${tag}_r$R.log" 2>&1
     fi
-    if [ -d "$REAL" ] && [ ! -f "$OUT/bio_ops/real_grn/unified_r$R/summary.json" ]; then
-      python real_grn.py evaluate --data_dir "$REAL" --root "${ROOTS[@]}" --forced "${ROOTS[@]}" \
-          --refine_steps "$R" --out_dir "$OUT/bio_ops/real_grn/unified_r$R" > "$OUT/bio_ops/real_grn/unified_r$R.log" 2>&1 || true
+    if [ -d "$REAL" ] && [ ! -f "$OUT/bio_ops/real_grn/${tag}_r$R/summary.json" ]; then
+      python real_grn.py evaluate --data_dir "$REAL" --ckpts "${ckpts[@]}" \
+          --refine_steps "$R" --out_dir "$OUT/bio_ops/real_grn/${tag}_r$R" > "$OUT/bio_ops/real_grn/${tag}_r$R.log" 2>&1
     fi
   done
 
-  stage "Learn-then-Test selective deferral -> $OUT/select_unified.txt"
-  python analysis.py select --log_root "$OUT/pairs_dags" --runs unified_ens \
-      --alphas 0.05 0.10 0.15 0.20 --delta 0.10 --out "$OUT/select_unified" > "$OUT/select_unified.log" 2>&1
+  stage "Learn-then-Test selective deferral ($tag) -> $OUT/select_${tag}.txt"
+  python analysis.py select --log_root "$OUT/pairs_dags" --runs "$tag" \
+      --alphas 0.05 0.10 0.15 0.20 --delta 0.10 --out "$OUT/select_${tag}" > "$OUT/select_${tag}.log" 2>&1
+}
 
-elif [ "$MODE" = "baseline" ]; then
-  for f in "$RELEASE"/root_seed{0,1,2}.pt "$RELEASE"/forced_seed{0,1,2}.pt "$RELEASE/whole.pt"; do
-    [ -f "$f" ] || { echo "missing $f"; exit 1; }
-  done
-  for run in seed0 seed1 seed2 ensemble whole; do
-    mkdir -p "$OUT/$run"
-    cmd=pipeline; sets=$ALL_STD
-    case "$run" in
-      seed*) models=(--root "$RELEASE/root_$run.pt" --forced "$RELEASE/forced_$run.pt") ;;
-      ensemble) models=(--root "$RELEASE"/root_seed{0,1,2}.pt --forced "$RELEASE"/forced_seed{0,1,2}.pt) ;;
-      whole) models=(--ckpt "$RELEASE/whole.pt"); cmd=whole; sets=$PAIR_TEST ;;
-    esac
+if [ "$MODE" = "ours_full" ]; then
+  eval_ensemble ours_full_ens "$RELEASE"/ours_full_seed{0,1,2}.pt
+elif [ "$MODE" = "ours_uniform" ]; then
+  eval_ensemble ours_uniform_n6_ens "$RELEASE"/ours_uniform_n6_seed{0,1,2}.pt
+  if [ -f "$RELEASE/baseline_whole_gnn.pt" ]; then
+    mkdir -p "$OUT/pairs_dags/whole"
     for R in 0 15; do
-      for s in $sets; do
-        [ -f "$OUT/$run/${s}_r$R.json" ] && continue
-        python evaluate.py "$cmd" "${models[@]}" --eval_dir "$COMP/$s" --refine_steps "$R" \
-            --out_csv "$OUT/$run/${s}_r$R.csv" > "$OUT/$run/${s}_r$R.log" 2>&1
+      for s in $PAIR_TEST; do
+        [ -f "$OUT/pairs_dags/whole/${s}_r$R.json" ] && continue
+        python evaluate.py whole --ckpt "$RELEASE/baseline_whole_gnn.pt" --eval_dir "$COMP/$s" --refine_steps "$R" \
+            --out_csv "$OUT/pairs_dags/whole/${s}_r$R.csv" > "$OUT/pairs_dags/whole/${s}_r$R.log" 2>&1
       done
     done
-  done
-  python analysis.py select --log_root "$OUT" --runs seed0 seed1 seed2 ensemble \
-      --alphas 0.05 0.10 --delta 0.10 --out "$OUT/select" > "$OUT/select.log" 2>&1
+  fi
 else
-  echo "usage: bash jobs/evaluate.sh unified|baseline" >&2
+  echo "usage: bash jobs/evaluate.sh ours_full|ours_uniform" >&2
   exit 1
 fi
 stage "evaluation ($MODE) finished"

@@ -3,26 +3,26 @@
 \centering
 \scriptsize
 \setlength{\tabcolsep}{4.0pt}
-\caption{Operational efficiency of the unified 3-seed ensemble: interleaved single-case GPU/CPU latency speedup from eliminating \texttt{ForcedNet} (top) and Learn-then-Test selective deferral coverage, empirical risk, and AURC at $\delta=0.10$ (bottom).}
+\caption{Operational efficiency of the unified 3-seed SCCNet ensemble: interleaved single-case GPU/CPU latency vs.\ certified GPU Newton solvers (Panel~A) and Learn-then-Test selective deferral coverage, empirical risk, and AURC at $\delta=0.10$ (Panel~B).}
 \label{tab:latency_deferral}
 \begin{tabular}{@{}lcccccc@{}}
 \toprule
-\multicolumn{7}{l}{\textbf{Panel A: Median Per-Case Inference Latency (ms) \& Speedup vs.\ Baseline (Root+Forced)}} \\
+\multicolumn{7}{l}{\textbf{Panel A: Median Per-Case Inference Latency (ms) \& Speedup vs.\ GPU Newton (DAG)}} \\
 \midrule
-Benchmark & GPU Base ($R{=}0$) & GPU Ours ($R{=}0$) & Speedup & GPU Ours ($R{=}15$) & CPU Ours ($R{=}0$) & GPU DAG Solver \\
+Benchmark & GPU Ours ($R{=}0$) & GPU Ours ($R{=}15$) & CPU Ours ($R{=}0$) & GPU Newton (Full) & GPU Newton (DAG) & Speedup vs.\ DAG \\
 \midrule
-3+3 (6g) & 158.3 & \textbf{112.0} & \textbf{1.41$\times$} & 152.7 & 119.5 & 251.6 \\
-4+4 (8g) & 177.2 & \textbf{137.3} & \textbf{1.29$\times$} & 174.1 & 133.3 & 351.4 \\
-5+5 (10g) & 153.5 & \textbf{111.5} & \textbf{1.38$\times$} & 139.8 & 112.2 & 326.6 \\
-6+6 (12g) & 141.6 & \textbf{119.8} & \textbf{1.18$\times$} & 129.3 & 141.9 & 415.0 \\
-Diamond DAG (12g) & 389.9 & \textbf{280.3} & \textbf{1.39$\times$} & 340.8 & 254.0 & 647.3 \\
+3+3 (6g) & \textbf{112.0} & 152.7 & 119.5 & 132.9 & 251.6 & \textbf{2.25$\times$} \\
+4+4 (8g) & \textbf{137.3} & 174.1 & 133.3 & 180.4 & 351.4 & \textbf{2.56$\times$} \\
+5+5 (10g) & \textbf{111.5} & 139.8 & 112.2 & 146.6 & 326.6 & \textbf{2.93$\times$} \\
+6+6 (12g) & \textbf{119.8} & 129.3 & 141.9 & 161.0 & 415.0 & \textbf{3.47$\times$} \\
+Diamond DAG (12g) & \textbf{280.3} & 340.8 & 254.0 & — & 647.3 & \textbf{2.31$\times$} \\
 \midrule
 \multicolumn{7}{l}{\textbf{Panel B: Learn-then-Test Selective Deferral ($R=0$, $\delta=0.10$; Coverage / Empirical Risk)}} \\
 \midrule
 Method (3-seed) & $\alpha=0.05$ (Unseen) & $\alpha=0.10$ (Unseen) & $\alpha=0.15$ (Unseen) & $\alpha=0.20$ (Unseen) & AURC (Train) & AURC (Unseen) \\
 \midrule
-Baseline (Root+Forced, $n\le 6$) & 0.458 / 0.011 & 0.620 / 0.057 & 0.715 / 0.101 & 0.856 / 0.158 & 0.0345 & 0.0585 \\
-Unified Method (Ours) & 0.513 / 0.015 & 0.668 / 0.061 & 0.762 / 0.105 & 0.891 / 0.160 & 0.0285 & 0.0507 \\
+Ours (Uniform, $n\le 6$) & 0.479 / 0.015 & 0.627 / 0.053 & 0.736 / 0.106 & 0.860 / 0.158 & 0.0318 & 0.0566 \\
+Ours (Full: + $L_\infty$ \& Rel-ODE) & 0.513 / 0.015 & 0.668 / 0.061 & 0.762 / 0.105 & 0.891 / 0.160 & 0.0285 & 0.0507 \\
 \bottomrule
 \end{tabular}
 \end{table*}

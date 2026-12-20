@@ -1,5 +1,7 @@
-"""Unit tests for Physics-Residual Power-SBAL active generation and Importance-Weighted InfoBatch."""
+"""Unit tests for Physics-Residual Power-SBAL active generation, InfoBatch, and L_inf / Rel-ODE losses."""
 from dataclasses import asdict
+import importlib.util
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -8,15 +10,14 @@ import torch
 from torch.utils.data import Dataset
 
 import generate
-from compositions import compose, draw_cross_edges, edge_params
-from data import CacheUnion, InfoBatchSampler, N_MAX, collate_forced, sampler_weights
-from model import ForcedNet, RootNet
-from train import EpochCosineScheduler, ForcedConfig, RootConfig, SetCriterion, build_scheduler
+from data import CacheUnion, InfoBatchSampler, sampler_weights
+from model import SCCNet, load_scc_net
+from train import Config, EpochCosineScheduler, SetCriterion, build_scheduler
 
 ARCH = dict(d_model=32, n_gnn_layers=2, n_attn_layers=1, n_dec_layers=2, n_heads=4, dropout=0.0, max_fp=8)
 
 
-def _dummy_root_batch(B=6, n=4, max_fp=8):
+def _dummy_scc_batch(B=6, n=4, max_fp=8):
     torch.manual_seed(123)
     adj = torch.zeros(B, n, n)
     for b in range(B):
@@ -56,10 +57,10 @@ def _dummy_root_batch(B=6, n=4, max_fp=8):
 
 def test_set_criterion_sample_weight_equivalence_and_scaling():
     torch.manual_seed(0)
-    cfg = RootConfig(**ARCH)
-    model = RootNet(cfg).eval()
+    cfg = Config(**ARCH)
+    model = SCCNet(cfg).eval()
     criterion = SetCriterion(cfg)
-    batch = _dummy_root_batch()
+    batch = _dummy_scc_batch()
     out = model(batch)
 
     loss_base, logs_base, aux_base = criterion(out, batch)
@@ -153,7 +154,7 @@ def test_cache_union_global_idx():
 def test_epoch_cosine_scheduler_dynamic_steps_and_resume():
     param = torch.nn.Parameter(torch.zeros(2))
     opt = torch.optim.SGD([param], lr=1e-3)
-    cfg = RootConfig(epochs=4, steps_per_epoch=10, warmup_steps=4, lr=1e-3, min_lr_frac=0.05, infobatch=True)
+    cfg = Config(epochs=4, steps_per_epoch=10, warmup_steps=4, lr=1e-3, min_lr_frac=0.05, infobatch=True)
     sched = build_scheduler(opt, cfg)
     assert isinstance(sched, EpochCosineScheduler)
     assert np.isclose(sched.get_last_lr()[0], 1e-3 * 0.25)
@@ -173,47 +174,7 @@ def test_epoch_cosine_scheduler_dynamic_steps_and_resume():
     assert np.isclose(opt2.param_groups[0]["lr"], saved["last_lrs"][0])
 
 
-def test_compose_with_params_matches_compose_and_branch_scoring():
-    rng1 = np.random.default_rng(11)
-    rng2 = np.random.default_rng(11)
-    na, nb = 3, 4
-    adj_a = np.array([[0, 1, 0], [0, 0, -1], [1, 0, 0]], dtype=np.float64)
-    adj_b = np.array([[0, -1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1], [-1, 0, 0, 0]], dtype=np.float64)
-    block_a = (adj_a, np.array([1.0, 2.0, 1.5]), np.ones(na), np.ones((na, na)),
-               np.where(adj_a != 0, 3.0, 1.0), np.where(adj_a > 0, 20.0, np.where(adj_a < 0, 0.05, 1.0)))
-    block_b = (adj_b, np.array([1.2, 0.8, 2.5, 1.0]), np.ones(nb), np.ones((nb, nb)),
-               np.where(adj_b != 0, 2.0, 1.0), np.where(adj_b > 0, 15.0, np.where(adj_b < 0, 0.1, 1.0)))
-
-    cross1 = draw_cross_edges(na, nb, 2, rng1)
-    sys1 = compose(block_a, block_b, cross1, rng1)
-
-    cross2 = draw_cross_edges(na, nb, 2, rng2)
-    gain_in = np.where(adj_a != 0, block_a[5], 1.0).prod(axis=0)
-    cross_p = [(sa, tb, sg, *edge_params(block_a[1][sa] / block_a[2][sa] * np.sqrt(gain_in[sa]), sg, rng2))
-               for sa, tb, sg in cross2]
-    sys2 = generate._compose_with_params(block_a, block_b, cross_p)
-    for a1, a2 in zip(sys1, sys2):
-        np.testing.assert_allclose(a1, a2, rtol=1e-12, atol=1e-12)
-
-    # Verify _score_branch_batch works with both RootNet and ForcedNet
-    torch.manual_seed(0)
-    root = RootNet(RootConfig(**ARCH)).eval()
-    forced = ForcedNet(root, ForcedConfig(**ARCH, m_dim=16, n_u_layers=1, max_ports=4)).eval()
-    u = np.array([2.5, 1.0, 0.2, 1.0], dtype=np.float32)
-    P_b = block_b[1].astype(np.float32)
-    K_b = block_b[2].astype(np.float32)
-    adj_b32 = adj_b.astype(np.float32)
-    F_b32 = block_b[5].astype(np.float32)
-    gain_b = np.where(adj_b32 != 0, np.maximum(F_b32, 1.0), 1.0).prod(axis=0)
-    P_eff = P_b * u
-    xmax_eff = np.maximum(1.05 * P_eff / K_b * gain_b, 1e-6).astype(np.float32)
-    row = (0, P_eff, K_b, xmax_eff, u, adj_b32, block_b[3].astype(np.float32), block_b[4].astype(np.float32), F_b32, 3)
-    for mdl in (root, forced):
-        sc = generate._score_branch_batch([row, row], nb, mdl, torch.device("cpu"))
-        assert sc.shape == (2,) and np.isfinite(sc).all() and (sc >= 0.0).all()
-
-
-def test_cache_weights_and_root_init_ckpt(tmp_path):
+def test_cache_weights_and_init_ckpt(tmp_path):
     class _Part(Dataset):
         def __init__(self, ns):
             self.sample_n = np.asarray(ns, dtype=np.int64)
@@ -238,16 +199,15 @@ def test_cache_weights_and_root_init_ckpt(tmp_path):
     with pytest.raises(ValueError):
         sampler_weights(u, SimpleNamespace(sampler_power=0.5, sampler_kpower=0.0, cache_weights="0.5"))
 
-    # Verify init_ckpt default is empty and loadable into a fresh RootNet with trainable params
-    cfg = RootConfig(**ARCH)
+    # Verify init_ckpt default is empty and loadable into a fresh SCCNet with trainable params
+    cfg = Config(**ARCH)
     assert cfg.init_ckpt == "" and cfg.cache_weights == ""
     torch.manual_seed(7)
-    src = RootNet(cfg)
-    ckpt_path = tmp_path / "init_root.pt"
+    src = SCCNet(cfg)
+    ckpt_path = tmp_path / "init_sccnet.pt"
     torch.save({"cfg": asdict(cfg), "weights": src.state_dict(), "epoch": 1, "best": 1.0}, ckpt_path)
-    from model import load_root_net
-    base = load_root_net(str(ckpt_path), torch.device("cpu"))
-    dst = RootNet(cfg)
+    base = load_scc_net(str(ckpt_path), torch.device("cpu"))
+    dst = SCCNet(cfg)
     dst.load_state_dict(base.state_dict())
     assert all(p.requires_grad for p in dst.parameters())
     for k in src.state_dict():
@@ -255,17 +215,15 @@ def test_cache_weights_and_root_init_ckpt(tmp_path):
 
 
 def test_calib_defaults_and_ensemble_active_scoring():
-    cfg = RootConfig(**ARCH)
+    cfg = Config(**ARCH)
     assert cfg.calib_cache == "" and cfg.calib_epochs == 0 and cfg.calib_head_only is False
 
-    import importlib.util
-    from pathlib import Path
-    spec = importlib.util.spec_from_file_location("gen_active_root", Path("jobs/gen_active_root.py"))
+    spec = importlib.util.spec_from_file_location("gen_active_scc", Path("jobs/gen_active_scc.py"))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
 
     # Verify ensemble scoring (2 models, n=7, use_brouwer=False) produces finite non-negative scores
-    n, M = 7, 4
+    n, M = 7, 8
     rng = np.random.default_rng(0)
     adj = np.zeros((M, n, n), dtype=np.float64)
     for i in range(n):
@@ -273,11 +231,15 @@ def test_calib_defaults_and_ensemble_active_scoring():
     adj[:, 0, 2] = -1.0
     par = generate.sample_params(1, adj, rng)
     par = mod._apply_random_forcing(par, rng, forced_frac=0.5, fanin2_frac=0.5)
-    m1 = RootNet(RootConfig(**ARCH)).eval()
-    m2 = RootNet(RootConfig(**ARCH)).eval()
+    m1 = SCCNet(Config(**ARCH)).eval()
+    m2 = SCCNet(Config(**ARCH)).eval()
     sc = mod._score_candidates(par, np.ones(M, dtype=bool), [m1, m2], torch.device("cpu"),
-                               score_batch=2, use_brouwer=False)
+                               score_batch=4, use_brouwer=False)
     assert sc.shape == (M,) and np.isfinite(sc).all() and (sc >= 0.0).all()
+
+    # Verify Power-SBAL selects exact unique subset of size n_pick
+    sel = mod._select_power_sbal(sc, n_pick=4, beta=2.0, uniform_frac=0.25, rng=rng)
+    assert sel.shape == (4,) and len(set(sel.tolist())) == 4
 
     # Verify strict leakage guard refuses n >= 9 unless allow_n9_10=True
     with pytest.raises(ValueError, match="Strict leakage guard"):
@@ -292,17 +254,17 @@ def test_calib_defaults_and_ensemble_active_scoring():
 
 def test_linf_and_relode_loss_compat_grad_and_infobatch():
     torch.manual_seed(7)
-    cfg_base = RootConfig(**ARCH)
+    cfg_base = Config(**ARCH)
     assert cfg_base.w_pos_max == 0.0 and cfg_base.w_phys_rel == 0.0 and cfg_base.w_phys_rel_max == 0.0
 
-    batch = _dummy_root_batch(B=6, n=5, max_fp=8)
+    batch = _dummy_scc_batch(B=6, n=5, max_fp=8)
     # Introduce padded genes (variable node_mask) to verify padding invariance
     batch["node_mask"][0, 4] = False
     batch["node_mask"][3, 3:] = False
     batch["n"][0] = 4
     batch["n"][3] = 3
 
-    model = RootNet(cfg_base).eval()
+    model = SCCNet(cfg_base).eval()
     out_raw = model(batch)
 
     # 1. Default-OFF backward compatibility: matches exact original total loss & log keys
@@ -311,7 +273,7 @@ def test_linf_and_relode_loss_compat_grad_and_infobatch():
     assert "pos_max" not in logs_base and "phys_rel" not in logs_base and "phys_rel_max" not in logs_base
 
     # 2. Active L_inf + Rel-ODE: finite gradients even at deeply repressed x_pred ~ 1e-9 * xmax
-    cfg_new = RootConfig(**ARCH, w_pos_max=2.0, w_phys_rel=1.0, w_phys_rel_max=0.5)
+    cfg_new = Config(**ARCH, w_pos_max=2.0, w_phys_rel=1.0, w_phys_rel_max=0.5)
     crit_new = SetCriterion(cfg_new)
     out_extreme = {k: v.detach().clone() for k, v in out_raw.items()}
     out_extreme["pos"] = torch.zeros_like(out_raw["pos"]).requires_grad_(True)  # x_pred = 1e-9 * xmax
@@ -339,18 +301,18 @@ def test_linf_and_relode_loss_compat_grad_and_infobatch():
 
 def test_aux_loss_warmup_epochs():
     torch.manual_seed(11)
-    cfg_base = RootConfig(**ARCH)
+    cfg_base = Config(**ARCH)
     assert cfg_base.aux_loss_warmup_epochs == 0
-    batch = _dummy_root_batch(B=4, n=4, max_fp=8)
-    out = RootNet(cfg_base).eval()(batch)
+    batch = _dummy_scc_batch(B=4, n=4, max_fp=8)
+    out = SCCNet(cfg_base).eval()(batch)
 
     loss_base, _, aux_base = SetCriterion(cfg_base)(out, batch)
-    cfg_no_w = RootConfig(**ARCH, w_pos_max=4.0, w_phys_rel=1.5, w_phys_rel_max=0.5, aux_loss_warmup_epochs=0)
+    cfg_no_w = Config(**ARCH, w_pos_max=4.0, w_phys_rel=1.5, w_phys_rel_max=0.5, aux_loss_warmup_epochs=0)
     crit_no_w = SetCriterion(cfg_no_w)
     assert crit_no_w.set_aux_scale(0) == 1.0
     loss_full, _, _ = crit_no_w(out, batch)
 
-    cfg_w = RootConfig(**ARCH, w_pos_max=4.0, w_phys_rel=1.5, w_phys_rel_max=0.5, aux_loss_warmup_epochs=5)
+    cfg_w = Config(**ARCH, w_pos_max=4.0, w_phys_rel=1.5, w_phys_rel_max=0.5, aux_loss_warmup_epochs=5)
     crit_w = SetCriterion(cfg_w)
     scales = [crit_w.set_aux_scale(e) for e in range(7)]
     assert np.allclose(scales, [0.0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.0])
