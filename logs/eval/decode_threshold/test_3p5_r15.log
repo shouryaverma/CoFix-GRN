@@ -1,4 +1,0 @@
-/home/verma198/Desktop/GNN-main/work/full/compositions/test_3p5: 500 cases, 1556 ground-truth fixed points, refine_steps 15
-  all        cases   500 | count_exact 0.7440 | fp_hd 0.7230 (random seeds 0.3458) | stable_acc 0.8174 | stable_count_exact 0.7660
-  certified  cases   498 | count_exact 0.7470 | fp_hd 0.7291 (random seeds 0.3486) | stable_acc 0.8192 | stable_count_exact 0.7691
-wrote /home/verma198/Desktop/GNN-main/logs/eval/decode_threshold/test_3p5_r15.csv and /home/verma198/Desktop/GNN-main/logs/eval/decode_threshold/test_3p5_r15.json

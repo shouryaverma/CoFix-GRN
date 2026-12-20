@@ -1,5 +1,0 @@
-device cpu  SCC sizes 3+3  split train  seed 500
-  270797 3-gene samples in the train split
-  shard 0000: 20 cases, 48 branches, 64 fixed points -> corpus_c_shard_0000.npz
-
-20/20 cases kept, 48 branches, 64 fixed points

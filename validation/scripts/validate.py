@@ -21,9 +21,19 @@ import argparse
 import csv
 import importlib.util
 import json
+import multiprocessing as mp
+import pickle
+import sys
 import time
 import zlib
 from pathlib import Path
+
+_SCRIPT_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPT_DIR)
+_REPO_DIR = str(Path(__file__).resolve().parent.parent.parent)
+if _REPO_DIR not in sys.path:
+    sys.path.insert(0, _REPO_DIR)
 
 import numpy as np
 import torch
@@ -31,9 +41,10 @@ import torch.nn.functional as tf
 
 from network import (LOGS, ROOT, V_MAX, V_MIN, assignments, components, fixed_points, gnn_networks,
                      threshold_form, threshold_network, torch_device)
-from assemble import assemble_global_fps, decompose_grn, infer_scc, walk_dag
+from assemble import CountRecorder, Ensemble, assemble_global_fps, decompose_grn, infer_scc, walk_dag
 from data import CASE_KEYS, case_fixed_points, load_composition, n_cases, save_composition
 from evaluate import case_metrics, match_fixed_points, random_seed_hits, seeded_generator
+from model import load_root_net
 
 from solver import cluster_roots, prepare_params, root_properties
 
@@ -472,6 +483,45 @@ def score_sccs(case, table, pipe, tol):
     return rows
 
 
+_WORKER_PIPE = None
+_WORKER_CFG = None
+
+
+def _init_score_worker(root_ckpts, forced_ckpts, refine_steps, max_calls, tol):
+    global _WORKER_PIPE, _WORKER_CFG
+    torch.set_num_threads(1)
+    dev = torch.device("cpu")
+    _WORKER_PIPE = build_pipeline(root_ckpts, forced_ckpts, dev, refine_steps, max_calls)
+    _WORKER_CFG = (tol, refine_steps, dev)
+
+
+def _score_chunk(task):
+    chunk_id, indices, cases, gt_list, ln_taus, targets, N, tables_chunk, seed = task
+    tol, refine_steps, dev = _WORKER_CFG
+    pipe = _WORKER_PIPE
+    gen = seeded_generator(dev, seed + chunk_id)
+    rows, scc_rows = [], []
+    for idx, case, (gt_fps, gt_stab), lnt, tab in zip(indices, cases, gt_list, ln_taus, tables_chunk):
+        start = time.perf_counter()
+        overflow = 0
+        try:
+            fps, stab = pipe.predict(*case)
+        except real_grn.TooManyCalls:
+            fps, stab, overflow = np.zeros((0, N)), np.zeros(0, dtype=np.int64), 1
+        seconds = time.perf_counter() - start
+        confidence, net_calls = pipe.recorder.confidence(), len(pipe.recorder.values)
+        row = {"case": idx}
+        row.update(fp_metrics(fps, stab, gt_fps, gt_stab, tol, N))
+        found = attractor_patterns(fps, stab, lnt)
+        row.update(patterns=len(targets), patterns_predicted=len(found), pattern_hits=len(found & targets),
+                   fp_hits_random=random_seed_hits(*case, row["n_pred"], refine_steps, gt_fps, tol, gen, dev),
+                   confidence=confidence, net_calls=net_calls, seconds=seconds, overflow=overflow)
+        rows.append(row)
+        if tab is not None:
+            scc_rows += [{"case": idx, **r} for r in score_sccs(case, tab, pipe, tol)]
+    return rows, scc_rows
+
+
 def score_network(d, pipe, args, gen, device):
     meta = json.loads((d / "meta.json").read_text())
     ds = load_composition(d)
@@ -479,7 +529,37 @@ def score_network(d, pipe, args, gen, device):
     targets = {tuple(c == "1" for c in s) for s in meta["boolean_steady_states"]}
     N = meta["n_genes"]
     cases = [[ds[k][i] for k in CASE_KEYS] for i in range(n_cases(ds))]
-    tables = solve_walk(cases, gen, device, args.max_calls)
+    tcache = (Path(args.table_cache_dir) / f"{d.name}_tables.pkl") if getattr(args, "table_cache_dir", None) else None
+    if tcache is not None and tcache.exists():
+        with open(tcache, "rb") as fh:
+            tables = pickle.load(fh)
+    else:
+        tables = solve_walk(cases, gen, device, args.max_calls)
+        if tcache is not None:
+            tcache.parent.mkdir(parents=True, exist_ok=True)
+            with open(tcache, "wb") as fh:
+                pickle.dump(tables, fh)
+    workers = int(getattr(args, "workers", 1))
+    if workers > 1 and len(cases) > 1:
+        n_total = len(cases)
+        n_chunks = min(workers * 4, n_total)
+        bounds = np.linspace(0, n_total, n_chunks + 1, dtype=int)
+        tasks = []
+        for cid in range(n_chunks):
+            a, b = int(bounds[cid]), int(bounds[cid + 1])
+            if a >= b:
+                continue
+            idxs = list(range(a, b))
+            gts = [case_fixed_points(ds, i) for i in idxs]
+            tasks.append((cid, idxs, cases[a:b], gts, ln_tau[a:b], targets, N, tables[a:b], args.seed))
+        ctx = mp.get_context("spawn")
+        rows, scc_rows = [], []
+        with ctx.Pool(workers, initializer=_init_score_worker,
+                      initargs=(args.root, args.forced, args.refine_steps, args.max_calls, args.tol)) as pool:
+            for r_chunk, s_chunk in pool.imap(_score_chunk, tasks):
+                rows.extend(r_chunk)
+                scc_rows.extend(s_chunk)
+        return meta, rows, scc_rows
     rows, scc_rows = [], []
     for i, case in enumerate(cases):
         start = time.perf_counter()
@@ -567,9 +647,24 @@ def write_csv(path, rows):
         w.writerows(rows)
 
 
+def build_pipeline(root_ckpts, forced_ckpts, device, refine_steps, max_calls):
+    """RealPipeline with optional --forced none (unified RootNet-only mode)."""
+    if not forced_ckpts or [str(p).lower() for p in forced_ckpts] == ["none"]:
+        pipe = object.__new__(real_grn.RealPipeline)
+        recorder = CountRecorder()
+        roots = [load_root_net(p, device) for p in root_ckpts]
+        ens = Ensemble(roots, recorder).eval()
+        pipe.root = pipe.forced = ens
+        pipe.recorder = recorder
+        pipe.device, pipe.refine_steps, pipe.max_calls, pipe.calls = device, refine_steps, max_calls, 0
+        return pipe
+    return real_grn.RealPipeline(root_ckpts, forced_ckpts, device, refine_steps, max_calls)
+
+
 def run_score(args):
     device = torch_device(args.no_cuda)
-    pipe = real_grn.RealPipeline(args.root, args.forced, device, args.refine_steps, args.max_calls)
+    pipe = None if getattr(args, "workers", 1) > 1 else build_pipeline(
+        args.root, args.forced, device, args.refine_steps, args.max_calls)
     gen = seeded_generator(device, args.seed)
     args.out_dir.mkdir(parents=True, exist_ok=True)
     dirs = sorted(p.parent for p in args.data_dir.glob("*/meta.json"))
@@ -621,12 +716,14 @@ def main():
     p = sub.add_parser("score", help="the pipeline against the ground truth")
     p.add_argument("--data_dir", type=Path, default=CASES_DIR)
     p.add_argument("--root", nargs="+", required=True)
-    p.add_argument("--forced", nargs="+", required=True)
+    p.add_argument("--forced", nargs="+", default=["none"], help="forced checkpoints or 'none' for unified RootNet")
     p.add_argument("--refine_steps", type=int, required=True)
     p.add_argument("--out_dir", type=Path, required=True)
     p.add_argument("--tol", type=float, default=0.5, help="matching tolerance in decades")
     p.add_argument("--max_calls", type=int, default=20000, help="SCC calls per prediction")
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--table_cache_dir", type=Path, default=None, help="optional cache dir for ground-truth SCC tables")
+    p.add_argument("--workers", type=int, default=1, help="CPU scoring workers (1: use --no_cuda/device sequentially)")
     p.add_argument("--no_cuda", action="store_true")
     args = ap.parse_args()
     LOGS.mkdir(parents=True, exist_ok=True)

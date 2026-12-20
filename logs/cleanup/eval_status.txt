@@ -1,5 +1,0 @@
-05:48:46
-last done logs/eval/seed0/gap_gene_r15.json at 17:57
-last done logs/eval/seed1/gap_gene_r15.json at 17:57
-last done logs/eval/seed2/gap_gene_r15.json at 17:57
-last done logs/eval/ensemble/gap_gene_r15.json at 18:25

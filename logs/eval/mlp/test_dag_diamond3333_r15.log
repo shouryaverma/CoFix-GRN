@@ -1,4 +1,0 @@
-/home/verma198/Desktop/GNN-main/work/full/compositions/test_dag_diamond3333: 500 cases, 2997 ground-truth fixed points, refine_steps 15
-  all        cases   500 | count_exact 0.5040 | fp_hd 0.3457 (random seeds 0.1425) | stable_acc 0.4614 | stable_count_exact 0.4700
-  certified  cases   487 | count_exact 0.5175 | fp_hd 0.3940 (random seeds 0.1580) | stable_acc 0.4710 | stable_count_exact 0.4784
-wrote /home/verma198/Desktop/GNN-main/logs/eval/mlp/test_dag_diamond3333_r15.csv and /home/verma198/Desktop/GNN-main/logs/eval/mlp/test_dag_diamond3333_r15.json

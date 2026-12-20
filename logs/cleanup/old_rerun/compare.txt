@@ -1,2 +1,0 @@
-test_3p3 case 71: old log 0.3333333333333333  new 0.5555555555555556  old code run1 0.5555555555555556  run2 0.5555555555555556
-test_4p2 case 0: old log 0.6  new 1.0  old code run1 1.0  run2 1.0

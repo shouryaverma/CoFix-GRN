@@ -1,6 +1,0 @@
-84 networks; draws kept min 50 median 50 max 50
-certified share per network: median 1.00, below 0.9 in 1 networks: bbm139_acute-responses-during-hyperinsulinemia 0.62
-mean fixed points per network: median 2.2, max 74.2
-whole-network check on 26 networks: counts agree on 254 of 260 draws; when both solves certified, 254 of 257
-genes: median 18, max 112; largest SCC 2-6: 57, 7-10: 27
-Boolean steady states enumerated for 51 networks

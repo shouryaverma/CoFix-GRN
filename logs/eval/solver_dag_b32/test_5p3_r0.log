@@ -1,4 +1,0 @@
-/home/verma198/Desktop/GNN-main/work/full/compositions/test_5p3: 500 cases, 1442 ground-truth fixed points, refine_steps 0
-  all        cases   500 | count_exact 0.6340 | fp_hd 0.6990 (random seeds 0.0014) | stable_acc 0.8268 | stable_count_exact 0.8040
-  certified  cases   500 | count_exact 0.6340 | fp_hd 0.6990 (random seeds 0.0014) | stable_acc 0.8268 | stable_count_exact 0.8040
-wrote /home/verma198/Desktop/GNN-main/logs/eval/solver_dag_b32/test_5p3_r0.csv and /home/verma198/Desktop/GNN-main/logs/eval/solver_dag_b32/test_5p3_r0.json

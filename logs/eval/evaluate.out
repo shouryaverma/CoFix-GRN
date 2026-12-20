@@ -1,6 +1,0 @@
-nohup: ignoring input
-[2026-12-01 16:51:18] evaluation of /home/verma198/Desktop/GNN-main/release, runs seed0 seed1 seed2 ensemble whole -> /home/verma198/Desktop/GNN-main/logs/eval/<run>/
-[2026-12-01 18:25:36] selective count -> /home/verma198/Desktop/GNN-main/logs/eval/select.txt
-[2026-12-01 18:25:38] bootstrap, ensemble against seed0 -> /home/verma198/Desktop/GNN-main/logs/eval/bootstrap_ensemble_seed0.txt
-[2026-12-01 18:25:43] bootstrap, ensemble against whole -> /home/verma198/Desktop/GNN-main/logs/eval/bootstrap_ensemble_whole.txt
-[2026-12-01 18:25:47] evaluation finished

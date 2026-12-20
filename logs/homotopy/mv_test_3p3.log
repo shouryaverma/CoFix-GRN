@@ -1,4 +1,0 @@
-test_3p3: 100 cases, mode mv, max paths 1000000, threads 1
-layout check on case 0 (1 labelled points): ODE residual 7.43e-15, polynomial 7.44e-15
-two-gene check: mixed volume 5, 5 paths, 3 positive roots, 0 failed
-test_3p3: mixed volume median 21840  p90 60568  p99 97560  max 124292 | above 1e4: 81  1e5: 1  1e6: 0 | 0 s

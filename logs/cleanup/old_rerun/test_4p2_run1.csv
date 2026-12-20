@@ -1,2 +1,0 @@
-case,certified,n_gt,n_pred,count_exact,fp_hits,fp_hd,stable_acc,stable_count_exact,fp_hits_random,n_converged,confidence,n_calls
-0,1,5,5,1,5,1.0,1.0,1,0,0,0.312883995349904,4

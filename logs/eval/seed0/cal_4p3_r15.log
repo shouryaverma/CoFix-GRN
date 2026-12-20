@@ -1,4 +1,0 @@
-/home/verma198/Desktop/GNN-main/work/full/compositions/cal_4p3: 500 cases, 1394 ground-truth fixed points, refine_steps 15
-  all        cases   500 | count_exact 0.7920 | fp_hd 0.8042 (random seeds 0.3601) | stable_acc 0.8210 | stable_count_exact 0.7920
-  certified  cases   500 | count_exact 0.7920 | fp_hd 0.8042 (random seeds 0.3601) | stable_acc 0.8210 | stable_count_exact 0.7920
-wrote /home/verma198/Desktop/GNN-main/logs/eval/seed0/cal_4p3_r15.csv and /home/verma198/Desktop/GNN-main/logs/eval/seed0/cal_4p3_r15.json

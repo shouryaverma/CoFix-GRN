@@ -1,4 +1,0 @@
-/home/verma198/Desktop/GNN-main/work/full/compositions/test_dag_chain3333: 500 cases, 2729 ground-truth fixed points, refine_steps 15
-  all        cases   500 | count_exact 0.7320 | fp_hd 0.8252 (random seeds 0.2287) | stable_acc 0.8098 | stable_count_exact 0.7460
-  certified  cases   493 | count_exact 0.7424 | fp_hd 0.8397 (random seeds 0.2376) | stable_acc 0.8120 | stable_count_exact 0.7525
-wrote /home/verma198/Desktop/GNN-main/logs/eval/decode_all/test_dag_chain3333_r15.csv and /home/verma198/Desktop/GNN-main/logs/eval/decode_all/test_dag_chain3333_r15.json

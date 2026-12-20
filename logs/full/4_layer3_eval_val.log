@@ -1,6 +1,0 @@
-val: 26280 branches
-checkpoint /home/verma198/Desktop/GNN-main/work/full/layer3/best.pt (epoch 13)
-loss    : total 1.0582 exist 0.0593 pos 0.0026 cp 0.0064 stab 0.0112 count 0.2794 phys 0.0055 thomas 0.0019 exist_cnt 0.2358
-metrics : count_exact 0.9354 regime_acc 0.9354 stable_count_exact 0.9324 fp_recall 0.9089 stab_acc 0.9980 pos_decades 0.0755 brouwer_idx_acc 0.9966 brouwer_consistent 0.9911 thomas_violation 0.0000 refined_converged 0.7510
-existence ECE 0.0028
-wrote /home/verma198/Desktop/GNN-main/work/full/layer3/eval_val.json

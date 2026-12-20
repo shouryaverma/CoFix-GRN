@@ -1,3 +1,0 @@
-wrote /home/verma198/Desktop/GNN-main/paper/figures/fig1_overview.pdf and .png
-fig2e: count head k = 3; predicted classes [0, 0, 4]; end points [[0.9993, 0.0271], [0.0719, 0.7399], [0.2808, 0.4154]]; exact [(0.0719, 0.7399, 'stable'), (0.2808, 0.4154, 'saddle'), (0.9993, 0.0271, 'stable')]
-wrote /home/verma198/Desktop/GNN-main/paper/figures/fig2_architecture.pdf and .png

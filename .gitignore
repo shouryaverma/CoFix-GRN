@@ -1,10 +1,19 @@
-__pycache__/
-
-/tools/julia-1.10.13/
-/tools/julia_depot/
-/tools/tmp/
+# Heavy data, runtime logs, external tools, and binary checkpoints (hosted on Zenodo)
 /work/
-/archives/
-/logs/github_upload.log
+/logs/
+/tools/
+/release/*.pt
+
+# Binary / archive artifacts
+*.npy
+*.npz
+*.tar.gz
+*.tmp*
+
+# Python & test caches
 __pycache__/
+*.pyc
+*.py[cod]
+*.egg-info/
 .pytest_cache/
+.DS_Store

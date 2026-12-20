@@ -1,5 +1,0 @@
-prior counts (genes, Thomas class): (2, 1): 1, (2, 2): 1, (2, 3): 1, (3, 1): 1, (3, 2): 3, (3, 3): 1, (4, 1): 1, (4, 2): 3, (4, 3): 1, (5, 1): 1, (5, 2): 3, (5, 3): 1, (6, 1): 1, (6, 2): 3, (6, 3): 1
-/home/verma198/Desktop/GNN-main/work/full/compositions/test_dag_fanin333: 500 cases, 2125 ground-truth fixed points, refine_steps 0
-  all        cases   500 | count_exact 0.4220
-  certified  cases   496 | count_exact 0.4254
-wrote /home/verma198/Desktop/GNN-main/logs/eval/prior/test_dag_fanin333_r0.csv and /home/verma198/Desktop/GNN-main/logs/eval/prior/test_dag_fanin333_r0.json

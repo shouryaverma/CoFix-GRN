@@ -112,4 +112,17 @@ if [ ! -f "$DATA/corpusW/cache/.done" ]; then
       --max_fp 32 > "$LOG/corpusW_cache.log" 2>&1
   touch "$DATA/corpusW/cache/.done"
 fi
+
+# ---------------------------------------------------------------------------- 4. Large-SCC topologies & unseen-SCC benchmark (n = 7..10)
+if [ ! -f "$REPO/work/large_scc/topologies_n7_10.npz" ]; then
+  stage "Large-SCC topologies (n=7..10) -> $LOG/large_scc_topos.log"
+  python jobs/build_large_scc_topos.py --out "$REPO/work/large_scc/topologies_n7_10.npz" > "$LOG/large_scc_topos.log" 2>&1
+fi
+if [ ! -f "$REPO/work/large_scc/benchmarks/test_4p8/meta.json" ]; then
+  stage "Unseen-SCC benchmarks (n=7..10) -> $LOG/unseen_scc_bench.log"
+  python jobs/build_unseen_scc_bench.py \
+      --topo "$REPO/work/large_scc/topologies_n7_10.npz" \
+      --corpus_cache "$DATA/corpusA/cache" \
+      --out_root "$REPO/work/large_scc/benchmarks" > "$LOG/unseen_scc_bench.log" 2>&1
+fi
 stage "data finished"

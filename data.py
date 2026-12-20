@@ -11,7 +11,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from torch.utils.data import ConcatDataset, DataLoader, Dataset, WeightedRandomSampler
+from torch.utils.data import ConcatDataset, DataLoader, Dataset, Sampler, WeightedRandomSampler
 
 from topology import canonical_key
 
@@ -252,7 +252,9 @@ class RootDataset(Dataset):
     def __getitem__(self, i):
         if self._a is None:
             self._a = open_root_cache(self.cache_dir)
-        return load_sample(self._a, int(self.index[i]), self.max_fp)
+        item = load_sample(self._a, int(self.index[i]), self.max_fp)
+        item["idx"] = int(i)
+        return item
 
 
 class CacheUnion(ConcatDataset):
@@ -262,6 +264,11 @@ class CacheUnion(ConcatDataset):
         self.sample_cons = np.concatenate([p.sample_cons for p in parts])
         self.sample_nfp = np.concatenate([p.sample_nfp for p in parts])
         self.sample_cache = np.concatenate([np.full(len(p), i, dtype=np.int64) for i, p in enumerate(parts)])
+
+    def __getitem__(self, i):
+        item = super().__getitem__(i)
+        item["idx"] = int(i if i >= 0 else len(self) + i)
+        return item
 
 
 def collate_root(batch):
@@ -273,6 +280,7 @@ def collate_root(batch):
         return torch.from_numpy(np.stack([b[key] for b in batch]))
 
     out = {
+        "idx": torch.tensor([b.get("idx", -1) for b in batch], dtype=torch.long),
         "n": n, "k": k,
         "phase": torch.tensor([b["phase"] for b in batch], dtype=torch.long),
         "P": stack("P")[:, :nb].contiguous(),
@@ -295,16 +303,129 @@ def collate_root(batch):
 
 def sampler_weights(ds, cfg):
     """count(n) ** -sampler_power (times n_fp ** sampler_kpower) within each cache, every cache
-    normalised to the same total."""
+    normalised to the same total (or scaled by comma-separated cfg.cache_weights if set)."""
     w = np.zeros(len(ds), dtype=np.float64)
-    for c in np.unique(ds.sample_cache):
+    caches = np.unique(ds.sample_cache)
+    cw_str = getattr(cfg, "cache_weights", "")
+    cw = None
+    if cw_str:
+        cw = np.asarray([float(x) for x in cw_str.split(",") if x.strip()], dtype=np.float64)
+        if cw.size != caches.size or np.any(cw <= 0.0):
+            raise ValueError(f"cache_weights {cw_str!r} must provide {caches.size} positive weights")
+        cw = cw / float(cw.sum())
+    for idx, c in enumerate(caches):
         m = ds.sample_cache == c
         n = ds.sample_n[m]
         wc = np.bincount(n)[n].astype(np.float64) ** (-cfg.sampler_power)
         if cfg.sampler_kpower > 0.0:
             wc *= ds.sample_nfp[m].astype(np.float64) ** cfg.sampler_kpower
-        w[m] = wc / wc.sum()
+        wc = wc / wc.sum()
+        w[m] = wc if cw is None else wc * cw[idx]
     return w
+
+
+class InfoBatchSampler(Sampler):
+    """Importance-weighted InfoBatch sampler (ICLR 2024 Oral): prunes below-mean-loss samples
+    independently with probability prune_ratio during the first delta fraction of epochs, rescaling
+    surviving easy samples by 1 / (1 - prune_ratio) and shrinking epoch draws by surviving base-weight
+    mass so the epoch-integrated weighted gradient is mathematically unbiased."""
+
+    def __init__(self, base_weights, num_samples, batch_size, epochs, prune_ratio=0.5, delta=0.875, seed=0):
+        w = np.asarray(base_weights, dtype=np.float64)
+        if w.ndim != 1 or w.size == 0 or np.any(w < 0) or float(w.sum()) <= 0.0:
+            raise ValueError("base_weights must be a non-empty 1D non-negative array with positive sum")
+        if not (0.0 <= prune_ratio < 1.0):
+            raise ValueError("prune_ratio must lie in [0, 1)")
+        if not (0.0 <= delta <= 1.0):
+            raise ValueError("delta must lie in [0, 1]")
+        self.base_weights = w / float(w.sum())
+        self.n = int(w.size)
+        self.num_samples = int(num_samples)
+        self.batch_size = int(batch_size)
+        self.epochs = int(epochs)
+        self.prune_ratio = float(prune_ratio)
+        self.delta = float(delta)
+        self.seed = int(seed)
+        self.rng = np.random.default_rng(self.seed)
+        self.scores = np.full(self.n, np.nan, dtype=np.float32)
+        self.loss_weights = np.ones(self.n, dtype=np.float32)
+        self.epoch = 0
+        self.keep_frac = 1.0
+        self._indices = np.empty(0, dtype=np.int64)
+        self._len = (max(self.batch_size, self.num_samples) // self.batch_size) * self.batch_size
+
+    def set_epoch(self, epoch):
+        self.epoch = int(epoch)
+        finite = np.isfinite(self.scores)
+        if self.prune_ratio <= 0.0 or self.epoch >= int(self.delta * self.epochs) or not finite.any():
+            self.loss_weights[:] = 1.0
+            self.keep_frac = 1.0
+            surv_idx = np.arange(self.n, dtype=np.int64)
+            probs = self.base_weights
+        else:
+            mean_score = float(np.nanmean(self.scores))
+            easy = finite & (self.scores < mean_score)
+            keep_prob = 1.0 - self.prune_ratio
+            surv = np.ones(self.n, dtype=bool)
+            if easy.any():
+                easy_idx = np.nonzero(easy)[0]
+                surv[easy_idx] = self.rng.random(easy_idx.size) < keep_prob
+            keep_frac = float(self.base_weights[surv].sum())
+            if keep_frac <= 0.0:
+                surv[:] = True
+                keep_frac = 1.0
+                self.loss_weights[:] = 1.0
+            else:
+                self.loss_weights[:] = 1.0
+                self.loss_weights[easy & surv] = np.float32(1.0 / keep_prob)
+            self.keep_frac = keep_frac
+            surv_idx = np.nonzero(surv)[0]
+            probs = self.base_weights[surv_idx] / keep_frac
+            probs = probs / float(probs.sum())
+        m = (max(self.batch_size, int(round(self.num_samples * self.keep_frac))) // self.batch_size) * self.batch_size
+        self._indices = self.rng.choice(surv_idx, size=m, replace=True, p=probs)
+        self._len = int(self._indices.size)
+        return self.keep_frac
+
+    def __iter__(self):
+        if self._indices.size == 0:
+            self.set_epoch(self.epoch)
+        return iter(self._indices.tolist())
+
+    def __len__(self):
+        return self._len
+
+    def update_scores(self, idx_np, loss_np):
+        idx = np.asarray(idx_np, dtype=np.int64)
+        loss = np.asarray(loss_np, dtype=np.float32)
+        ok = (idx >= 0) & (idx < self.n) & np.isfinite(loss)
+        if ok.any():
+            self.scores[idx[ok]] = loss[ok]
+
+    def batch_weights(self, idx_tensor):
+        idx = idx_tensor.detach().cpu().numpy().astype(np.int64)
+        return torch.from_numpy(self.loss_weights[idx].copy())
+
+    def state_dict(self):
+        return {
+            "scores": self.scores.copy(),
+            "loss_weights": self.loss_weights.copy(),
+            "epoch": self.epoch,
+            "keep_frac": self.keep_frac,
+            "rng_state": self.rng.bit_generator.state,
+        }
+
+    def load_state_dict(self, state):
+        scores = np.asarray(state["scores"], dtype=np.float32)
+        weights = np.asarray(state["loss_weights"], dtype=np.float32)
+        if scores.shape != (self.n,) or weights.shape != (self.n,):
+            raise ValueError(f"InfoBatchSampler state shape mismatch: expected ({self.n},), got {scores.shape}")
+        self.scores[:] = scores
+        self.loss_weights[:] = weights
+        self.epoch = int(state["epoch"])
+        self.keep_frac = float(state.get("keep_frac", 1.0))
+        if "rng_state" in state:
+            self.rng.bit_generator.state = state["rng_state"]
 
 
 def make_root_loader(cfg, split, train, max_samples=None):
@@ -316,8 +437,13 @@ def make_root_loader(cfg, split, train, max_samples=None):
     ds = parts[0] if len(parts) == 1 else CacheUnion(parts)
     kw = _loader_kwargs(cfg, collate_root)
     if train:
-        sampler = WeightedRandomSampler(torch.from_numpy(sampler_weights(ds, cfg)),
-                                        num_samples=cfg.steps_per_epoch * cfg.batch_size, replacement=True)
+        w = sampler_weights(ds, cfg)
+        num_samples = cfg.steps_per_epoch * cfg.batch_size
+        if getattr(cfg, "infobatch", False):
+            sampler = InfoBatchSampler(w, num_samples=num_samples, batch_size=cfg.batch_size, epochs=cfg.epochs,
+                                       prune_ratio=cfg.infobatch_ratio, delta=cfg.infobatch_delta, seed=cfg.seed)
+        else:
+            sampler = WeightedRandomSampler(torch.from_numpy(w), num_samples=num_samples, replacement=True)
         return ds, DataLoader(ds, sampler=sampler, drop_last=True, **kw)
     return ds, DataLoader(ds, shuffle=False, drop_last=False, **kw)
 
@@ -515,7 +641,9 @@ class ForcedDataset(Dataset):
     def __getitem__(self, i):
         if self._a is None:
             self._a = open_forced_cache(self.cache_dir)
-        return load_branch(self._a, int(self.index[i]), self.max_fp)
+        item = load_branch(self._a, int(self.index[i]), self.max_fp)
+        item["idx"] = int(i)
+        return item
 
 
 def collate_forced(batch):
@@ -529,6 +657,7 @@ def collate_forced(batch):
 
     tc = torch.tensor([b["tc"] for b in batch], dtype=torch.long)
     out = {
+        "idx": torch.tensor([b.get("idx", -1) for b in batch], dtype=torch.long),
         "n": n, "k": k, "tc": tc,
         "phase": torch.zeros(len(batch), dtype=torch.long),
         "K": stack("K")[:, :nb].contiguous(),
@@ -562,8 +691,12 @@ def make_forced_loader(cfg, train, split, only_solved=False, max_samples=None):
         w = np.bincount(ds.sample_n)[ds.sample_n].astype(np.float64) ** (-cfg.sampler_power)
         if cfg.sampler_kpower > 0.0:
             w *= ds.sample_nfp.astype(np.float64) ** cfg.sampler_kpower
-        sampler = WeightedRandomSampler(torch.from_numpy(w), num_samples=cfg.steps_per_epoch * cfg.batch_size,
-                                        replacement=True)
+        num_samples = cfg.steps_per_epoch * cfg.batch_size
+        if getattr(cfg, "infobatch", False):
+            sampler = InfoBatchSampler(w, num_samples=num_samples, batch_size=cfg.batch_size, epochs=cfg.epochs,
+                                       prune_ratio=cfg.infobatch_ratio, delta=cfg.infobatch_delta, seed=cfg.seed)
+        else:
+            sampler = WeightedRandomSampler(torch.from_numpy(w), num_samples=num_samples, replacement=True)
         return ds, DataLoader(ds, sampler=sampler, drop_last=True, **kw)
     return ds, DataLoader(ds, shuffle=False, drop_last=False, **kw)
 

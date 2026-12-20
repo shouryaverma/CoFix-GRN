@@ -1,7 +1,0 @@
-nohup: ignoring input
-[2026-12-03 23:04:59] baselines -> /home/verma198/Desktop/GNN-main/logs/eval/<run>/
-[2026-12-03 23:43:17] bootstrap, ensemble against root_only -> /home/verma198/Desktop/GNN-main/logs/eval/bootstrap_ensemble_root_only.txt
-[2026-12-03 23:43:21] bootstrap, ensemble against mlp -> /home/verma198/Desktop/GNN-main/logs/eval/bootstrap_ensemble_mlp.txt
-[2026-12-03 23:43:25] bootstrap, ensemble against decode_all -> /home/verma198/Desktop/GNN-main/logs/eval/bootstrap_ensemble_decode_all.txt
-[2026-12-03 23:43:29] bootstrap, ensemble against decode_threshold -> /home/verma198/Desktop/GNN-main/logs/eval/bootstrap_ensemble_decode_threshold.txt
-[2026-12-03 23:43:34] baselines finished
