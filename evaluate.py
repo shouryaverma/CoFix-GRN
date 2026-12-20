@@ -171,7 +171,7 @@ def load_cases(args):
 
 def run_pipeline(args):
     device = pick_device(args.no_cuda)
-    pipe = Pipeline(args.ckpts, device, args.refine_steps)
+    pipe = Pipeline(args.ckpts, device, args.refine_steps, verify_brouwer=not args.no_brouwer)
     ds, N = load_cases(args)
     gen = seeded_generator(device, args.baseline_seed)
     rows = []
@@ -183,14 +183,15 @@ def run_pipeline(args):
     write_rows(rows, ds, args)
 
 
-def predict_whole(model, adj, P, K, T, nh, F, refine_steps, device):
+def predict_whole(model, adj, P, K, T, nh, F, refine_steps, device, verify_brouwer=True):
     """(fps [k, n] float32, stab [k]) of the whole-network baseline: the whole GRN as one SCC."""
     n = int(np.asarray(P).shape[0])
     node = SccNode(scc_id=0, genes=list(range(n)), n=n, adj_intra=np.asarray(adj).copy(),
                    P=np.asarray(P).astype(np.float32), K=np.asarray(K).astype(np.float32),
                    T=np.asarray(T).astype(np.float32), nh=np.asarray(nh).astype(np.float32),
                    F=np.asarray(F).astype(np.float32))
-    kept = infer_scc(node, np.ones(n, dtype=np.float32), model, device, refine_steps)
+    kept = infer_scc(node, np.ones(n, dtype=np.float32), model, device, refine_steps,
+                     verify_brouwer=verify_brouwer)
     if not kept:
         return np.zeros((0, n), dtype=np.float32), np.zeros(0, dtype=np.int64)
     return np.stack([x for x, _, _ in kept]).astype(np.float32), np.array([s for _, s, _ in kept], dtype=np.int64)
@@ -203,7 +204,8 @@ def run_whole(args):
     gen = seeded_generator(device, args.baseline_seed)
     rows = []
     for i in range(N):
-        fps, stab = predict_whole(model, *(ds[k][i] for k in CASE_KEYS), args.refine_steps, device)
+        fps, stab = predict_whole(model, *(ds[k][i] for k in CASE_KEYS), args.refine_steps, device,
+                                  verify_brouwer=not args.no_brouwer)
         rows.append(case_row(ds, i, fps, stab, args, gen, device))
     write_rows(rows, ds, args)
 
@@ -219,7 +221,7 @@ def _state_line(tag, j, x, s, genes, P, K):
 
 def run_gap_gene(args):
     device = pick_device(args.no_cuda)
-    pipe = Pipeline(args.ckpts, device, args.refine_steps)
+    pipe = Pipeline(args.ckpts, device, args.refine_steps, verify_brouwer=not args.no_brouwer)
     gen = seeded_generator(device, args.baseline_seed)
     out = {"config": vars(args), "models": {}}
     for m in (("A", "B") if args.model == "both" else (args.model,)):
@@ -357,6 +359,8 @@ def main(argv=None):
 
     def common(p):
         p.add_argument("--refine_steps", type=int, required=True, help="Newton steps per SCC (0: pure ML)")
+        p.add_argument("--no_brouwer", action="store_true",
+                       help="disable Brouwer-verified count selection when refine_steps > 0 (keep neural count head)")
         p.add_argument("--hd_tol", type=float, default=0.5, help="recovery tolerance in decades, every gene")
         p.add_argument("--baseline_seed", type=int, default=0)
         p.add_argument("--no_cuda", action="store_true")

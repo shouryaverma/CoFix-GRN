@@ -13,3 +13,7 @@ section,method,budget,steps,gpu_time,train,6p6,unseen,dags,scc_9_10
 "Ablation 3: Standard Sampler vs. Dynamic Pruning (InfoBatch, Identical Data, seed=0)","From-Scratch 0.25x Active (InfoBatch, -27.0% steps)",568k,"87,659",65.4m,0.846/0.857/0.880,0.720/0.599/0.715,0.768/0.717/0.801,0.728/0.752/0.810,0.815/0.585/0.731
 "Ablation 4: Standard Mean Loss vs. Worst-Gene (L_inf) & Relative-ODE Loss (Matched Data, seed=0)",Mean Loss (2-Rd Active n<=8 + InfoBatch + Calib),+410k,"38,513",25.7m,0.841/0.832/0.868,0.692/0.537/0.687,0.773/0.693/0.791,0.739/0.745/0.809,0.830/0.517/0.678
 "Ablation 4: Standard Mean Loss vs. Worst-Gene (L_inf) & Relative-ODE Loss (Matched Data, seed=0)",+ Worst-Gene (L_inf) & Relative-ODE Loss,+410k,"38,702",31.8m,0.848/0.849/0.875,0.696/0.570/0.699,0.776/0.706/0.801,0.743/0.762/0.821,0.843/0.579/0.730
+"Ablation 5: Zero-Retraining Decoding (Ours Full, 3-seed)",pure_ml_r0,R=0,0,—,6+6:0.698/0.591/0.717,0.854/0.550/0.728,0.406/0.287/0.411,0.342/0.492/0.752,0.391/0.679
+"Ablation 5: Zero-Retraining Decoding (Ours Full, 3-seed)",linear_newton_r15,R=15,0,—,6+6:0.690/0.624/0.726,0.854/0.619/0.760,0.402/0.468/0.594,0.349/0.572/0.800,0.674/0.800
+"Ablation 5: Zero-Retraining Decoding (Ours Full, 3-seed)",log_newton_exact_stab_r15,R=15,0,—,6+6:0.700/0.731/0.829,0.854/0.746/0.878,0.429/0.569/0.722,0.349/0.612/0.834,0.785/0.850
+"Ablation 5: Zero-Retraining Decoding (Ours Full, 3-seed)",brouwer_verified_r15,R=15,0,—,6+6:0.814/0.793/0.899,0.888/0.776/0.904,0.505/0.595/0.740,0.448/0.651/0.867,0.870/0.921

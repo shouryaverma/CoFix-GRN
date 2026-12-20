@@ -62,7 +62,8 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from assemble import assemble_global_fps, decompose_grn, infer_scc, load_ensemble, walk_dag
+from assemble import (assemble_global_fps, decompose_grn, infer_scc, infer_scc_batch, load_ensemble,
+                      walk_dag, walk_dag_batched)
 from data import CASE_KEYS, N_MAX, case_fixed_points, load_composition, n_cases, save_composition
 from evaluate import case_row, pick_device, seeded_generator, summarize
 from generate import sample_params
@@ -519,28 +520,30 @@ def run_build(args):
 # 3. Zero-shot evaluation
 # ---------------------------------------------------------------------------
 class RealPipeline:
-    """assemble.Pipeline with one-gene SCCs solved exactly and a cap on the SCC calls of one network."""
+    """assemble.Pipeline with one-gene SCCs solved exactly, batched SCC contexts, and a call cap."""
 
-    def __init__(self, ckpts, device, refine_steps, max_calls):
+    def __init__(self, ckpts, device, refine_steps, max_calls, verify_brouwer=True):
         self.model, self.recorder = load_ensemble(ckpts, device)
         self.device, self.refine_steps, self.max_calls = device, refine_steps, max_calls
+        self.verify_brouwer = verify_brouwer
         self.calls = 0
 
-    def infer(self, scc, u):
-        self.calls += 1
+    def infer_batch(self, scc, u_batch):
+        self.calls += len(u_batch)
         if self.calls > self.max_calls:
             raise TooManyCalls()
         if scc.n == 1:
-            return one_gene_points(scc.P[0] * u[0], scc.K[0], scc.adj_intra[0, 0], scc.T[0, 0], scc.nh[0, 0],
-                                   scc.F[0, 0])
-        return infer_scc(scc, u, self.model, self.device, self.refine_steps)
+            return [one_gene_points(scc.P[0] * u[0], scc.K[0], scc.adj_intra[0, 0],
+                                    scc.T[0, 0], scc.nh[0, 0], scc.F[0, 0]) for u in u_batch]
+        return infer_scc_batch(scc, u_batch, self.model, self.device, self.refine_steps,
+                               verify_brouwer=self.verify_brouwer)
 
     def predict(self, adj, P, K, T, nh, F):
         self.recorder.reset()
         self.calls = 0
         with torch.no_grad():
             dag = decompose_grn(adj, P, K, T, nh, F)
-            asm = assemble_global_fps(dag, walk_dag(dag, T, nh, F, self.infer))
+            asm = assemble_global_fps(dag, walk_dag_batched(dag, T, nh, F, self.infer_batch))
         return asm["fps"], asm["stab"]
 
 
@@ -589,7 +592,7 @@ def evaluate_network(d, pipe, args, gen, device):
             fps, stab, overflow = np.zeros((0, meta["n_genes"])), np.zeros(0, dtype=np.int64), 1
         seconds = time.perf_counter() - t0
         row = case_row(ds, i, fps, stab, args, gen, device)
-        row.update(confidence=pipe.recorder.confidence(), n_calls=pipe.calls, n_net_calls=len(pipe.recorder.values),
+        row.update(confidence=pipe.recorder.confidence(), n_calls=pipe.calls, n_net_calls=pipe.recorder.count(),
                    seconds=seconds, overflow=overflow)
         rows.append(row)
         gt_fps, gt_stab = case_fixed_points(ds, i)
@@ -651,7 +654,8 @@ def pooled(groups, out_dir):
 
 def run_evaluate(args):
     device = pick_device(args.no_cuda)
-    pipe = RealPipeline(args.ckpts, device, args.refine_steps, args.max_calls)
+    pipe = RealPipeline(args.ckpts, device, args.refine_steps, args.max_calls,
+                        verify_brouwer=not args.no_brouwer)
     gen = seeded_generator(device, args.baseline_seed)
     args.out = Path(args.out_dir)
     args.out.mkdir(parents=True, exist_ok=True)
@@ -728,6 +732,7 @@ def main(argv=None):
     p.add_argument("--data_dir", required=True)
     p.add_argument("--ckpts", nargs="+", required=True)
     p.add_argument("--refine_steps", type=int, required=True)
+    p.add_argument("--no_brouwer", action="store_true")
     p.add_argument("--out_dir", required=True)
     p.add_argument("--networks", nargs="*", default=None, help="network names (default: all)")
     p.add_argument("--max_cases", type=int, default=None)

@@ -47,6 +47,7 @@ import analysis
 FIG_DIR = REPO / "paper" / "figures"
 RES_DIR = REPO / "paper" / "results"
 EVAL_FINAL = REPO / "logs" / "eval_final"
+R15_DIR = EVAL_FINAL / "r15_verified"
 
 MM = 1.0 / 25.4
 FULL = 183.0 * MM
@@ -192,12 +193,32 @@ _SINGLE_CACHE = {}
 _PAIRED_CACHE = {}
 
 
+# Verified Brouwer-Verified Log-Newton R=15 directory map (100% fair; never mixes legacy linear R=15)
+ARM_PATHS_R15 = {
+    "whole_gnn": (R15_DIR / "pairs_dags/whole_gnn", None),
+    "ours_uniform_n6_ens": (R15_DIR / "pairs_dags/ours_uniform_n6_ens",
+                            R15_DIR / "unseen_scc/ours_uniform_n6_ens"),
+    "ours_full_ens": (R15_DIR / "pairs_dags/ours_full_ens",
+                      R15_DIR / "unseen_scc/ours_full_ens"),
+    "ours_uniform_n6_seed0": (R15_DIR / "pairs_dags/ours_uniform_n6_seed0",
+                              R15_DIR / "unseen_scc/ours_uniform_n6_seed0"),
+    "ours_full_seed0": (R15_DIR / "pairs_dags/ours_full_seed0",
+                        R15_DIR / "unseen_scc/ours_full_seed0"),
+    "from_scratch_random_025x_seed0": (R15_DIR / "pairs_dags/from_scratch_random_025x_seed0",
+                                       R15_DIR / "unseen_scc/from_scratch_random_025x_seed0"),
+    "from_scratch_active_025x_seed0": (R15_DIR / "pairs_dags/from_scratch_active_025x_seed0",
+                                       R15_DIR / "unseen_scc/from_scratch_active_025x_seed0"),
+}
+
+
 def load_synth_arrays(arm_id, gkey, R):
     ck = (arm_id, gkey, R)
     if ck not in _ARR_CACHE:
         kind, sets = GROUPS[gkey]
-        dpath = ARM_PATHS[arm_id][0 if kind == "pairs_dags" else 1]
-        assert dpath is not None, f"{arm_id} has no {kind} logs"
+        pmap = ARM_PATHS_R15 if R == 15 else ARM_PATHS
+        assert arm_id in pmap, f"{arm_id} not evaluated under fair R={R}"
+        dpath = pmap[arm_id][0 if kind == "pairs_dags" else 1]
+        assert dpath is not None, f"{arm_id} has no {kind} logs at R={R}"
         _ARR_CACHE[ck] = analysis.load_group(str(dpath.parent), dpath.name, sets, R)
     return _ARR_CACHE[ck]
 
@@ -233,7 +254,8 @@ def eval_paired(arm_a, arm_b, gkey, R):
 
 def load_real_arrays(arm_tag, R, names):
     cols = ("n_gt", "count_exact", "fp_hits", "fp_hits_random", "stable_acc", "stable_count_exact", "certified")
-    d = EVAL_FINAL / f"bio_ops/real_grn/{arm_tag}_r{R}"
+    base = R15_DIR if R == 15 else EVAL_FINAL
+    d = base / f"bio_ops/real_grn/{arm_tag}_r{R}"
     out = {k: [] for k in cols}
     for nm in names:
         with open(d / f"{nm}.csv", newline="") as fh:
@@ -254,7 +276,8 @@ def boot_real(da, db=None):
 
 
 def load_racipe_arrays(arm_tag, subset, R, nets):
-    d_root = EVAL_FINAL / f"bio_ops/racipe/{arm_tag}_{subset}_r{R}"
+    base = R15_DIR if R == 15 else EVAL_FINAL
+    d_root = base / f"bio_ops/racipe/{arm_tag}_{subset}_r{R}"
     cols = ("count_exact", "set_exact", "fp_hits", "n_gt", "n_pred",
             "stable_hits", "stable_gt", "stable_pred", "pattern_hits", "patterns")
     out = {k: [] for k in cols}
@@ -308,12 +331,12 @@ def boot_racipe(da, db):
 # Figure 2: Compositional Generalization vs. Gray Baselines + Selective Deferral
 # ---------------------------------------------------------------------------
 def plot_fig2():
-    sel = json.loads((EVAL_FINAL / "bio_ops/select/select_ltt_unified.json").read_text())
+    sel = json.loads((R15_DIR / "select_ltt_v3.json").read_text())
     fig = plt.figure(figsize=(FULL, 164.0 * MM))
     gs = GridSpec(
         3, 3, figure=fig,
         height_ratios=[1.05, 1.05, 0.98],
-        hspace=0.45, wspace=0.25,
+        hspace=0.46, wspace=0.25,
         left=0.07, right=0.985, top=0.895, bottom=0.088,
     )
 
@@ -330,13 +353,13 @@ def plot_fig2():
 
     series = [
         ("whole_gnn", "Whole-Network GNN", C_WHOLE, "^", "--"),
-        ("compositional_mlp", "Compositional MLP", C_MLP, "s", ":"),
+        ("compositional_mlp", "Compositional MLP (R=0)", C_MLP, "s", ":"),
         ("ours_uniform_n6_ens", "Ours (Uniform, n≤6)", C_UNIF, "D", "-"),
         ("ours_full_ens", "Ours (Full: + L∞ & Rel-ODE)", C_FULL, "o", "-"),
     ]
 
     for r_idx, R in enumerate((0, 15)):
-        row_lbl = "R = 0 (Pure ML)" if R == 0 else "R = 15 (Newton-Polished)"
+        row_lbl = "R = 0 (Pure ML)" if R == 0 else "R = 15 (Brouwer-Verified)"
         for c_idx, (mk, mtitle) in enumerate(METRICS):
             ax = fig.add_subplot(gs[r_idx, c_idx])
             ax.axvspan(-0.48, 0.48, color="#F4F6F8", zorder=0)
@@ -346,6 +369,8 @@ def plot_fig2():
             ax.set_axisbelow(True)
 
             for aid, lbl, col, mkr, ls in series:
+                if R == 15 and aid == "compositional_mlp":
+                    continue
                 pts_x, vals, elo, ehi = [], [], [], []
                 for gi, (gk, _) in enumerate(size_grps):
                     if aid == "whole_gnn" and gk == "dags":
@@ -359,18 +384,17 @@ def plot_fig2():
                             markersize=3.5, lw=1.15, capsize=1.5, elinewidth=0.6,
                             markeredgecolor="white", markeredgewidth=0.4, zorder=4)
 
-            # Star markers where Ours (Full) significantly beats Ours (Uniform, n<=6)
             for gi, (gk, _) in enumerate(size_grps):
                 d, dlo, _ = eval_paired("ours_full_ens", "ours_uniform_n6_ens", gk, R)[mk]
                 if dlo > 0.0:
                     hi_y = eval_single("ours_full_ens", gk, R)[mk][2]
-                    ax.text(gi, min(hi_y + 0.025, 0.995), "*", ha="center", va="bottom",
-                            fontsize=6.5, fontweight="bold", color=C_FULL)
+                    ax.text(gi, min(hi_y + 0.022, 1.01), "*", ha="center", va="bottom",
+                            fontsize=6.4, fontweight="bold", color=C_FULL)
 
             ax.set_xticks(xs)
             ax.set_xticklabels([gl for _, gl in size_grps], fontsize=5.0)
             ax.set_xlim(-0.55, len(size_grps) - 0.45)
-            ax.set_ylim(-0.04, 1.06)
+            ax.set_ylim(-0.04 if R == 0 else 0.55, 1.07)
             if r_idx == 0:
                 ax.set_title(mtitle, fontweight="bold", pad=4)
             if c_idx == 0:
@@ -385,60 +409,62 @@ def plot_fig2():
                             fontsize=4.75, color=INK2, fontweight="bold", ha="center",
                             arrowprops=dict(arrowstyle="->", color=C_MLP, lw=0.7))
 
-    # Row 3: Panel (c) Learn-then-Test Selective Deferral (Ours Uniform vs Ours Full)
+    # Row 3: Panel (c) Learn-then-Test Selective Deferral (R=0 and Brouwer-Verified R=15)
     gs_bot = gs[2, :].subgridspec(1, 2, wspace=0.28)
     ax_rc = fig.add_subplot(gs_bot[0, 0])
     ax_ltt = fig.add_subplot(gs_bot[0, 1])
 
-    for key, lbl, col, ls in (
-        ("ours_uniform_n6", "Ours (Uniform, n≤6)", C_UNIF, "--"),
-        ("ours_full", "Ours (Full: + L∞ & Rel-ODE)", C_FULL, "-"),
+    for key, rk, lbl, col, ls in (
+        ("ours_uniform_n6", "0", "Ours Uniform (R=0)", C_UNIF, "--"),
+        ("ours_full", "0", "Ours Full (R=0)", C_FULL, "-"),
+        ("ours_full", "15", "Ours Full (R=15, Verified)", C_ACT8, "-"),
     ):
-        rc = sel["rc_curves"][key]["0"]["unseen"]
-        aurc = sel["aurc"][key]["0"]["unseen"]["aurc"]
+        rc = sel["rc_curves"][key][rk]["unseen"]
+        aurc = sel["aurc"][key][rk]["unseen"]["aurc"]
         ax_rc.plot(rc["cov"], rc["risk"], color=col, ls=ls, lw=1.35,
                    label=f"{lbl} (AURC {aurc:.3f})")
-        pt = sel["ltt"][key]["0"]["0.10"]["pool_unseen"]
+        pt = sel["ltt"][key][rk]["0.10"]["pool_unseen"]
         ax_rc.scatter([pt["cov"]], [pt["risk"]], color=col, edgecolor="white", s=28, zorder=6)
 
     ax_rc.axhline(0.10, color=C_SOLV, lw=0.75, ls=":", zorder=2)
-    ax_rc.text(0.06, 0.106, "Target risk α = 0.10", fontsize=5.1, color=C_SOLV, fontweight="bold")
-    p_u = sel["ltt"]["ours_uniform_n6"]["0"]["0.10"]["pool_unseen"]
-    p_f = sel["ltt"]["ours_full"]["0"]["0.10"]["pool_unseen"]
-    ax_rc.annotate(f"+{(p_f['cov']-p_u['cov'])*100:.1f} pp coverage\nat α = 0.10",
-                   xy=(p_f["cov"], p_f["risk"]), xytext=(0.43, 0.158),
-                   fontsize=5.2, fontweight="bold", color=C_FULL,
-                   arrowprops=dict(arrowstyle="->", color=C_FULL, lw=0.75))
+    ax_rc.text(0.06, 0.106, "Target risk α = 0.10", fontsize=5.0, color=C_SOLV, fontweight="bold")
+    p_f15 = sel["ltt"]["ours_full"]["15"]["0.10"]["pool_unseen"]
+    p_f0 = sel["ltt"]["ours_full"]["0"]["0.10"]["pool_unseen"]
+    ax_rc.annotate(f"R=15: {p_f15['cov']*100:.1f}% cov.\n(+{(p_f15['cov']-p_f0['cov'])*100:.1f} pp vs R=0)",
+                   xy=(p_f15["cov"], p_f15["risk"]), xytext=(0.77, 0.008), ha="center",
+                   fontsize=4.9, fontweight="bold", color=C_ACT8,
+                   bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="none", alpha=0.88),
+                   arrowprops=dict(arrowstyle="->", color=C_ACT8, lw=0.75))
     ax_rc.set_xlim(0.04, 1.01)
     ax_rc.set_ylim(0.0, 0.24)
     ax_rc.set_xlabel("Accepted coverage (fraction handled without solver)")
     ax_rc.set_ylabel("Empirical count error on accepted")
-    ax_rc.set_title("Unseen Pairs (7–12g): Risk–Coverage Curve (R = 0)", fontweight="bold", pad=4)
+    ax_rc.set_title("Unseen Pairs (7–12g): Risk–Coverage Curves", fontweight="bold", pad=4)
     ax_rc.grid(color=GRID, lw=0.5)
-    ax_rc.legend(loc="upper left", fontsize=5.1)
+    ax_rc.legend(loc="upper left", fontsize=4.85)
     panel_label(ax_rc, "c", x=-0.15, y=1.15)
 
     alphas = ["0.05", "0.10", "0.15", "0.20"]
     xa = np.arange(len(alphas))
     w = 0.19
     configs = [
-        ("ours_uniform_n6", "pool_train", "Uniform n≤6 (Train)", "#A8D8F0"),
-        ("ours_full", "pool_train", "Ours Full (Train)", C_ACT6),
-        ("ours_uniform_n6", "pool_unseen", "Uniform n≤6 (Unseen)", C_UNIF),
-        ("ours_full", "pool_unseen", "Ours Full (Unseen)", C_FULL),
+        ("ours_uniform_n6", "0", "pool_unseen", "Uniform n≤6 (R=0)", C_UNIF),
+        ("ours_full", "0", "pool_unseen", "Ours Full (R=0)", C_FULL),
+        ("ours_uniform_n6", "15", "pool_unseen", "Uniform n≤6 (R=15)", "#A8D8F0"),
+        ("ours_full", "15", "pool_unseen", "Ours Full (R=15)", C_ACT8),
     ]
-    for ci, (ak, pk, lbl, col) in enumerate(configs):
+    for ci, (ak, rk, pk, lbl, col) in enumerate(configs):
         offs = (ci - 1.5) * w
-        vals = [sel["ltt"][ak]["0"][a][pk]["cov"] for a in alphas]
+        vals = [sel["ltt"][ak][rk][a][pk]["cov"] for a in alphas]
         ax_ltt.bar(xa + offs, vals, width=w, color=col, edgecolor="white", lw=0.35, label=lbl)
     ax_ltt.set_xticks(xa)
     ax_ltt.set_xticklabels([f"α = {a}" for a in alphas], fontsize=5.6)
-    ax_ltt.set_ylim(0.0, 1.08)
-    ax_ltt.set_ylabel("Accepted coverage (all risks ≤ α)")
-    ax_ltt.set_title("Learn-then-Test Certified Coverage (δ = 0.10, R = 0)", fontweight="bold", pad=4)
+    ax_ltt.set_ylim(0.0, 1.18)
+    ax_ltt.set_ylabel("Accepted unseen coverage (risk ≤ α)")
+    ax_ltt.set_title("Learn-then-Test Certified Coverage (δ = 0.10)", fontweight="bold", pad=4)
     ax_ltt.grid(axis="y", color=GRID, lw=0.5)
     ax_ltt.set_axisbelow(True)
-    ax_ltt.legend(loc="upper left", ncol=2, fontsize=4.85)
+    ax_ltt.legend(loc="upper left", ncol=2, fontsize=4.75)
 
     leg_h = [
         Line2D([0], [0], color=col, marker=mkr, ls=ls, markersize=4.1, lw=1.2,
@@ -447,8 +473,8 @@ def plot_fig2():
     ]
     fig.legend(handles=leg_h, loc="upper center", bbox_to_anchor=(0.52, 0.992), ncol=2, fontsize=5.8)
     fig.text(0.50, 0.008,
-             "Error bars: 95% bootstrap CIs (10,000 resamples). * p < 0.05 (paired 95% CI > 0) for Ours (Full) vs. Ours (Uniform, n≤6).",
-             ha="center", va="bottom", fontsize=5.1, color=INK2)
+             "Error bars: 95% bootstrap CIs (10,000 resamples). R=15 evaluates Whole-GNN & SCCNet under identical Brouwer-Verified Log-Newton. * p < 0.05 vs. Ours (Uniform, n≤6).",
+             ha="center", va="bottom", fontsize=4.95, color=INK2)
     save_fig(fig, FIG_DIR / "fig2_compositional_generalization")
 
 
@@ -469,16 +495,21 @@ def plot_fig3():
         ("forced_7_8", "3+7 &\n4+8"),
         ("9p3", "9+3*"),
     ]
-    arms = [
+    arms_r0 = [
         ("ours_uniform_n6_ens", "Ours (Uniform, n≤6)", C_UNIF),
-        ("ours_active_n8_calib_ens", "Ours (+ Active n≤8 & Calib)", C_ACT8),
+        ("ours_active_n8_calib_ens", "Ours (+ Active n≤8 & Calib, R=0)", C_ACT8),
+        ("ours_full_ens", "Ours (Full: + L∞ & Rel-ODE)", C_FULL),
+    ]
+    arms_r15 = [
+        ("ours_uniform_n6_ens", "Ours (Uniform, n≤6)", C_UNIF),
         ("ours_full_ens", "Ours (Full: + L∞ & Rel-ODE)", C_FULL),
     ]
     xg = np.arange(len(grps))
-    bw = 0.25
 
     for r_idx, R in enumerate((0, 15)):
-        row_lbl = "R = 0 (Pure ML)" if R == 0 else "R = 15 (Newton-Polished)"
+        row_lbl = "R = 0 (Pure ML)" if R == 0 else "R = 15 (Brouwer-Verified)"
+        cur_arms = arms_r0 if R == 0 else arms_r15
+        bw = 0.25 if R == 0 else 0.34
         for c_idx, (mk, mtitle) in enumerate(METRICS):
             ax = fig.add_subplot(gs[r_idx, c_idx])
             ax.axvspan(1.52, 3.48, color=SHADE, zorder=0)
@@ -487,8 +518,9 @@ def plot_fig3():
             ax.grid(axis="y", color=GRID, lw=0.5, zorder=1)
             ax.set_axisbelow(True)
 
-            for ai, (aid, _, col) in enumerate(arms):
-                offs = (ai - 1.0) * bw
+            center = 0.5 * (len(cur_arms) - 1)
+            for ai, (aid, _, col) in enumerate(cur_arms):
+                offs = (ai - center) * bw
                 vals, elo, ehi = [], [], []
                 for gk, _ in grps:
                     v, lo, hi = eval_single(aid, gk, R)[mk]
@@ -499,17 +531,18 @@ def plot_fig3():
                 ax.errorbar(xg + offs, vals, yerr=[elo, ehi], fmt="none",
                             ecolor=INK, elinewidth=0.5, capsize=1.2, capthick=0.5, zorder=4)
 
+            star_off = (len(cur_arms) - 1 - center) * bw
             for gi, (gk, _) in enumerate(grps):
                 d, dlo, _ = eval_paired("ours_full_ens", "ours_uniform_n6_ens", gk, R)[mk]
                 if dlo > 0.0:
                     top_y = eval_single("ours_full_ens", gk, R)[mk][2]
-                    ax.text(gi + bw, min(top_y + 0.015, 0.995), "*",
+                    ax.text(gi + star_off, min(top_y + 0.014, 1.01), "*",
                             ha="center", va="bottom", fontsize=5.8, fontweight="bold", color=C_FULL)
 
             ax.set_xticks(xg)
             ax.set_xticklabels([gl for _, gl in grps], fontsize=5.0)
             ax.set_xlim(-0.55, len(grps) - 0.45)
-            ax.set_ylim(0.18 if R == 0 else 0.25, 1.07)
+            ax.set_ylim(0.18 if R == 0 else 0.62, 1.07)
             if r_idx == 0:
                 ax.set_title(mtitle, fontweight="bold", pad=4)
                 ax.text(2.5, 1.03, "Unseen SCCs\n(0 train)", ha="center", va="top",
@@ -521,12 +554,11 @@ def plot_fig3():
                 ax.set_ylabel(row_lbl, fontweight="bold")
                 panel_label(ax, "a" if r_idx == 0 else "b", x=-0.24, y=1.14)
 
-    handles = [Patch(facecolor=col, edgecolor="white", label=lbl) for _, lbl, col in arms]
-    fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.52, 0.985), ncol=3, fontsize=5.8)
+    handles = [Patch(facecolor=col, edgecolor="white", label=lbl) for _, lbl, col in arms_r0]
+    fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.52, 0.985), ncol=3, fontsize=5.55)
     fig.text(0.50, 0.01,
-             "3-seed ensembles. Shaded columns (*): n = 9, 10 topologies never appear in any training or active pool. "
-             "* p < 0.05 (95% paired CI > 0) vs. Ours (Uniform, n≤6).",
-             ha="center", va="bottom", fontsize=5.0, color=INK2)
+             "3-seed ensembles. Shaded (*): n = 9, 10 never appear in training. R = 15 compares Uniform vs. Full under identical Brouwer-Verified Log-Newton. * p < 0.05 vs. Uniform.",
+             ha="center", va="bottom", fontsize=4.9, color=INK2)
     save_fig(fig, FIG_DIR / "fig3_unseen_scc_scaling")
 
 
@@ -679,7 +711,7 @@ def plot_fig4():
     ax_c2.set_xlabel("Δ Acc (pp, same data)")
     ax_c2.set_title("Lossless Pruning (R = 0)", fontweight="bold", pad=5)
 
-    # --- Panel (d): Worst-Gene (L_inf) & Relative-ODE Supervision (Matched Data, seed=0) ---
+    # --- Panel (d): Worst-Gene (L_inf) & Relative-ODE Supervision (Matched Data, seed=0, R=0) ---
     ax_d = fig.add_subplot(gs[1, 1])
     d_grps = [
         ("6p6", "6+6"),
@@ -694,30 +726,27 @@ def plot_fig4():
     ax_d.axvline(0.0, color=INK2, lw=0.75, ls="--", zorder=1)
     ax_d.axhspan(4.55, 6.45, color=SHADE, zorder=0)
     ax_d.grid(axis="x", color=GRID, lw=0.5, zorder=0)
-    for R, mfc_mode in ((0, True), (15, False)):
-        for mk, mlbl, col, mkr in (("fp_hd", "FP-HD", C_FULL, "s"), ("count", "Count", C_ACT6, "o")):
-            dy = (-0.17 if mk == "fp_hd" else 0.17) + (0.0 if R == 0 else (0.08 if mk == "fp_hd" else -0.08))
-            ds, elo, ehi = [], [], []
-            for gk, _ in d_grps:
-                d, lo, hi = eval_paired("ours_full_seed0", "mean_loss_n8_seed0", gk, R)[mk]
-                ds.append(100.0 * d)
-                elo.append(max(0.0, 100.0 * (d - lo)))
-                ehi.append(max(0.0, 100.0 * (hi - d)))
-            ax_d.errorbar(ds, yd + dy, xerr=[elo, ehi], fmt=mkr, color=col,
-                          markerfacecolor=(col if mfc_mode else "white"),
-                          markersize=3.4, lw=0.85, capsize=1.4, zorder=4)
+    for mk, mlbl, col, mkr, dy in (
+        ("fp_hd", "FP-HD (R=0)", C_FULL, "s", -0.22),
+        ("stab_acc", "Stability (R=0)", C_ACT8, "^", 0.0),
+        ("count", "Count (R=0)", C_ACT6, "o", 0.22),
+    ):
+        ds, elo, ehi = [], [], []
+        for gk, _ in d_grps:
+            d, lo, hi = eval_paired("ours_full_seed0", "mean_loss_n8_seed0", gk, 0)[mk]
+            ds.append(100.0 * d)
+            elo.append(max(0.0, 100.0 * (d - lo)))
+            ehi.append(max(0.0, 100.0 * (hi - d)))
+        ax_d.errorbar(ds, yd + dy, xerr=[elo, ehi], fmt=mkr, color=col,
+                      markerfacecolor=col, markersize=3.4, lw=0.85, capsize=1.4,
+                      markeredgecolor="white", markeredgewidth=0.3, label=mlbl, zorder=4)
     ax_d.set_yticks(yd)
     ax_d.set_yticklabels([gl for _, gl in d_grps], fontsize=5.3)
     ax_d.invert_yaxis()
     ax_d.set_xlim(-3.2, 9.2)
-    ax_d.set_xlabel("Paired Δ (+ L∞ & Rel-ODE − Mean Loss, pp)")
+    ax_d.set_xlabel("Paired Δ (+ L∞ & Rel-ODE − Mean Loss, pp, R = 0)")
     ax_d.set_title("Worst-Gene (L∞) & Relative-ODE Loss (seed = 0)", fontweight="bold", pad=5)
-    leg_d = [
-        Line2D([0], [0], color=C_FULL, marker="s", markerfacecolor=C_FULL, markersize=3.8, lw=0.8, label="FP-HD (R=0)"),
-        Line2D([0], [0], color=C_FULL, marker="s", markerfacecolor="white", markersize=3.8, lw=0.8, label="FP-HD (R=15)"),
-        Line2D([0], [0], color=C_ACT6, marker="o", markerfacecolor=C_ACT6, markersize=3.8, lw=0.8, label="Count (R=0)"),
-    ]
-    ax_d.legend(handles=leg_d, loc="upper right", fontsize=4.8)
+    ax_d.legend(loc="upper right", fontsize=4.8)
     panel_label(ax_d, "d", x=-0.20, y=1.13)
 
     fig.text(0.50, 0.008,
@@ -764,19 +793,22 @@ def plot_fig5():
         for ai, (atag, _, col) in enumerate(arms3):
             offs = (ai - 1.0) * bw
             vals0, elo0, ehi0, vals15 = [], [], [], []
+            has_r15 = atag in ("ours_uniform_n6", "ours_full")
             for _, nms in real_grps:
                 a0 = load_real_arrays(atag, 0, nms)
                 b0 = boot_real(a0)[mk]
                 vals0.append(b0[0])
                 elo0.append(max(0.0, b0[0] - b0[1]))
                 ehi0.append(max(0.0, b0[2] - b0[0]))
-                a15 = load_real_arrays(atag, 15, nms)
-                vals15.append(boot_real(a15)[mk][0])
+                if has_r15:
+                    a15 = load_real_arrays(atag, 15, nms)
+                    vals15.append(boot_real(a15)[mk][0])
             ax.bar(xr + offs, vals0, width=bw, color=col, edgecolor="white", lw=0.3, zorder=3)
             ax.errorbar(xr + offs, vals0, yerr=[elo0, ehi0], fmt="none",
                         ecolor=INK, elinewidth=0.45, capsize=1.1, capthick=0.45, zorder=4)
-            ax.scatter(xr + offs, vals15, marker="D", s=11, facecolor="white",
-                       edgecolor=col, linewidth=0.75, zorder=5)
+            if has_r15:
+                ax.scatter(xr + offs, vals15, marker="D", s=11, facecolor="white",
+                           edgecolor=col, linewidth=0.75, zorder=5)
 
         for gi, (_, nms) in enumerate(real_grps):
             d_o = load_real_arrays("ours_full", 0, nms)
@@ -784,7 +816,7 @@ def plot_fig5():
             _, dlo, _ = boot_real(d_o, d_u)[mk]
             if dlo > 0.0:
                 hi_y = max(boot_real(d_o)[mk][2], boot_real(load_real_arrays("ours_full", 15, nms))[mk][0])
-                ax.text(gi + bw, min(hi_y + 0.02, 1.015), "*",
+                ax.text(gi + bw, min(hi_y + 0.02, 1.02), "*",
                         ha="center", va="bottom", fontsize=5.8, fontweight="bold", color=C_FULL)
 
         ax.set_xticks(xr)
@@ -826,6 +858,7 @@ def plot_fig5():
         for ai, (atag, _, col) in enumerate(arms3):
             offs = (ai - 1.0) * bw
             vals0, elo0, ehi0, vals15 = [], [], [], []
+            has_r15 = atag in ("ours_uniform_n6", "ours_full")
             for sub, nets, _ in rac_specs:
                 da0 = load_racipe_arrays(atag, sub, 0, nets)
                 du0 = load_racipe_arrays("ours_uniform_n6", sub, 0, nets)
@@ -833,14 +866,16 @@ def plot_fig5():
                 vals0.append(st0["val"])
                 elo0.append(max(0.0, st0["val"] - st0["lo"]))
                 ehi0.append(max(0.0, st0["hi"] - st0["val"]))
-                da15 = load_racipe_arrays(atag, sub, 15, nets)
-                du15 = load_racipe_arrays("ours_uniform_n6", sub, 15, nets)
-                vals15.append(boot_racipe(da15, du15)[mk]["val"])
+                if has_r15:
+                    da15 = load_racipe_arrays(atag, sub, 15, nets)
+                    du15 = load_racipe_arrays("ours_uniform_n6", sub, 15, nets)
+                    vals15.append(boot_racipe(da15, du15)[mk]["val"])
             ax.bar(xrc + offs, vals0, width=bw, color=col, edgecolor="white", lw=0.35, zorder=3)
             ax.errorbar(xrc + offs, vals0, yerr=[elo0, ehi0], fmt="none",
                         ecolor=INK, elinewidth=0.45, capsize=1.1, capthick=0.45, zorder=4)
-            ax.scatter(xrc + offs, vals15, marker="D", s=12, facecolor="white",
-                       edgecolor=col, linewidth=0.75, zorder=5)
+            if has_r15:
+                ax.scatter(xrc + offs, vals15, marker="D", s=12, facecolor="white",
+                           edgecolor=col, linewidth=0.75, zorder=5)
 
         for gi, (sub, nets, _) in enumerate(rac_specs):
             da0 = load_racipe_arrays("ours_full", sub, 0, nets)
@@ -867,12 +902,12 @@ def plot_fig5():
 
     handles = [Patch(facecolor=col, edgecolor="white", label=lbl) for _, lbl, col in arms3] + [
         Line2D([0], [0], marker="D", color="none", markerfacecolor="white",
-               markeredgecolor=INK2, markeredgewidth=0.85, markersize=3.8, label="Open diamond: R = 15 (Bars: R = 0)")
+               markeredgecolor=INK2, markeredgewidth=0.85, markersize=3.8, label="Open diamond: Brouwer-Verified R = 15 (Uniform & Full)")
     ]
-    fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.51, 0.992), ncol=2, fontsize=5.6)
+    fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.51, 0.992), ncol=2, fontsize=5.45)
     fig.text(0.50, 0.008,
-             "Zero biological training data used by any model (3-seed ensembles). Bars: R = 0 (95% bootstrap CIs); open diamonds: R = 15. * p < 0.05 vs. Ours (Uniform, n≤6) at R = 0.",
-             ha="center", va="bottom", fontsize=5.0, color=INK2)
+             "Zero biological training data (3-seed ensembles). Bars: R = 0 (95% CIs); open diamonds: Brouwer-Verified Log-Newton R = 15. * p < 0.05 vs. Uniform at R = 0.",
+             ha="center", va="bottom", fontsize=4.95, color=INK2)
     save_fig(fig, FIG_DIR / "fig5_biological_transfer")
 
 
@@ -919,7 +954,7 @@ def _fs_sig(p_u, p_r, mk):
 
 
 def plot_figS1():
-    rep = json.loads((EVAL_FINAL / "metadata/from_scratch_bootstrap_unified.json").read_text())
+    rep = json.loads((R15_DIR / "from_scratch_bootstrap_v3.json").read_text())
     bud = load_from_scratch_budget()
 
     fig = plt.figure(figsize=(FULL, 210.0 * MM))
@@ -928,14 +963,14 @@ def plot_figS1():
 
     # Row 1: Budget & Yield
     ax_a1, ax_a2, ax_a3 = fig.add_subplot(gs[0, 0]), fig.add_subplot(gs[0, 1]), fig.add_subplot(gs[0, 2])
-    y_lbls = ["Ours (Uniform\n1.0×, n≤6)", "From-Scratch\n0.25× Random", "From-Scratch\n0.25× Active+IB"]
+    y_lbls = ["Ours (Uniform\n1.0×, n≤6)", "From-Scratch\n0.25× Random", "From-Scratch\n0.25× Active+\nInfoBatch"]
     yp = np.arange(3)
     cols = [C_UNIF, C_RAND, C_FULL]
 
     sys_v = [bud["n_a"] / 1e6, bud["n_rnd"] / 1e6, bud["n_act"] / 1e6]
     ax_a1.barh(yp, sys_v, height=0.56, color=cols, edgecolor="white", lw=0.4)
     ax_a1.set_yticks(yp)
-    ax_a1.set_yticklabels([lb.replace("Active+IB", "Active+\nInfoBatch") for lb in y_lbls], fontsize=5.2)
+    ax_a1.set_yticklabels(y_lbls, fontsize=5.2)
     ax_a1.invert_yaxis()
     ax_a1.set_xlim(0, 3.05)
     ax_a1.set_xlabel("Solved training systems (×10⁶)")
@@ -1019,16 +1054,16 @@ def plot_figS1():
                              rep["paired_synthetic"][rk][gk]["active_vs_random"], mk)
                 if sg:
                     ty = max(rep["synthetic"][rk][gk]["from_scratch_active_025x_seed0"][mk]["hi"], ref_v[gi])
-                    ax.text(gi + bw, min(ty + 0.015, 0.995), sg, ha="center", va="bottom",
+                    ax.text(gi + bw, min(ty + 0.022, 1.02), sg, ha="center", va="bottom",
                             fontsize=5.2, fontweight="bold", color=C_FULL)
             ax.set_xticks(xg)
             ax.set_xticklabels([gl for _, gl in s_grps], fontsize=5.1)
             ax.set_xlim(-0.55, len(s_grps) - 0.45)
-            ax.set_ylim(0.32 if R == 0 else 0.36, 1.04)
+            ax.set_ylim(0.32 if R == 0 else 0.56, 1.07)
             if r_idx == 0:
                 ax.set_title(mtitle, fontweight="bold", pad=4)
             if c_idx == 0:
-                ax.set_ylabel("R = 0 (Pure ML)" if R == 0 else "R = 15 (Newton-Polished)", fontweight="bold")
+                ax.set_ylabel("R = 0 (Pure ML)" if R == 0 else "R = 15 (Brouwer-Verified)", fontweight="bold")
             if r_idx == 0 and c_idx == 0:
                 panel_label(ax, "b", x=-0.22, y=1.15)
             if r_idx == 0 and c_idx == 2:
@@ -1099,26 +1134,33 @@ def plot_figS2():
     gs = GridSpec(2, 3, figure=fig, hspace=0.44, wspace=0.25,
                   left=0.07, right=0.985, top=0.865, bottom=0.09)
 
-    arms6 = [
+    arms_r0 = [
         ("whole_gnn", "Whole-Network GNN", C_WHOLE),
-        ("compositional_mlp", "Compositional MLP", C_MLP),
+        ("compositional_mlp", "Compositional MLP (R=0)", C_MLP),
         ("ours_uniform_n6_ens", "Ours (Uniform, n≤6)", C_UNIF),
-        ("ours_active_ib_n6_ens", "Ours (+ Active & InfoBatch, n≤6)", C_ACT6),
-        ("ours_active_n8_calib_ens", "Ours (+ Active n≤8 & Calib)", C_ACT8),
+        ("ours_active_ib_n6_ens", "Ours (+ Active & InfoBatch, n≤6, R=0)", C_ACT6),
+        ("ours_active_n8_calib_ens", "Ours (+ Active n≤8 & Calib, R=0)", C_ACT8),
+        ("ours_full_ens", "Ours (Full: + L∞ & Rel-ODE)", C_FULL),
+    ]
+    arms_r15 = [
+        ("whole_gnn", "Whole-Network GNN", C_WHOLE),
+        ("ours_uniform_n6_ens", "Ours (Uniform, n≤6)", C_UNIF),
         ("ours_full_ens", "Ours (Full: + L∞ & Rel-ODE)", C_FULL),
     ]
     grps = [("train", "Train\n(n≤4)"), ("4p4", "4+4"), ("5p5", "5+5"),
             ("6p6", "6+6"), ("unseen", "Unseen\nPairs"), ("dags", "Multi-SCC\nDAGs")]
     xg = np.arange(len(grps))
-    bw = 0.135
 
     for r_idx, R in enumerate((0, 15)):
+        cur_arms = arms_r0 if R == 0 else arms_r15
+        bw = 0.135 if R == 0 else 0.25
+        center = 0.5 * (len(cur_arms) - 1)
         for c_idx, (mk, mtitle) in enumerate(METRICS):
             ax = fig.add_subplot(gs[r_idx, c_idx])
             ax.grid(axis="y", color=GRID, lw=0.5, zorder=1)
             ax.set_axisbelow(True)
-            for ai, (aid, _, col) in enumerate(arms6):
-                offs = (ai - 2.5) * bw
+            for ai, (aid, _, col) in enumerate(cur_arms):
+                offs = (ai - center) * bw
                 px, vals, elo, ehi = [], [], [], []
                 for gi, (gk, _) in enumerate(grps):
                     if aid == "whole_gnn" and gk == "dags":
@@ -1130,26 +1172,27 @@ def plot_figS2():
                     ehi.append(max(0.0, hi - v))
                 ax.bar(px, vals, width=bw, color=col, edgecolor="white", lw=0.25, zorder=3)
                 ax.errorbar(px, vals, yerr=[elo, ehi], fmt="none", ecolor=INK, elinewidth=0.4, capsize=0.7, zorder=4)
+            star_off = (len(cur_arms) - 1 - center) * bw
             for gi, (gk, _) in enumerate(grps):
                 if eval_paired("ours_full_ens", "ours_uniform_n6_ens", gk, R)[mk][1] > 0.0:
                     hi_y = eval_single("ours_full_ens", gk, R)[mk][2]
-                    ax.text(gi + 2.5 * bw, min(hi_y + 0.015, 0.995), "*", ha="center", va="bottom",
+                    ax.text(gi + star_off, min(hi_y + 0.015, 1.01), "*", ha="center", va="bottom",
                             fontsize=5.5, fontweight="bold", color=C_FULL)
             ax.set_xticks(xg)
             ax.set_xticklabels([gl for _, gl in grps], fontsize=5.1)
             ax.set_xlim(-0.55, len(grps) - 0.45)
-            ax.set_ylim(0.0, 1.04)
+            ax.set_ylim(0.0 if R == 0 else 0.55, 1.05)
             if r_idx == 0:
                 ax.set_title(mtitle, fontweight="bold", pad=4)
             if c_idx == 0:
-                ax.set_ylabel("R = 0 (Pure ML)" if R == 0 else "R = 15 (Newton-Polished)", fontweight="bold")
+                ax.set_ylabel("R = 0 (Pure ML)" if R == 0 else "R = 15 (Brouwer-Verified)", fontweight="bold")
                 panel_label(ax, "a" if r_idx == 0 else "b", x=-0.24, y=1.14)
 
-    handles = [Patch(facecolor=col, edgecolor="white", label=lbl) for _, lbl, col in arms6]
-    fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.51, 0.992), ncol=3, fontsize=5.35)
+    handles = [Patch(facecolor=col, edgecolor="white", label=lbl) for _, lbl, col in arms_r0]
+    fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.51, 0.992), ncol=3, fontsize=5.1)
     fig.text(0.50, 0.01,
-             "Full cumulative progression: gray baselines (Whole-Network GNN, Compositional MLP) vs. 4-stage unified SCCNet ensembles. * p < 0.05 vs. Ours (Uniform, n≤6).",
-             ha="center", va="bottom", fontsize=5.0, color=INK2)
+             "Cumulative progression (R = 0) and fair Brouwer-Verified Log-Newton comparison (R = 15: Whole-GNN, Uniform n≤6, Full). * p < 0.05 vs. Ours (Uniform, n≤6).",
+             ha="center", va="bottom", fontsize=4.9, color=INK2)
     save_fig(fig, FIG_DIR / "figS2_method_ladder_full")
 
 
@@ -1157,8 +1200,8 @@ def plot_figS2():
 # SI Figure S3: Operational Latency (GPU, CPU, Homotopy) & Selective Deferral
 # ---------------------------------------------------------------------------
 def plot_figS3():
-    lat = json.loads((EVAL_FINAL / "bio_ops/latency/latency_unified.json").read_text())
-    sel = json.loads((EVAL_FINAL / "bio_ops/select/select_ltt_unified.json").read_text())
+    lat = json.loads((R15_DIR / "latency_v3.json").read_text())
+    sel = json.loads((R15_DIR / "select_ltt_v3.json").read_text())
     hc_vals = {}
     with open(REPO / "logs/homotopy/summary.csv", newline="") as fh:
         for r in csv.DictReader(fh):
@@ -1167,39 +1210,41 @@ def plot_figS3():
 
     fig = plt.figure(figsize=(FULL, 128.0 * MM))
     gs = GridSpec(2, 2, figure=fig, hspace=0.45, wspace=0.28,
-                  left=0.075, right=0.985, top=0.90, bottom=0.075)
+                  left=0.075, right=0.985, top=0.895, bottom=0.075)
 
     sets = ["test_3p3", "test_4p4", "test_5p5", "test_6p6", "test_dag_diamond3333"]
     slbls = ["3+3\n(6g)", "4+4\n(8g)", "5+5\n(10g)", "6+6\n(12g)", "Diamond\n(12g)"]
     xs = np.arange(len(sets))
 
-    # (a) GPU Latency (ms, log scale)
+    # (a) GPU Latency (ms, log scale) — Batched Single-Model & 3-Seed vs GPU Newton
     ax_gpu = fig.add_subplot(gs[0, 0])
     gpu_bars = [
+        ("ours_1s_r0", "Ours (1-Seed, R=0)", C_ACT6),
         ("ours_r0", "Ours (3-Seed, R=0)", C_FULL),
         ("ours_r15", "Ours (3-Seed, R=15)", C_UNIF),
         ("solver_label", "GPU Newton (Full)", C_MLP),
         ("solver_dag", "GPU Newton (DAG)", C_SOLV),
     ]
-    bw4 = 0.19
+    bw5 = 0.16
     for mi, (mk, lbl, col) in enumerate(gpu_bars):
-        offs = (mi - 1.5) * bw4
+        offs = (mi - 2.0) * bw5
         px, vals = [], []
         for si, s in enumerate(sets):
             if mk in lat["stats"][s]["cuda"]:
                 px.append(si + offs)
                 vals.append(lat["stats"][s]["cuda"][mk]["median_ms"])
-        ax_gpu.bar(px, vals, width=bw4, color=col, edgecolor="white", lw=0.35, label=lbl, zorder=3)
+        ax_gpu.bar(px, vals, width=bw5, color=col, edgecolor="white", lw=0.35, label=lbl, zorder=3)
     for si, s in enumerate(sets):
-        sp = lat["stats"][s]["cuda"]["solver_dag"]["median_ms"] / lat["stats"][s]["cuda"]["ours_r0"]["median_ms"]
+        sp3 = lat["stats"][s]["cuda"]["solver_dag"]["median_ms"] / lat["stats"][s]["cuda"]["ours_r0"]["median_ms"]
+        sp1 = lat["stats"][s]["cuda"]["solver_dag"]["median_ms"] / lat["stats"][s]["cuda"]["ours_1s_r0"]["median_ms"]
         y_top = lat["stats"][s]["cuda"]["solver_dag"]["median_ms"]
-        ax_gpu.text(si + 0.5 * bw4, y_top * 1.15, f"{sp:.2f}×", ha="center", va="bottom",
-                    fontsize=4.8, fontweight="bold", color=C_FULL)
+        ax_gpu.text(si + 0.5 * bw5, y_top * 1.15, f"{sp3:.1f}×\n({sp1:.1f}×)", ha="center", va="bottom",
+                    fontsize=4.4, fontweight="bold", color=C_FULL, linespacing=1.05)
     ax_gpu.set_yscale("log")
     ax_gpu.set_xticks(xs)
     ax_gpu.set_xticklabels(slbls, fontsize=5.2)
-    ax_gpu.set_ylim(50, 2200)
-    ax_gpu.set_ylabel("Median GPU latency (ms / case)")
+    ax_gpu.set_ylim(3.5, 420)
+    ax_gpu.set_ylabel("Median GPU latency (ms / case, batched)")
     ax_gpu.set_title("GPU Latency vs. Certified Numerical Solvers", fontweight="bold", pad=4)
     ax_gpu.grid(axis="y", color=GRID, lw=0.5, which="major")
     ax_gpu.set_axisbelow(True)
@@ -1207,11 +1252,11 @@ def plot_figS3():
 
     # (b) CPU Latency + Homotopy Continuation Context (ms, log scale)
     ax_cpu = fig.add_subplot(gs[0, 1])
-    bw2 = 0.30
-    for mi, (mk, lbl, col) in enumerate(gpu_bars[:2]):
-        offs = (mi - 0.5) * bw2
+    bw3 = 0.24
+    for mi, (mk, lbl, col) in enumerate(gpu_bars[:3]):
+        offs = (mi - 1.0) * bw3
         vals = [lat["stats"][s]["cpu"][mk]["median_ms"] for s in sets]
-        ax_cpu.bar(xs + offs, vals, width=bw2, color=col, edgecolor="white", lw=0.35, zorder=3)
+        ax_cpu.bar(xs + offs, vals, width=bw3, color=col, edgecolor="white", lw=0.35, zorder=3)
     hc_x = [i for i, s in enumerate(sets) if s in hc_rows]
     hc_y = [hc_rows[sets[i]] for i in hc_x]
     ax_cpu.plot(hc_x, hc_y, color=C_ACT8, marker="D", ls="--", markersize=4.0, lw=1.1,
@@ -1223,7 +1268,7 @@ def plot_figS3():
     ax_cpu.set_yscale("log")
     ax_cpu.set_xticks(xs)
     ax_cpu.set_xticklabels(slbls, fontsize=5.2)
-    ax_cpu.set_ylim(40, 2e9)
+    ax_cpu.set_ylim(8, 2.5e9)
     ax_cpu.set_ylabel("Median CPU latency (ms / case, log)")
     ax_cpu.set_title("CPU Latency vs. Exact Polyhedral Homotopy", fontweight="bold", pad=4)
     ax_cpu.grid(axis="y", color=GRID, lw=0.5, which="major")
@@ -1231,26 +1276,26 @@ def plot_figS3():
     ax_cpu.legend(loc="upper left", fontsize=4.9)
     panel_label(ax_cpu, "b", x=-0.18, y=1.14)
 
-    # (c) Risk-Coverage Curves (R=0 and R=15, Train & Unseen)
+    # (c) Risk-Coverage Curves (R=0 and Brouwer-Verified R=15, Train & Unseen)
     ax_rc = fig.add_subplot(gs[1, 0])
     rc_specs = [
         ("ours_uniform_n6", "0", "unseen", "Ours Uniform Unseen (R=0)", C_UNIF, "--"),
         ("ours_full", "0", "unseen", "Ours Full Unseen (R=0)", C_FULL, "-"),
-        ("ours_full", "15", "unseen", "Ours Full Unseen (R=15)", C_ACT8, "-."),
-        ("ours_uniform_n6", "0", "train", "Ours Uniform Train (R=0)", "#9CCCE8", ":"),
-        ("ours_full", "0", "train", "Ours Full Train (R=0)", C_ACT6, "-"),
+        ("ours_full", "15", "unseen", "Ours Full Unseen (R=15)", C_ACT8, "-"),
+        ("ours_full", "0", "train", "Ours Full Train (R=0)", C_ACT6, "--"),
+        ("ours_full", "15", "train", "Ours Full Train (R=15)", C_RAND, "-"),
     ]
     for ak, rk, pk, lbl, col, ls in rc_specs:
         rc = sel["rc_curves"][ak][rk][pk]
         au = sel["aurc"][ak][rk][pk]["aurc"]
-        ax_rc.plot(rc["cov"], rc["risk"], color=col, ls=ls, lw=1.15, label=f"{lbl} ({au:.3f})")
+        ax_rc.plot(rc["cov"], rc["risk"], color=col, ls=ls, lw=1.2, label=f"{lbl} ({au:.3f})")
     ax_rc.set_xlim(0.05, 1.01)
     ax_rc.set_ylim(0.0, 0.24)
     ax_rc.set_xlabel("Accepted coverage")
     ax_rc.set_ylabel("Empirical count error")
     ax_rc.set_title("Risk–Coverage Curves & AURC (in legend)", fontweight="bold", pad=4)
     ax_rc.grid(color=GRID, lw=0.5)
-    ax_rc.legend(loc="upper left", fontsize=4.7)
+    ax_rc.legend(loc="upper left", fontsize=4.65)
     panel_label(ax_rc, "c", x=-0.18, y=1.14)
 
     # (d) Empirical Risk vs Target alpha Ceiling
@@ -1258,13 +1303,12 @@ def plot_figS3():
     alphas = ["0.05", "0.10", "0.15", "0.20"]
     af = np.array([float(a) for a in alphas])
     ax_rk.plot([0.03, 0.22], [0.03, 0.22], color=C_SOLV, lw=0.85, ls=":", label="Risk ceiling (risk = α)")
-    for ak, pk, lbl, col, mkr in (
-        ("ours_uniform_n6", "pool_unseen", "Ours Uniform Unseen (R=0)", C_UNIF, "s"),
-        ("ours_full", "pool_unseen", "Ours Full Unseen (R=0)", C_FULL, "o"),
-        ("ours_full", "pool_train", "Ours Full Train (R=0)", C_ACT6, "^"),
-        ("ours_full", "pool_unseen", "Ours Full Unseen (R=15)", C_ACT8, "D"),
+    for ak, rk_key, pk, lbl, col, mkr in (
+        ("ours_uniform_n6", "0", "pool_unseen", "Ours Uniform Unseen (R=0)", C_UNIF, "s"),
+        ("ours_full", "0", "pool_unseen", "Ours Full Unseen (R=0)", C_FULL, "o"),
+        ("ours_full", "15", "pool_unseen", "Ours Full Unseen (R=15)", C_ACT8, "D"),
+        ("ours_full", "15", "pool_train", "Ours Full Train (R=15)", C_RAND, "^"),
     ):
-        rk_key = "15" if "R=15" in lbl else "0"
         emp = [sel["ltt"][ak][rk_key][a][pk]["risk"] for a in alphas]
         ax_rk.plot(af, emp, color=col, marker=mkr, markersize=4.0, lw=1.1, label=lbl)
     ax_rk.set_xlim(0.035, 0.215)
@@ -1279,7 +1323,7 @@ def plot_figS3():
     panel_label(ax_rk, "d", x=-0.18, y=1.14)
 
     handles = [Patch(facecolor=col, edgecolor="white", label=lbl) for _, lbl, col in gpu_bars]
-    fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.51, 0.985), ncol=4, fontsize=5.5)
+    fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.51, 0.992), ncol=5, fontsize=4.95)
     save_fig(fig, FIG_DIR / "figS3_operational_latency_deferral")
 
 
@@ -1408,8 +1452,8 @@ def plot_figS4():
 def build_all_tables():
     tim = json.loads((EVAL_FINAL / "metadata/training_timings.json").read_text())
 
-    # 1. Table 1: Main Benchmarks (Gray Baselines + 4-Stage 3-Seed Unified Progression)
-    ens_arms = [
+    # 1. Table 1: Main Benchmarks (R=0: full 6-row progression; R=15: strictly fair Brouwer-Verified rows)
+    ens_arms_r0 = [
         ("whole_gnn", "Whole-Network GNN", "Whole-Network GNN"),
         ("compositional_mlp", "Compositional MLP", "Compositional MLP"),
         ("ours_uniform_n6_ens", "Ours (Uniform, $n\\le 6$)", "Ours (Uniform, n<=6)"),
@@ -1417,16 +1461,23 @@ def build_all_tables():
         ("ours_active_n8_calib_ens", "Ours (+ Active $n\\le 8$ \\& Calib)", "Ours (+ Active n<=8 & Calib)"),
         ("ours_full_ens", "Ours (Full: + $L_\\infty$ \\& Rel-ODE)", "Ours (Full: + L_inf & Rel-ODE)"),
     ]
+    ens_arms_r15 = [
+        ("whole_gnn", "Whole-Network GNN", "Whole-Network GNN"),
+        ("ours_uniform_n6_ens", "Ours (Uniform, $n\\le 6$)", "Ours (Uniform, n<=6)"),
+        ("ours_full_ens", "Ours (Full: + $L_\\infty$ \\& Rel-ODE)", "Ours (Full: + L_inf & Rel-ODE)"),
+    ]
     ens_grps_a = [("train", "Train"), ("4p4", "4+4"), ("5p5", "5+5"), ("6p6", "6+6"),
                   ("unseen", "Unseen Pairs"), ("dags", "Multi-SCC DAGs")]
     ens_grps_b = [("scc_7_8", "SCC 7--8"), ("pairs_7_8", "Pairs (n=7,8)"),
                   ("scc_9_10", "SCC 9--10*"), ("9p3", "9+3*")]
-    ours_only = ens_arms[2:]
+    ours_b_r0 = ens_arms_r0[2:]
+    ours_b_r15 = ens_arms_r15[1:]
 
     rows1 = []
-    for R in (0, 15):
-        for aid, _, disp in ens_arms:
-            glist = ens_grps_a + (ens_grps_b if ARM_PATHS[aid][1] is not None else [])
+    for R, cur_a in ((0, ens_arms_r0), (15, ens_arms_r15)):
+        pmap = ARM_PATHS_R15 if R == 15 else ARM_PATHS
+        for aid, _, disp in cur_a:
+            glist = ens_grps_a + (ens_grps_b if pmap[aid][1] is not None else [])
             for gk, gl in glist:
                 if aid == "whole_gnn" and gk == "dags":
                     continue
@@ -1447,11 +1498,17 @@ def build_all_tables():
         w.writeheader()
         w.writerows(rows1)
 
-    best1_a = {(R, gk, mk): max(eval_single(a[0], gk, R)[mk][0] for a in ens_arms
-                                if not (a[0] == "whole_gnn" and gk == "dags"))
-               for R in (0, 15) for gk, _ in ens_grps_a for mk, _ in METRICS}
-    best1_b = {(R, gk, mk): max(eval_single(a[0], gk, R)[mk][0] for a in ours_only)
-               for R in (0, 15) for gk, _ in ens_grps_b for mk, _ in METRICS}
+    best1_a = {}
+    for R, cur_a in ((0, ens_arms_r0), (15, ens_arms_r15)):
+        for gk, _ in ens_grps_a:
+            for mk, _ in METRICS:
+                best1_a[(R, gk, mk)] = max(eval_single(a[0], gk, R)[mk][0] for a in cur_a
+                                           if not (a[0] == "whole_gnn" and gk == "dags"))
+    best1_b = {}
+    for R, cur_b in ((0, ours_b_r0), (15, ours_b_r15)):
+        for gk, _ in ens_grps_b:
+            for mk, _ in METRICS:
+                best1_b[(R, gk, mk)] = max(eval_single(a[0], gk, R)[mk][0] for a in cur_b)
 
     def fmt1(aid, gk, R, best_map):
         if aid == "whole_gnn" and gk == "dags":
@@ -1472,16 +1529,17 @@ def build_all_tables():
     tex1 = [
         "% Auto-generated by paper/figures.py. Entries: Count Exact / Position FP-HD / Stability Acc.",
         "\\begin{table*}[t]", "\\centering", "\\scriptsize", "\\setlength{\\tabcolsep}{3.4pt}",
-        "\\caption{Main synthetic benchmarks across standard SCC pairs and multi-SCC DAGs (Panel~A) and large/strictly unseen SCC sizes (Panel~B). Entries report Count Exact / Position FP-HD / Stability Accuracy (3-seed ensembles for unified SCCNet models; single models for Whole-Network GNN and Compositional MLP). Sizes marked $^*$ ($n=9,10$) never appear in any training or active pool. Bold: best per column; $^*$: 95\\% paired bootstrap CI $>0$ vs.\\ Ours (Uniform, $n\\le 6$). Always-1 Prior count exact: 0.476 on Unseen Pairs, 0.394 on Multi-SCC DAGs.}",
+        "\\caption{Main synthetic benchmarks across standard SCC pairs and multi-SCC DAGs (Panel~A) and large/strictly unseen SCC sizes (Panel~B). Entries report Count Exact / Position FP-HD / Stability Accuracy (3-seed ensembles for unified SCCNet; single models for Whole-Network GNN and Compositional MLP). $R=0$ is pure neural inference; $R=15$ applies identical Brouwer-Verified Log-Space Newton decoding to every evaluated model. Sizes marked $^*$ ($n=9,10$) never appear in training. Bold: best per column; $^*$: 95\\% paired CI $>0$ vs.\\ Ours (Uniform, $n\\le 6$). Always-1 Prior count exact: 0.476 on Unseen Pairs, 0.394 on DAGs.}",
         "\\label{tab:main_benchmarks}",
         "\\begin{tabular}{@{}lcccccc@{}}", "\\toprule",
         "\\multicolumn{7}{l}{\\textbf{Panel A: Standard Synthetic Pairs \\& Multi-SCC DAGs}} \\\\", "\\midrule",
         "Method & Train & 4+4 & 5+5 & 6+6 & Unseen Pairs & Multi-SCC DAGs \\\\", "\\midrule",
     ]
-    for R in (0, 15):
-        tex1.append(f"\\multicolumn{{7}}{{l}}{{\\textit{{$R = {R}${' (Pure ML)' if R == 0 else ' (Newton-Polished)'}}}}} \\\\")
-        for idx, (aid, ltx, _) in enumerate(ens_arms):
-            if idx == 2:
+    for R, cur_a, split_at in ((0, ens_arms_r0, 2), (15, ens_arms_r15, 1)):
+        r_lbl = " (Pure ML)" if R == 0 else " (Brouwer-Verified Log-Newton)"
+        tex1.append(f"\\multicolumn{{7}}{{l}}{{\\textit{{$R = {R}${r_lbl}}}}} \\\\")
+        for idx, (aid, ltx, _) in enumerate(cur_a):
+            if idx == split_at:
                 tex1.append("\\cmidrule(lr){1-7}")
             tex1.append(f"{ltx} & " + " & ".join(fmt1(aid, gk, R, best1_a) for gk, _ in ens_grps_a) + " \\\\")
         if R == 0:
@@ -1497,9 +1555,10 @@ def build_all_tables():
         "ours_active_n8_calib_ens": "2-Rd Active $n\\le 8$ + Calib",
         "ours_full_ens": "Full (+ $L_\\infty$ \\& Rel-ODE)",
     }
-    for R in (0, 15):
-        tex1.append(f"\\multicolumn{{7}}{{l}}{{\\textit{{$R = {R}${' (Pure ML)' if R == 0 else ' (Newton-Polished)'}}}}} \\\\")
-        for aid, ltx, _ in ours_only:
+    for R, cur_b in ((0, ours_b_r0), (15, ours_b_r15)):
+        r_lbl = " (Pure ML)" if R == 0 else " (Brouwer-Verified Log-Newton)"
+        tex1.append(f"\\multicolumn{{7}}{{l}}{{\\textit{{$R = {R}${r_lbl}}}}} \\\\")
+        for aid, ltx, _ in cur_b:
             tex1.append(f"{ltx} & " + " & ".join(fmt1(aid, gk, R, best1_b) for gk, _ in ens_grps_b)
                         + f" & \\multicolumn{{2}}{{c}}{{{notes_b[aid]}}} \\\\")
         if R == 0:
@@ -1511,9 +1570,13 @@ def build_all_tables():
     # 2. Table 2: Zero-Shot Biological Transfer (84 Real GRNs + 4,000 RACIPE Circuits)
     with open(EVAL_FINAL / "bio_ops/real_grn/ours_full_r0/summary.csv", newline="") as fh:
         rrows = list(csv.DictReader(fh))
-    bio_arms = [
+    bio_arms_r0 = [
         ("ours_uniform_n6", "Ours (Uniform, $n\\le 6$)", "Ours (Uniform, n<=6)"),
         ("ours_active_n8_calib", "Ours (+ Active $n\\le 8$ \\& Calib)", "Ours (+ Active n<=8 & Calib)"),
+        ("ours_full", "Ours (Full: + $L_\\infty$ \\& Rel-ODE)", "Ours (Full: + L_inf & Rel-ODE)"),
+    ]
+    bio_arms_r15 = [
+        ("ours_uniform_n6", "Ours (Uniform, $n\\le 6$)", "Ours (Uniform, n<=6)"),
         ("ours_full", "Ours (Full: + $L_\\infty$ \\& Rel-ODE)", "Ours (Full: + L_inf & Rel-ODE)"),
     ]
     r_grps = [
@@ -1523,8 +1586,8 @@ def build_all_tables():
         ("scc_9_10", "GRN SCC 9-10* (15)", [r["name"] for r in rrows if int(r["max_scc"]) in (9, 10)]),
     ]
     rows2 = []
-    for R in (0, 15):
-        for atag, _, disp in bio_arms:
+    for R, cur_bio in ((0, bio_arms_r0), (15, bio_arms_r15)):
+        for atag, _, disp in cur_bio:
             for gk, gl, nms in r_grps:
                 da = load_real_arrays(atag, R, nms)
                 du = load_real_arrays("ours_uniform_n6", R, nms)
@@ -1567,18 +1630,19 @@ def build_all_tables():
     tex2 = [
         "% Auto-generated by paper/figures.py. Zero-shot biological transfer (3-seed ensembles).",
         "\\begin{table*}[t]", "\\centering", "\\scriptsize", "\\setlength{\\tabcolsep}{3.0pt}",
-        "\\caption{Zero-shot transfer to 84 published biological GRNs (4,200 draws; Count / FP-HD / Stability) and 4,000 certified RACIPE cell-fate circuits (Count / FP Recall / Stable Attractor Recall). Bold: best per column; $^*$: 95\\% paired CI $>0$ vs.\\ Ours (Uniform, $n\\le 6$).}",
+        "\\caption{Zero-shot transfer to 84 published biological GRNs (4,200 draws; Count / FP-HD / Stability) and 4,000 certified RACIPE cell-fate circuits (Count / FP Recall / Stable Attractor Recall). $R=0$ is pure neural inference; $R=15$ applies identical Brouwer-Verified Log-Space Newton decoding. Bold: best per column; $^*$: 95\\% paired CI $>0$ vs.\\ Ours (Uniform, $n\\le 6$).}",
         "\\label{tab:bio_transfer}",
         "\\begin{tabular}{@{}lccccccc@{}}", "\\toprule",
         "Method (3-seed) & " + " & ".join(h for _, h in col_specs) + " \\\\", "\\midrule",
     ]
-    for R in (0, 15):
-        tex2.append(f"\\multicolumn{{8}}{{l}}{{\\textit{{$R = {R}${' (Pure ML)' if R == 0 else ' (Newton-Polished)'}}}}} \\\\")
+    for R, cur_bio in ((0, bio_arms_r0), (15, bio_arms_r15)):
+        r_lbl = " (Pure ML)" if R == 0 else " (Brouwer-Verified Log-Newton)"
+        tex2.append(f"\\multicolumn{{8}}{{l}}{{\\textit{{$R = {R}${r_lbl}}}}} \\\\")
         bests = {
-            (bn, m): max(float(idx2[(bn, R, d)][m]) for _, _, d in bio_arms)
+            (bn, m): max(float(idx2[(bn, R, d)][m]) for _, _, d in cur_bio)
             for bn, _ in col_specs for m in ("metric1", "metric2", "metric3")
         }
-        for _, ltx, disp in bio_arms:
+        for _, ltx, disp in cur_bio:
             cols = []
             for bn, _ in col_specs:
                 rec = idx2[(bn, R, disp)]
@@ -1599,7 +1663,7 @@ def build_all_tables():
     (RES_DIR / "table2_biological_transfer.tex").write_text("\n".join(tex2) + "\n")
     print(f"wrote {RES_DIR / 'table2_biological_transfer.csv'} and .tex", flush=True)
 
-    # 3. Table S1: Isolated Method Ablations (Structural, Sampling, InfoBatch, Supervision)
+    # 3. Table S1: Isolated Method Ablations (Ablations 1-4 at R=0 + Ablation 5 Zero-Retraining Decoding at R=15)
     abl_sections = [
         ("Ablation 1: Structural & Decoding Ablations (SCC Decomposition, Message Passing, Count Head)", [
             ("whole_gnn", "Whole-Network GNN (no SCC decomposition)", "3.31M", "180,000", "—"),
@@ -1626,11 +1690,12 @@ def build_all_tables():
     ]
     rows_s1 = []
     tex_s1 = [
-        "% Auto-generated by paper/figures.py. Isolated component ablations at R = 0.",
+        "% Auto-generated by paper/figures.py. Isolated component & zero-retraining decoding ablations.",
         "\\begin{table*}[t]", "\\centering", "\\scriptsize", "\\setlength{\\tabcolsep}{3.0pt}",
-        "\\caption{Isolated ablations separating structural design (SCC decomposition, directed message passing, odd-parity count head), Power-SBAL active generation, InfoBatch dynamic pruning, and Worst-Gene ($L_\\infty$) + Relative-ODE supervision ($R=0$, Count / FP-HD / Stability).}",
+        "\\caption{Isolated ablations separating structural design, Power-SBAL active generation, InfoBatch dynamic pruning, and Worst-Gene ($L_\\infty$) + Relative-ODE supervision ($R=0$, Panel~A), plus zero-retraining inference decoding ($R=0 \\to R=15$, Panel~B, Ours Full 3-seed). Entries: Count / FP-HD(Recall) / Stability(Stable Recall).}",
         "\\label{tab:isolated_ablations}",
         "\\begin{tabular}{@{}lrrccccc@{}}", "\\toprule",
+        "\\multicolumn{8}{l}{\\textbf{Panel A: Architecture, Data Selection, Pruning \\& Loss Ablations ($R=0$)}} \\\\", "\\midrule",
         "Configuration & Steps & GPU Time & Train & 6+6 & Unseen Pairs & Multi-SCC DAGs & SCC $9\\text{--}10^*$ \\\\", "\\midrule",
     ]
     for si, (sec, entries) in enumerate(abl_sections):
@@ -1657,6 +1722,41 @@ def build_all_tables():
                        .replace("-20.6%", "$-20.6\\%$").replace("-27.0%", "$-27.0\\%$")
                        .replace("L_inf", "$L_\\infty$"))
             tex_s1.append(f"{ltx} & {steps_s} & {wall_s} & " + " & ".join(cells) + " \\\\")
+
+    # Panel B: Zero-Retraining Decoding Ablation (identical weights: Ours Full 3-seed)
+    dec = json.loads((R15_DIR / "decoding_ablation/decoding_ablation_summary.json").read_text())
+    dec_rows = [
+        ("pure_ml_r0", "Pure ML ($R=0$, neural slots, stability \\& count)", "0", "—"),
+        ("linear_newton_r15", "Linear Newton ($R=15$, neural stability \\& count)", "15", "—"),
+        ("log_newton_exact_stab_r15", "Log-Space Relative Newton + Exact $\\lambda(J)$ (neural count)", "15", "—"),
+        ("brouwer_verified_r15", "+ Brouwer-Verified Slot Decoding (Ours $R=15$)", "15", "—"),
+    ]
+    tex_s1 += [
+        "\\midrule",
+        "\\multicolumn{8}{l}{\\textbf{Panel B: Zero-Retraining Decoding Ablation (Identical Weights: Ours Full, 3-Seed)}} \\\\", "\\midrule",
+        "Decoder Variant & $R$ & Retrain & 6+6 (500) & SCC $10^*$ (500) & Krumsiek (2k) & Shin (2k) & Krum./Shin Prec. \\\\", "\\midrule",
+    ]
+    for dk, dltx, r_s, rt_s in dec_rows:
+        m6 = dec["test_6p6"][dk]
+        m10 = dec["test_scc10"][dk]
+        mk = dec["racipe_krumsiek"][dk]
+        ms = dec["racipe_shin"][dk]
+        p6 = f"{m6['count_exact']:.3f}/{m6['fp_hd']:.3f}/{m6['stable_acc']:.3f}"
+        p10 = f"{m10['count_exact']:.3f}/{m10['fp_hd']:.3f}/{m10['stable_acc']:.3f}"
+        pk = f"{mk['count_exact']:.3f}/{mk['fp_hd']:.3f}/{mk['stable_recall']:.3f}"
+        ps = f"{ms['count_exact']:.3f}/{ms['fp_hd']:.3f}/{ms['stable_recall']:.3f}"
+        pp = f"{mk['precision']:.3f}/{ms['precision']:.3f}"
+        s6, s10, sk, ss, sp = (f"\\textbf{{{x}}}" for x in (p6, p10, pk, ps, pp)) if dk == "brouwer_verified_r15" else (p6, p10, pk, ps, pp)
+        tex_s1.append(f"{dltx} & {r_s} & {rt_s} & {s6} & {s10} & {sk} & {ss} & {sp} \\\\")
+        rows_s1.append({
+            "section": "Ablation 5: Zero-Retraining Decoding (Ours Full, 3-seed)",
+            "method": dk, "budget": f"R={r_s}", "steps": "0", "gpu_time": "—",
+            "train": f"6+6:{p6}",
+            "6p6": p10,
+            "unseen": pk,
+            "dags": ps,
+            "scc_9_10": pp,
+        })
     tex_s1 += ["\\bottomrule", "\\end{tabular}", "\\end{table*}"]
     with open(RES_DIR / "tableS1_isolated_ablations.csv", "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(rows_s1[0].keys()))
@@ -1665,8 +1765,8 @@ def build_all_tables():
     (RES_DIR / "tableS1_isolated_ablations.tex").write_text("\n".join(tex_s1) + "\n")
     print(f"wrote {RES_DIR / 'tableS1_isolated_ablations.csv'} and .tex", flush=True)
 
-    # 4. Table S2: From-Scratch 0.25x Data Efficiency
-    rep_fs = json.loads((EVAL_FINAL / "metadata/from_scratch_bootstrap_unified.json").read_text())
+    # 4. Table S2: From-Scratch 0.25x Data Efficiency (R=0 and fair Brouwer-Verified R=15)
+    rep_fs = json.loads((R15_DIR / "from_scratch_bootstrap_v3.json").read_text())
     bud = load_from_scratch_budget()
     fs_arms = [
         ("ours_uniform_n6_seed0", "Ours (Uniform 1.0x Data, n<=6)", "Ours (Uniform 1.0$\\times$ Data, $n\\le 6$)",
@@ -1721,14 +1821,15 @@ def build_all_tables():
     tex_s2 = [
         "% Auto-generated by paper/figures.py. Single-seed (seed=0) 0.25x from-scratch efficiency study.",
         "\\begin{table*}[t]", "\\centering", "\\scriptsize", "\\setlength{\\tabcolsep}{2.8pt}",
-        "\\caption{From-scratch $4\\times$ data-efficiency study ($\\text{seed}=0$). Strictly random initialization on $568{,}490$ systems ($0.246\\times$ Corpus~A, $4.07\\times$ fewer solved systems) with $87{,}659$ final optimizer steps ($-27.0\\%$ vs.\\ matched Random). $^*$: 95\\% CI $>0$ vs.\\ Ours (Uniform $1.0\\times$); $^\\dagger$: 95\\% CI $>0$ vs.\\ 0.25$\\times$ Random.}",
+        "\\caption{From-scratch $4\\times$ data-efficiency study ($\\text{seed}=0$). Strictly random initialization on $568{,}490$ systems ($0.246\\times$ Corpus~A, $4.07\\times$ fewer solved systems) with $87{,}659$ final optimizer steps ($-27.0\\%$ vs.\\ matched Random). $R=15$ applies identical Brouwer-Verified Log-Space Newton decoding to every arm. $^*$: 95\\% CI $>0$ vs.\\ Ours (Uniform $1.0\\times$); $^\\dagger$: 95\\% CI $>0$ vs.\\ 0.25$\\times$ Random.}",
         "\\label{tab:from_scratch}",
         "\\begin{tabular}{@{}lrrcccccc@{}}", "\\toprule",
         "\\multicolumn{9}{l}{\\textbf{Panel A: Synthetic Benchmarks} (Count / FP-HD / Stability, $R=0$ and $R=15$)} \\\\", "\\midrule",
         "Method (seed=0) & Systems & Steps & Train & 6+6 & Unseen & DAGs & Pairs ($n{=}7,8$) & SCC $9\\text{--}10^*$ \\\\", "\\midrule",
     ]
     for R in (0, 15):
-        tex_s2.append(f"\\multicolumn{{9}}{{l}}{{\\textit{{$R = {R}$}}}} \\\\")
+        r_lbl = " (Pure ML)" if R == 0 else " (Brouwer-Verified Log-Newton)"
+        tex_s2.append(f"\\multicolumn{{9}}{{l}}{{\\textit{{$R = {R}${r_lbl}}}}} \\\\")
         for idx, (aid, _, ltx, n_sys, steps, _) in enumerate(fs_arms):
             if idx == 3:
                 tex_s2.append("\\cmidrule(lr){1-9}")
@@ -1739,34 +1840,40 @@ def build_all_tables():
             tex_s2.append("\\midrule")
     tex_s2 += [
         "\\midrule",
-        "\\multicolumn{9}{l}{\\textbf{Panel B: Zero-Shot Biological Transfer} (Real GRNs: Count/FP-HD/Stab; RACIPE: Count/Recall/Stable Recall, $R=0$)} \\\\", "\\midrule",
+        "\\multicolumn{9}{l}{\\textbf{Panel B: Zero-Shot Biological Transfer} (Real GRNs: Count/FP-HD/Stab; RACIPE: Count/Recall/Stable Recall, $R=0$ \\& $R=15$)} \\\\", "\\midrule",
         "Method (seed=0) & Systems & GPU Time & GRN All & GRN $2\\text{--}6$ & GRN $7\\text{--}10$ & GRN $9\\text{--}10^*$ & RACIPE Pooled & RACIPE Shin \\\\", "\\midrule",
     ]
-    for idx, (aid, _, ltx, n_sys, _, wall) in enumerate(fs_arms):
-        if idx == 3:
-            tex_s2.append("\\cmidrule(lr){1-9}")
-        cg = [fmt_fs("real_grn", "paired_real_grn", 0, gk, aid, ("count", "fp_hd", "stab_acc"))
-              for gk in ("real_all", "real_scc_2_6", "real_scc_7_10", "real_scc_9_10")]
-        cr = [fmt_fs("racipe", "paired_racipe", 0, gk, aid, ("count", "recall", "stable_recall"))
-              for gk in ("pooled_all", "shin2025")]
-        tex_s2.append(f"{ltx} & {n_sys:,} & {wall} & " + " & ".join(cg + cr) + " \\\\")
+    for R in (0, 15):
+        r_lbl = " (Pure ML)" if R == 0 else " (Brouwer-Verified Log-Newton)"
+        tex_s2.append(f"\\multicolumn{{9}}{{l}}{{\\textit{{$R = {R}${r_lbl}}}}} \\\\")
+        for idx, (aid, _, ltx, n_sys, _, wall) in enumerate(fs_arms):
+            if idx == 3:
+                tex_s2.append("\\cmidrule(lr){1-9}")
+            cg = [fmt_fs("real_grn", "paired_real_grn", R, gk, aid, ("count", "fp_hd", "stab_acc"))
+                  for gk in ("real_all", "real_scc_2_6", "real_scc_7_10", "real_scc_9_10")]
+            cr = [fmt_fs("racipe", "paired_racipe", R, gk, aid, ("count", "recall", "stable_recall"))
+                  for gk in ("pooled_all", "shin2025")]
+            tex_s2.append(f"{ltx} & {n_sys:,} & {wall} & " + " & ".join(cg + cr) + " \\\\")
+        if R == 0:
+            tex_s2.append("\\midrule")
     tex_s2 += ["\\bottomrule", "\\end{tabular}", "\\end{table*}"]
     (RES_DIR / "tableS2_from_scratch_efficiency.tex").write_text("\n".join(tex_s2) + "\n")
     print(f"wrote {RES_DIR / 'tableS2_from_scratch_efficiency.csv'} and .tex", flush=True)
 
-    # 5. Table S3: Latency vs. Numerical Solvers & Learn-then-Test Selective Deferral
-    lat = json.loads((EVAL_FINAL / "bio_ops/latency/latency_unified.json").read_text())
-    sel = json.loads((EVAL_FINAL / "bio_ops/select/select_ltt_unified.json").read_text())
+    # 5. Table S3: Batched Single-Case Latency vs. Solvers & Learn-then-Test Selective Deferral
+    lat = json.loads((R15_DIR / "latency_v3.json").read_text())
+    sel = json.loads((R15_DIR / "select_ltt_v3.json").read_text())
     rows_s3 = []
     for dev in ("cuda", "cpu"):
         for s in ("test_3p3", "test_4p4", "test_5p5", "test_6p6", "test_dag_diamond3333"):
             st = lat["stats"][s][dev]
-            for R in (0, 15):
-                om = st[f"ours_r{R}"]["median_ms"]
+            for mk, mlbl in (("ours_1s_r0", "1-seed R=0"), ("ours_1s_r15", "1-seed R=15"),
+                             ("ours_r0", "3-seed R=0"), ("ours_r15", "3-seed R=15")):
+                om = st[mk]["median_ms"]
                 sm = st["solver_dag"]["median_ms"] if "solver_dag" in st else float("nan")
                 lm = st["solver_label"]["median_ms"] if "solver_label" in st else float("nan")
                 rows_s3.append({
-                    "section": "latency", "device": dev.upper(), "benchmark": s, "R": R,
+                    "section": "latency", "device": dev.upper(), "benchmark": s, "mode": mlbl,
                     "ours_ms": f"{om:.2f}", "solver_label_ms": f"{lm:.2f}" if np.isfinite(lm) else "",
                     "solver_dag_ms": f"{sm:.2f}" if np.isfinite(sm) else "",
                     "speedup_vs_dag": f"{sm/om:.2f}x" if np.isfinite(sm) else "",
@@ -1777,38 +1884,43 @@ def build_all_tables():
         w.writerows(rows_s3)
 
     tex_s3 = [
-        "% Auto-generated by paper/figures.py. Single-case latency and Learn-then-Test selective deferral.",
-        "\\begin{table*}[t]", "\\centering", "\\scriptsize", "\\setlength{\\tabcolsep}{4.0pt}",
-        "\\caption{Operational efficiency of the unified 3-seed SCCNet ensemble: interleaved single-case GPU/CPU latency vs.\\ certified GPU Newton solvers (Panel~A) and Learn-then-Test selective deferral coverage, empirical risk, and AURC at $\\delta=0.10$ (Panel~B).}",
+        "% Auto-generated by paper/figures.py. Batched single-case latency and Learn-then-Test selective deferral.",
+        "\\begin{table*}[t]", "\\centering", "\\scriptsize", "\\setlength{\\tabcolsep}{3.5pt}",
+        "\\caption{Operational efficiency of batched unified SCCNet inference: interleaved single-case GPU/CPU latency vs.\\ certified GPU Newton solvers on an idle RTX~4090 (Panel~A; RACIPE Shin 15g 3-seed GPU median: 30.5\\,ms at $R=0$, 52.5\\,ms at $R=15$) and Learn-then-Test selective deferral at $\\delta=0.10$ (Panel~B).}",
         "\\label{tab:latency_deferral}",
-        "\\begin{tabular}{@{}lcccccc@{}}", "\\toprule",
-        "\\multicolumn{7}{l}{\\textbf{Panel A: Median Per-Case Inference Latency (ms) \\& Speedup vs.\\ GPU Newton (DAG)}} \\\\", "\\midrule",
-        "Benchmark & GPU Ours ($R{=}0$) & GPU Ours ($R{=}15$) & CPU Ours ($R{=}0$) & GPU Newton (Full) & GPU Newton (DAG) & Speedup vs.\\ DAG \\\\", "\\midrule",
+        "\\begin{tabular}{@{}lccccccc@{}}", "\\toprule",
+        "\\multicolumn{8}{l}{\\textbf{Panel A: Median Per-Case Inference Latency (ms) \\& Speedup vs.\\ GPU Newton (DAG)}} \\\\", "\\midrule",
+        "Benchmark & GPU 1s ($R{=}0$/$15$) & GPU 3s ($R{=}0$) & GPU 3s ($R{=}15$) & CPU 3s ($R{=}0$) & GPU Full & GPU DAG & Speedup 3s (1s) \\\\", "\\midrule",
     ]
     for s, sl in (("test_3p3", "3+3 (6g)"), ("test_4p4", "4+4 (8g)"), ("test_5p5", "5+5 (10g)"),
                   ("test_6p6", "6+6 (12g)"), ("test_dag_diamond3333", "Diamond DAG (12g)")):
         gc = lat["stats"][s]["cuda"]
         cc = lat["stats"][s]["cpu"]
-        sp = gc["solver_dag"]["median_ms"] / gc["ours_r0"]["median_ms"]
+        sp3 = gc["solver_dag"]["median_ms"] / gc["ours_r0"]["median_ms"]
+        sp1 = gc["solver_dag"]["median_ms"] / gc["ours_1s_r0"]["median_ms"]
         lbl_ms = f"{gc['solver_label']['median_ms']:.1f}" if "solver_label" in gc else "—"
         tex_s3.append(
-            f"{sl} & \\textbf{{{gc['ours_r0']['median_ms']:.1f}}} & {gc['ours_r15']['median_ms']:.1f} & "
+            f"{sl} & {gc['ours_1s_r0']['median_ms']:.1f} / {gc['ours_1s_r15']['median_ms']:.1f} & "
+            f"\\textbf{{{gc['ours_r0']['median_ms']:.1f}}} & {gc['ours_r15']['median_ms']:.1f} & "
             f"{cc['ours_r0']['median_ms']:.1f} & {lbl_ms} & {gc['solver_dag']['median_ms']:.1f} & "
-            f"\\textbf{{{sp:.2f}$\\times$}} \\\\"
+            f"\\textbf{{{sp3:.2f}$\\times$}} ({sp1:.1f}$\\times$) \\\\"
         )
     tex_s3 += [
         "\\midrule",
-        "\\multicolumn{7}{l}{\\textbf{Panel B: Learn-then-Test Selective Deferral ($R=0$, $\\delta=0.10$; Coverage / Empirical Risk)}} \\\\", "\\midrule",
-        "Method (3-seed) & $\\alpha=0.05$ (Unseen) & $\\alpha=0.10$ (Unseen) & $\\alpha=0.15$ (Unseen) & $\\alpha=0.20$ (Unseen) & AURC (Train) & AURC (Unseen) \\\\", "\\midrule",
+        "\\multicolumn{8}{l}{\\textbf{Panel B: Learn-then-Test Selective Deferral ($\\delta=0.10$; Unseen Coverage / Empirical Risk)}} \\\\", "\\midrule",
+        "Method (3-seed) & $R$ & $\\alpha=0.05$ & $\\alpha=0.10$ & $\\alpha=0.15$ & $\\alpha=0.20$ & AURC (Tr) & AURC (Un) \\\\", "\\midrule",
     ]
-    for ak, ltx in (("ours_uniform_n6", "Ours (Uniform, $n\\le 6$)"), ("ours_full", "Ours (Full: + $L_\\infty$ \\& Rel-ODE)")):
-        cols = []
-        for a in ("0.05", "0.10", "0.15", "0.20"):
-            p = sel["ltt"][ak]["0"][a]["pool_unseen"]
-            cols.append(f"{p['cov']:.3f} / {p['risk']:.3f}")
-        au_t = sel["aurc"][ak]["0"]["train"]["aurc"]
-        au_u = sel["aurc"][ak]["0"]["unseen"]["aurc"]
-        tex_s3.append(f"{ltx} & " + " & ".join(cols) + f" & {au_t:.4f} & {au_u:.4f} \\\\")
+    for rk in ("0", "15"):
+        for ak, ltx in (("ours_uniform_n6", "Ours (Uniform, $n\\le 6$)"), ("ours_full", "Ours (Full: + $L_\\infty$ \\& Rel-ODE)")):
+            cols = []
+            for a in ("0.05", "0.10", "0.15", "0.20"):
+                p = sel["ltt"][ak][rk][a]["pool_unseen"]
+                cols.append(f"{p['cov']:.3f} / {p['risk']:.3f}")
+            au_t = sel["aurc"][ak][rk]["train"]["aurc"]
+            au_u = sel["aurc"][ak][rk]["unseen"]["aurc"]
+            tex_s3.append(f"{ltx} & {rk} & " + " & ".join(cols) + f" & {au_t:.4f} & {au_u:.4f} \\\\")
+        if rk == "0":
+            tex_s3.append("\\cmidrule(lr){1-8}")
     tex_s3 += ["\\bottomrule", "\\end{tabular}", "\\end{table*}"]
     (RES_DIR / "tableS3_latency_deferral.tex").write_text("\n".join(tex_s3) + "\n")
     print(f"wrote {RES_DIR / 'tableS3_latency_deferral.csv'} and .tex", flush=True)

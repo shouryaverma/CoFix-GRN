@@ -18,14 +18,15 @@ import torch.nn as nn
 from scipy.optimize import linear_sum_assignment
 
 from data import EPS_BOX
-from model import decode_position, decode_slots, load_scc_net, newton_refine
-from solver import prepare_params, root_properties, solve_draws
+from model import decode_position, decode_slots, hill_jacobian, load_scc_net, newton_refine_with_resid
+from solver import HYPER_TOL, prepare_params, root_properties, solve_draws
 from topology import feedback_loops, loop_class
 
 STAB_STABLE_NODE, STAB_STABLE_SPIRAL, STAB_UNSTABLE_NODE, STAB_UNSTABLE_SPIRAL = 0, 1, 2, 3
 STAB_SADDLE, STAB_NONHYP, STAB_UNKNOWN = 4, 5, 6
 STABLE_CLASSES = {STAB_STABLE_NODE, STAB_STABLE_SPIRAL}
 DEDUP_TOL = 0.01     # decades: refined slots this close in every gene are one fixed point
+CONV_TOL = 1e-6      # max relative ODE residual for a refined slot to count as a verified root
 
 
 def thomas_class(adj_intra):
@@ -52,6 +53,8 @@ class SccNode:
     F: np.ndarray
     parents: List[int] = field(default_factory=list)
     children: List[int] = field(default_factory=list)
+    tc: int = 0               # cached Thomas class (0 => lazy-computed once)
+    has_pos_fb: bool = False
 
 
 @dataclass
@@ -135,10 +138,12 @@ def decompose_grn(adj, P, K, T, nh, F):
             for b, gb in enumerate(g):
                 adj_intra[a, b] = adj[ga, gb]
                 T_i[a, b], nh_i[a, b], F_i[a, b] = T[ga, gb], nh[ga, gb], F[ga, gb]
+        tc, has_pos = thomas_class(adj_intra)
         nodes.append(SccNode(scc_id=sid, genes=g, n=n, adj_intra=adj_intra,
                              P=P[g].astype(np.float32), K=K[g].astype(np.float32), T=T_i, nh=nh_i, F=F_i,
                              parents=[s for s in range(n_sccs) if cond[s, sid]],
-                             children=[s for s in range(n_sccs) if cond[sid, s]]))
+                             children=[s for s in range(n_sccs) if cond[sid, s]],
+                             tc=tc, has_pos_fb=has_pos))
     inter: Dict[Tuple[int, int], Dict[int, List[Tuple[int, int]]]] = {}
     for (sa, sb), edges in pairs.items():
         local_b = {g: i for i, g in enumerate(nodes[sb].genes)}
@@ -163,24 +168,48 @@ class BranchNode:
     context: Dict[int, "BranchNode"] = field(default_factory=dict, repr=False, compare=False)
 
 
+def _scc_thomas(scc):
+    """Return cached (Thomas class, has_pos_fb) of an SccNode, computing once if unset."""
+    if scc.tc == 0:
+        scc.tc, scc.has_pos_fb = thomas_class(scc.adj_intra)
+    return scc.tc, scc.has_pos_fb
+
+
+def scc_batch_many(scc, u_batch, device):
+    """Batched tensor dict [B, ...] of one SCC under B forcing vectors u_batch [B, n]."""
+    u_arr = np.asarray(u_batch, dtype=np.float32)
+    if u_arr.ndim == 1:
+        u_arr = u_arr[None, :]
+    B, n = u_arr.shape[0], scc.n
+    P = scc.P[None, :] * u_arr[:, :n]
+    gain = np.where(scc.adj_intra != 0, np.maximum(scc.F, 1.0), 1.0).prod(axis=0)
+    xmax = np.maximum(1.05 * P / np.maximum(scc.K[None, :], 1e-6) * gain[None, :], 1e-6)
+    tc, has_pos = _scc_thomas(scc)
+
+    def rep1(a):
+        return torch.as_tensor(np.asarray(a, dtype=np.float32), dtype=torch.float32,
+                               device=device).unsqueeze(0).expand(B, -1).contiguous()
+
+    def rep2(a):
+        return torch.as_tensor(np.asarray(a, dtype=np.float32), dtype=torch.float32,
+                               device=device).unsqueeze(0).expand(B, -1, -1).contiguous()
+
+    return {
+        "n": torch.full((B,), n, dtype=torch.long, device=device),
+        "P": torch.as_tensor(P, dtype=torch.float32, device=device),
+        "K": rep1(scc.K),
+        "xmax": torch.as_tensor(xmax, dtype=torch.float32, device=device),
+        "u": torch.as_tensor(u_arr[:, :n], dtype=torch.float32, device=device),
+        "adj": rep2(scc.adj_intra), "T": rep2(scc.T), "nh": rep2(scc.nh), "F": rep2(scc.F),
+        "tc": torch.full((B,), tc, dtype=torch.long, device=device),
+        "has_pos_fb": torch.full((B,), has_pos, dtype=torch.bool, device=device),
+        "node_mask": torch.ones(B, n, dtype=torch.bool, device=device),
+    }
+
+
 def scc_batch(scc, u, device):
     """One-sample batch of an SCC under forcing u: the network sees P * u and its invariant box."""
-    def t(a):
-        return torch.as_tensor(np.asarray(a, dtype=np.float32), dtype=torch.float32, device=device).unsqueeze(0)
-
-    n = scc.n
-    P = scc.P * u[:n]
-    gain = np.where(scc.adj_intra != 0, np.maximum(scc.F, 1.0), 1.0).prod(axis=0)
-    xmax = np.maximum(1.05 * P / np.maximum(scc.K, 1e-6) * gain, 1e-6)
-    tc, has_pos = thomas_class(scc.adj_intra)
-    return {
-        "n": torch.tensor([n], dtype=torch.long, device=device),
-        "P": t(P), "K": t(scc.K), "xmax": t(xmax), "u": t(u[:n]),
-        "adj": t(scc.adj_intra), "T": t(scc.T), "nh": t(scc.nh), "F": t(scc.F),
-        "tc": torch.tensor([tc], dtype=torch.long, device=device),
-        "has_pos_fb": torch.tensor([has_pos], dtype=torch.bool, device=device),
-        "node_mask": torch.ones(1, n, dtype=torch.bool, device=device),
-    }
+    return scc_batch_many(scc, np.asarray(u, dtype=np.float32)[None, :], device)
 
 
 def compute_forcing(dag, parent_id, child_id, parent_x, T, nh, F, dtype=np.float32):
@@ -198,37 +227,166 @@ def compute_forcing(dag, parent_id, child_id, parent_x, T, nh, F, dtype=np.float
     return u.astype(dtype)
 
 
-def infer_scc(scc, u, model, device, refine_steps):
-    """(x [n], stability class, existence probability) of every predicted fixed point: exactly the
-    count head's k slots, filled in existence order with refined points distinct within DEDUP_TOL
-    (a duplicate is kept only when fewer than k are distinct)."""
-    batch = scc_batch(scc, u, device)
-    with torch.no_grad():
-        out = model(batch)
-    n = scc.n
-    P, Kd, xmax = batch["P"].double(), batch["K"].double(), batch["xmax"].double()
-    T, nh, F = batch["T"].double(), batch["nh"].double(), batch["F"].double()
-    k_head = int(decode_slots(out)[0].sum().item())
-    x = decode_position(out["pos"].double(), xmax.unsqueeze(1))
-    # float64 Newton: genes sit decades below their bound, float32 Jacobians are too ill-conditioned
-    x = newton_refine(x, P, Kd, xmax, batch["adj"], T, nh, F, batch["node_mask"], refine_steps)
-    xmax_n = xmax[0, :n].cpu().numpy()
-    x_np = x[0, :, :n].cpu().numpy()
-    x_np = np.where(np.isfinite(x_np), x_np, 0.5 * xmax_n[None, :])
-    stab = out["stab_logit"].float().argmax(-1)[0]
-    exist_logit = out["exist_logit"].float()[0]
-    exist_prob = torch.nan_to_num(torch.sigmoid(exist_logit), nan=0.5, posinf=1.0, neginf=0.0)
+def _exact_jacobian_properties(x_np, P_np, K_np, adj_np, T_np, nh_np, F_np):
+    """Exact float64 stability classes (0..5) and Brouwer indices (-1, 0, +1) from eigenvalues of J."""
+    M, n = x_np.shape
+    if M == 0:
+        return np.zeros(0, dtype=np.int64), np.zeros(0, dtype=np.int64)
+    X = torch.as_tensor(np.ascontiguousarray(x_np, dtype=np.float64)[None], dtype=torch.float64)
+    P = torch.as_tensor(np.ascontiguousarray(P_np, dtype=np.float64)[None], dtype=torch.float64)
+    K = torch.as_tensor(np.ascontiguousarray(K_np, dtype=np.float64)[None], dtype=torch.float64)
+    adj = torch.as_tensor(np.ascontiguousarray(adj_np, dtype=np.float64)[None], dtype=torch.float64)
+    T = torch.as_tensor(np.ascontiguousarray(T_np, dtype=np.float64)[None], dtype=torch.float64)
+    nh = torch.as_tensor(np.ascontiguousarray(nh_np, dtype=np.float64)[None], dtype=torch.float64)
+    F = torch.as_tensor(np.ascontiguousarray(F_np, dtype=np.float64)[None], dtype=torch.float64)
+    J = hill_jacobian(X, P, K, adj, T, nh, F)[0].numpy()
+    stabs = np.full(M, STAB_SADDLE, dtype=np.int64)
+    bidx = np.zeros(M, dtype=np.int64)
+    for i in range(M):
+        if not np.isfinite(J[i]).all():
+            stabs[i] = STAB_NONHYP
+            continue
+        ev = np.linalg.eigvals(J[i])
+        re, im = ev.real, ev.imag
+        rho = max(float(np.abs(ev).max()), 1e-300)
+        tol = HYPER_TOL * rho
+        if (np.abs(re) <= tol).any():
+            stabs[i] = STAB_NONHYP
+        else:
+            cplx = bool((np.abs(im) > tol).any())
+            if (re < 0).all():
+                stabs[i] = STAB_STABLE_SPIRAL if cplx else STAB_STABLE_NODE
+            elif (re > 0).all():
+                stabs[i] = STAB_UNSTABLE_SPIRAL if cplx else STAB_UNSTABLE_NODE
+            else:
+                stabs[i] = STAB_SADDLE
+            n_pos_real = int(((re > 0) & (np.abs(im) <= tol)).sum())
+            bidx[i] = 1 - 2 * (n_pos_real % 2)
+    return stabs, bidx
+
+
+def _decode_pure_ml(x_row, xmax_row, stab_row, el_row, ep_row, k_head):
+    """Pure-ML (R = 0) decoding: top k_head distinct slots in descending exist_logit order."""
+    x_row = np.where(np.isfinite(x_row), x_row, 0.5 * xmax_row[None, :])
     picked, dups = [], []
-    for k in exist_logit.argsort(descending=True).tolist():
+    for k in np.argsort(-el_row).tolist():
         if len(picked) == k_head:
             break
-        lx = np.log10(np.clip(x_np[k], 1e-30, None))
+        lx = np.log10(np.clip(x_row[k], 1e-30, None))
         if any(np.max(np.abs(lx - ly)) < DEDUP_TOL for _, ly in picked):
             dups.append((k, lx))
         else:
             picked.append((k, lx))
     picked += dups[:k_head - len(picked)]
-    return [(x_np[k].copy(), int(stab[k].item()), float(exist_prob[k].item())) for k, _ in picked]
+    return [(x_row[k].copy(), int(stab_row[k]), float(ep_row[k])) for k, _ in picked]
+
+
+def infer_scc_batch(scc, u_batch, model, device, refine_steps, verify_brouwer=True):
+    """Batched inference for one SCC across B forcing contexts u_batch [B, n].
+
+    When refine_steps == 0: pure neural inference (top k_head distinct slots, neural stability).
+    When refine_steps > 0: damped log-space relative Newton on all slots, exact Jacobian eigenvalue
+    stability on ODE-converged roots (rel_resid < CONV_TOL), and (when verify_brouwer=True) accepting
+    the complete deduplicated converged set whenever it is odd, hyperbolic, and Brouwer-certified
+    (sum sgn det(-J) == +1), otherwise falling back to k_head converged-first slots.
+    """
+    batch = scc_batch_many(scc, u_batch, device)
+    with torch.no_grad():
+        out = model(batch)
+        n = scc.n
+        B = batch["P"].shape[0]
+        P, Kd, xmax = batch["P"].double(), batch["K"].double(), batch["xmax"].double()
+        T, nh, F = batch["T"].double(), batch["nh"].double(), batch["F"].double()
+        k_heads = decode_slots(out).sum(dim=-1)
+        x = decode_position(out["pos"].double(), xmax.unsqueeze(1))
+        rel_res = None
+        if refine_steps > 0:
+            x, rel_res = newton_refine_with_resid(
+                x, P, Kd, xmax, batch["adj"].double(), T, nh, F, batch["node_mask"], refine_steps
+            )
+        # Single GPU -> CPU transfer for the entire SCC batch
+        x_all = x[:, :, :n].cpu().numpy()
+        xmax_all = xmax[:, :n].cpu().numpy()
+        P_all = P[:, :n].cpu().numpy()
+        k_heads_np = k_heads.cpu().numpy()
+        stab_all = out["stab_logit"].float().argmax(-1).cpu().numpy()
+        el_all = out["exist_logit"].float().cpu().numpy()
+        ep_all = 1.0 / (1.0 + np.exp(-np.clip(el_all, -40.0, 40.0)))
+        rel_all = rel_res.cpu().numpy() if rel_res is not None else None
+
+    if refine_steps <= 0:
+        return [
+            _decode_pure_ml(x_all[bi], xmax_all[bi], stab_all[bi], el_all[bi], ep_all[bi], int(k_heads_np[bi]))
+            for bi in range(B)
+        ]
+
+    K_np = scc.K.astype(np.float64)
+    adj_np = scc.adj_intra.astype(np.float64)
+    T_np = scc.T.astype(np.float64)
+    nh_np = scc.nh.astype(np.float64)
+    F_np = scc.F.astype(np.float64)
+    results = []
+    for bi in range(B):
+        k_head = int(k_heads_np[bi])
+        xb = x_all[bi]
+        finite_slot = np.isfinite(xb).all(axis=-1)
+        xb = np.where(np.isfinite(xb), xb, 0.5 * xmax_all[bi][None, :])
+        el = el_all[bi]
+        ep = ep_all[bi]
+        st_nn = stab_all[bi]
+        conv = finite_slot & np.isfinite(rel_all[bi]) & (rel_all[bi] < CONV_TOL)
+        order = np.argsort(-el).tolist()
+
+        # Deduplicate all ODE-converged roots in descending exist_logit order
+        conv_uniq = []
+        for k in order:
+            if not conv[k]:
+                continue
+            lx = np.log10(np.clip(xb[k], 1e-30, None))
+            if not any(np.max(np.abs(lx - ly)) < DEDUP_TOL for _, ly in conv_uniq):
+                conv_uniq.append((k, lx))
+
+        conv_idx = [k for k, _ in conv_uniq]
+        conv_stabs, conv_bidx = _exact_jacobian_properties(xb[conv_idx], P_all[bi], K_np, adj_np, T_np, nh_np, F_np)
+        stab_map = {k: int(s) for k, s in zip(conv_idx, conv_stabs)}
+        n_conv = len(conv_uniq)
+        brouwer_ok = (n_conv > 0) and (n_conv % 2 == 1) and bool((conv_bidx != 0).all()) and (int(conv_bidx.sum()) == 1)
+
+        if verify_brouwer and brouwer_ok:
+            results.append([(xb[k].copy(), stab_map[k], float(ep[k])) for k in conv_idx])
+            continue
+
+        # Fallback: k_head slots prioritizing unique converged roots, then remaining distinct high-prob slots
+        picked = list(conv_uniq[:k_head])
+        dups = []
+        if len(picked) < k_head:
+            for k in order:
+                if len(picked) == k_head:
+                    break
+                lx = np.log10(np.clip(xb[k], 1e-30, None))
+                if any(np.max(np.abs(lx - ly)) < DEDUP_TOL for _, ly in picked):
+                    dups.append((k, lx))
+                else:
+                    picked.append((k, lx))
+            picked += dups[:k_head - len(picked)]
+        pts = []
+        for k, _ in picked:
+            if k in stab_map:
+                st = stab_map[k]
+            elif conv[k]:
+                st_arr, _ = _exact_jacobian_properties(xb[k:k + 1], P_all[bi], K_np, adj_np, T_np, nh_np, F_np)
+                st = int(st_arr[0])
+            else:
+                st = int(st_nn[k])
+            pts.append((xb[k].copy(), st, float(ep[k])))
+        results.append(pts)
+    return results
+
+
+def infer_scc(scc, u, model, device, refine_steps, verify_brouwer=True):
+    """Single-context SCC inference; thin wrapper around infer_scc_batch."""
+    return infer_scc_batch(scc, np.asarray(u, dtype=np.float32)[None, :], model, device, refine_steps,
+                           verify_brouwer=verify_brouwer)[0]
 
 
 def parent_contexts(parent_nodes):
@@ -268,8 +426,36 @@ def walk_dag(dag, T, nh, F, infer: Callable, dtype=np.float32):
     return branches
 
 
-def run_inference(dag, T, nh, F, model, device, refine_steps):
-    return walk_dag(dag, T, nh, F, lambda scc, u: infer_scc(scc, u, model, device, refine_steps))
+def walk_dag_batched(dag, T, nh, F, infer_batch: Callable, dtype=np.float32):
+    """Batched topological DAG walk: collects all consistent parent contexts of each SCC into one
+    u_batch [B, n] and executes infer_batch(scc, u_batch) in a single batched call per SCC."""
+    branches: Dict[int, List[BranchNode]] = {s.scc_id: [] for s in dag.sccs}
+    for scc in dag.sccs:
+        contexts = parent_contexts([branches[p] for p in scc.parents]) if scc.parents else [((), {})]
+        if not contexts:
+            continue
+        u_batch = np.ones((len(contexts), scc.n), dtype=np.float64)
+        for bi, (parents, _) in enumerate(contexts):
+            for pn in parents:
+                u_batch[bi] *= compute_forcing(dag, pn.scc_id, scc.scc_id, pn.x_local, T, nh, F, dtype=np.float64)
+        batch_pts = infer_batch(scc, u_batch.astype(dtype))
+        for (parents, ctx), pts in zip(contexts, batch_pts):
+            for fp_idx, (x, stab, prob) in enumerate(pts):
+                node = BranchNode(scc_id=scc.scc_id, fp_idx=fp_idx, x_local=x, stab=stab, exist_prob=prob)
+                node.context = dict(ctx)
+                node.context[scc.scc_id] = node
+                for pn in parents:
+                    pn.children.setdefault(scc.scc_id, []).append(node)
+                branches[scc.scc_id].append(node)
+    return branches
+
+
+def run_inference(dag, T, nh, F, model, device, refine_steps, verify_brouwer=True):
+    return walk_dag_batched(
+        dag, T, nh, F,
+        lambda scc, u_batch: infer_scc_batch(scc, u_batch, model, device, refine_steps,
+                                             verify_brouwer=verify_brouwer),
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -354,7 +540,7 @@ def solve_dag(adj, P, K, T, nh, F, scfg, gen, device):
 #    call is the probability of the decoded odd count; a network's is the product over its calls.
 # ---------------------------------------------------------------------------
 class CountRecorder:
-    """Count confidences of the calls since the last reset, kept on the device until read."""
+    """Count confidences of the SCC contexts since the last reset, kept on the device until read."""
 
     def __init__(self):
         self.values = []
@@ -362,15 +548,20 @@ class CountRecorder:
     def reset(self):
         self.values = []
 
+    def count(self):
+        return sum(int(v.numel()) for v in self.values)
+
     def confidence(self):
-        return float(np.prod([float(v.item()) for v in self.values])) if self.values else float("nan")
+        if not self.values:
+            return float("nan")
+        return float(torch.cat([v.reshape(-1) for v in self.values]).prod().item())
 
 
 def odd_confidence(count_logit):
-    """Probability of the decoded (odd) count of a one-sample count_logit [1, C], a 0-d tensor."""
-    p = torch.softmax(count_logit.float(), dim=-1)[0]
-    odd = p[torch.arange(p.shape[0], device=p.device) % 2 == 1]
-    return odd.max() / odd.sum().clamp_min(1e-30)
+    """Probability of the decoded (odd) count of count_logit [B, C], returning [B]."""
+    p = torch.softmax(count_logit.float(), dim=-1)
+    odd = p[:, 1::2]
+    return odd.max(dim=-1).values / odd.sum(dim=-1).clamp_min(1e-30)
 
 
 def mean_log_prob(logits):
@@ -378,37 +569,55 @@ def mean_log_prob(logits):
     return torch.logsumexp(lp, dim=0) - float(np.log(len(logits)))
 
 
+def _slot_cost_batch(anchor, other, node_mask):
+    """Pairwise slot cost matrix [B, K, K] between anchor and other."""
+    nm = node_mask.float()                                               # [B, N]
+    pa, po = anchor["pos"].float(), other["pos"].float()                 # [B, K, N]
+    d_pos = ((pa[:, :, None, :] - po[:, None, :, :]).abs() * nm[:, None, None, :]).sum(-1)
+    d_pos = d_pos / nm.sum(-1).clamp_min(1.0)[:, None, None]
+    ea = torch.sigmoid(anchor["exist_logit"].float())                    # [B, K]
+    eo = torch.sigmoid(other["exist_logit"].float())                     # [B, K]
+    return d_pos + (ea[:, :, None] - eo[:, None, :]).abs()
+
+
 def match_to_anchor(anchor, other, node_mask):
-    """For every slot of anchor, the matched slot of other, [K]."""
-    nm = node_mask[0].float()
-    pa, po = anchor["pos"][0].float(), other["pos"][0].float()
-    d_pos = ((pa[:, None, :] - po[None, :, :]).abs() * nm).sum(-1) / nm.sum().clamp_min(1.0)
-    ea = torch.sigmoid(anchor["exist_logit"][0].float())
-    eo = torch.sigmoid(other["exist_logit"][0].float())
-    rows, cols = linear_sum_assignment((d_pos + (ea[:, None] - eo[None, :]).abs()).cpu().numpy())
-    idx = np.empty(rows.shape[0], dtype=np.int64)
-    idx[rows] = cols
-    return torch.as_tensor(idx, device=pa.device)
+    """For every slot of anchor, the matched slot of other ([K] for B=1, [B, K] for B>1)."""
+    cost = _slot_cost_batch(anchor, other, node_mask).cpu().numpy()
+    B, K, _ = cost.shape
+    perms = np.empty((B, K), dtype=np.int64)
+    for bi in range(B):
+        rows, cols = linear_sum_assignment(cost[bi])
+        perms[bi, rows] = cols
+    t = torch.as_tensor(perms, device=anchor["pos"].device)
+    return t[0] if B == 1 else t
 
 
 def merge_outputs(outs, node_mask):
-    """Merged output of M members for one SCC; the member's own output when M = 1."""
+    """Merged output of M members for a batch of B SCC contexts; the member's own output when M = 1."""
     if len(outs) == 1:
         return outs[0]
     anchor = outs[0]
-    K = anchor["exist_logit"].shape[1]
-    perms = [torch.arange(K, device=anchor["exist_logit"].device)]
-    perms += [match_to_anchor(anchor, o, node_mask) for o in outs[1:]]
+    B, K = anchor["exist_logit"].shape
+    dev = anchor["exist_logit"].device
+    costs = torch.stack([_slot_cost_batch(anchor, o, node_mask) for o in outs[1:]], dim=0).cpu().numpy()
+    perms = np.empty((len(outs), B, K), dtype=np.int64)
+    perms[0] = np.arange(K, dtype=np.int64)[None, :]
+    for mi in range(1, len(outs)):
+        for bi in range(B):
+            rows, cols = linear_sum_assignment(costs[mi - 1, bi])
+            perms[mi, bi, rows] = cols
+    perms_t = torch.as_tensor(perms, dtype=torch.long, device=dev)
+    b_idx = torch.arange(B, device=dev)[:, None]
     return {
         "count_logit": mean_log_prob([o["count_logit"] for o in outs]),
-        "exist_logit": torch.stack([o["exist_logit"][:, p].float() for o, p in zip(outs, perms)]).mean(0),
-        "pos": torch.stack([o["pos"][:, p].float() for o, p in zip(outs, perms)]).mean(0),
-        "stab_logit": mean_log_prob([o["stab_logit"][:, p] for o, p in zip(outs, perms)]),
+        "exist_logit": torch.stack([o["exist_logit"].float()[b_idx, perms_t[mi]] for mi, o in enumerate(outs)]).mean(0),
+        "pos": torch.stack([o["pos"].float()[b_idx, perms_t[mi]] for mi, o in enumerate(outs)]).mean(0),
+        "stab_logit": mean_log_prob([o["stab_logit"][b_idx, perms_t[mi]] for mi, o in enumerate(outs)]),
     }
 
 
 class Ensemble(nn.Module):
-    """Unified SCCNet members called on one SCC; records the count confidence of every call."""
+    """Unified SCCNet members called on a batch of B contexts of one SCC; records count confidences."""
 
     def __init__(self, members, recorder):
         super().__init__()
@@ -416,8 +625,6 @@ class Ensemble(nn.Module):
         self.recorder = recorder
 
     def forward(self, batch):
-        if batch["node_mask"].shape[0] != 1:
-            raise ValueError("an ensemble merges one SCC at a time")
         out = merge_outputs([m(batch) for m in self.members], batch["node_mask"])
         self.recorder.values.append(odd_confidence(out["count_logit"]))
         return out
@@ -433,22 +640,24 @@ def load_ensemble(ckpts, device):
 
 
 class Pipeline:
-    """Unified SCCNet ensemble with refine_steps Newton steps per SCC (0: pure ML)."""
+    """Unified SCCNet ensemble with refine_steps damped log-space Newton steps per SCC (0: pure ML)."""
 
-    def __init__(self, ckpts, device, refine_steps):
+    def __init__(self, ckpts, device, refine_steps, verify_brouwer=True):
         self.model, self.recorder = load_ensemble(ckpts, device)
         self.device = device
         self.refine_steps = refine_steps
+        self.verify_brouwer = verify_brouwer
 
     def predict(self, adj, P, K, T, nh, F, confidence=True):
-        """assemble_global_fps of the GRN plus the DAG, the branches, the number of network calls
-        and (unless confidence=False, which saves one device sync per call) the confidence."""
+        """assemble_global_fps of the GRN plus the DAG, the branches, the number of SCC contexts
+        and (unless confidence=False, which saves one device sync) the confidence."""
         self.recorder.reset()
         with torch.no_grad():
             dag = decompose_grn(adj, P, K, T, nh, F)
-            branches = run_inference(dag, T, nh, F, self.model, self.device, self.refine_steps)
+            branches = run_inference(dag, T, nh, F, self.model, self.device, self.refine_steps,
+                                     verify_brouwer=self.verify_brouwer)
             out = assemble_global_fps(dag, branches)
-        out.update(dag=dag, branches=branches, n_calls=len(self.recorder.values))
+        out.update(dag=dag, branches=branches, n_calls=self.recorder.count())
         if confidence:
             out["confidence"] = self.recorder.confidence()
         return out

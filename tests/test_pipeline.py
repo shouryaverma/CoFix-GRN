@@ -14,10 +14,10 @@ import torch
 
 import compositions
 import evaluate
-from assemble import (Pipeline, SccNode, assemble_global_fps, decompose_grn, extract_case_labels, scc_batch,
-                      thomas_class, walk_dag)
+from assemble import (Pipeline, SccNode, assemble_global_fps, decompose_grn, extract_case_labels,
+                      infer_scc, infer_scc_batch, scc_batch, thomas_class, walk_dag)
 from data import CASE_KEYS, case_fixed_points, load_composition, n_cases
-from model import SCCNet, load_scc_net
+from model import SCCNet, encode_position, load_scc_net, newton_refine_with_resid
 from solver import solve_draws
 from train import Config, EMA, SetCriterion, batch_metrics
 
@@ -228,3 +228,131 @@ def test_evaluation_commands(net_ckpt, gap, out_dir):
                    str(out_dir / "real_grn"), "--refine_steps", "0", "--out_json", str(out_dir / "gap.json"),
                    "--no_cuda"])
     assert (out_dir / "gap.json").exists()
+
+
+def test_batched_pipeline_matches_unbatched_diamond(out_dir):
+    """Batched per-SCC walk_dag_batched matches sequential B=1 walk_dag at R=0 on a diamond DAG."""
+    ckpts = []
+    for s in (0, 1):
+        torch.manual_seed(10 + s)
+        cfg = Config(**ARCH)
+        net = SCCNet(cfg).eval()
+        p = out_dir / f"ens_seed{s}.pt"
+        torch.save({"cfg": asdict(cfg), "weights": net.state_dict(), "epoch": 0, "best": 0.0}, p)
+        ckpts.append(str(p))
+
+    # 4 SCCs of size 2 arranged as diamond 0 -> {1, 2} -> 3 (8 genes total)
+    adj = np.zeros((8, 8), dtype=np.float32)
+    for b in (0, 2, 4, 6):
+        adj[b, b + 1] = -1.0
+        adj[b + 1, b] = -1.0
+    adj[0, 2] = 1.0
+    adj[1, 4] = -1.0
+    adj[2, 6] = 1.0
+    adj[4, 7] = 1.0
+    P = np.full(8, 2.0, dtype=np.float32)
+    K = np.ones(8, dtype=np.float32)
+    T = np.full((8, 8), 1.0, dtype=np.float32)
+    nh = np.full((8, 8), 3.0, dtype=np.float32)
+    F = np.where(adj > 0, 10.0, np.where(adj < 0, 0.05, 1.0)).astype(np.float32)
+
+    pipe = Pipeline(ckpts, CPU, refine_steps=0)
+    out_batched = pipe.predict(adj, P, K, T, nh, F)
+
+    # Sequential B=1 reference using walk_dag + infer_scc
+    pipe.recorder.reset()
+    dag = decompose_grn(adj, P, K, T, nh, F)
+    br_seq = walk_dag(dag, T, nh, F, lambda scc, u: infer_scc(scc, u, pipe.model, CPU, 0))
+    out_seq = assemble_global_fps(dag, br_seq)
+    conf_seq = pipe.recorder.confidence()
+
+    assert out_batched["n_fps"] == out_seq["n_fps"] and out_batched["n_calls"] == pipe.recorder.count()
+    np.testing.assert_allclose(out_batched["fps"], out_seq["fps"], rtol=1e-5, atol=1e-6)
+    np.testing.assert_array_equal(out_batched["stab"], out_seq["stab"])
+    np.testing.assert_allclose(out_batched["confidence"], conf_seq, rtol=1e-5)
+
+
+def test_log_newton_converges_on_repressed_off_gene():
+    """Damped log-space relative Newton converges on a strongly repressed OFF gene (~1e-4 * xmax) without clipping."""
+    # Mutual repression with strong fold F=1e-4 so the OFF gene sits ~1e-4 below xmax
+    adj = np.array([[0, -1], [-1, 0]], dtype=np.float64)
+    P = np.array([10.0, 10.0], dtype=np.float64)
+    K = np.array([1.0, 1.0], dtype=np.float64)
+    T = np.full((2, 2), 1.0, dtype=np.float64)
+    nh = np.full((2, 2), 4.0, dtype=np.float64)
+    F = np.where(adj < 0, 1e-4, 1.0).astype(np.float64)
+    xmax = 1.05 * P / K
+    # Perturbed starting guess near the asymmetric (ON, OFF) attractor: gene 1 is ~1e-3, perturbed 5x away
+    x0 = torch.tensor([[[8.0, 5e-3]]], dtype=torch.float64)
+    nm = torch.ones(1, 2, dtype=torch.bool)
+    x_ref, rel = newton_refine_with_resid(
+        x0, torch.as_tensor(P[None]), torch.as_tensor(K[None]), torch.as_tensor(xmax[None]),
+        torch.as_tensor(adj[None]), torch.as_tensor(T[None]), torch.as_tensor(nh[None]),
+        torch.as_tensor(F[None]), nm, steps=15,
+    )
+    assert float(rel[0, 0]) < 1e-11
+    # OFF gene converged to ~1e-3 (not clipped to lo = 1e-12 * xmax)
+    assert 1e-4 < float(x_ref[0, 0, 1]) < 1e-2
+
+
+def test_brouwer_verified_decoding_expands_shrinks_and_fixes_stability():
+    """Brouwer-verified R=15 decoding: (a) expands past k_head, (b) shrinks hallucinated extra slots,
+    and (c) replaces erroneous neural stability logits with exact Jacobian eigenvalue classes."""
+    adj, P, K, T, nh, F = _toggle()
+    gen = torch.Generator().manual_seed(0)
+    res = solve_draws({"P": P[None], "K": K[None], "adj": adj[None], "T": T[None], "nh": nh[None], "F": F[None]},
+                      compositions.GAP_SCFG, 2, gen, CPU)
+    gt_fps = res["state"].reshape(3, 2)       # 2 stable nodes (class 0) + 1 saddle (class 4), bsum == +1
+    gt_stabs = res["stab"]
+    assert int(res["counts"][0]) == 3 and bool(res["cons"][0])
+
+    dag = decompose_grn(adj, P, K, T, nh, F)
+    scc = dag.sccs[0]
+    u = np.ones(2, dtype=np.float32)
+    xmax = 1.05 * P / K
+
+    class _StubModel(torch.nn.Module):
+        def __init__(self, k_pred, slot_xs, exist_logits):
+            super().__init__()
+            self.k_pred = k_pred
+            self.slot_xs = slot_xs            # [K_slots, 2]
+            self.exist_logits = exist_logits  # [K_slots]
+
+        def forward(self, batch):
+            B = batch["P"].shape[0]
+            K_s = self.slot_xs.shape[0]
+            pos = encode_position(
+                torch.as_tensor(self.slot_xs, dtype=torch.float32)[None].expand(B, -1, -1),
+                torch.as_tensor(xmax, dtype=torch.float32)[None, None, :],
+            )
+            cl = torch.full((B, K_s + 1), -10.0)
+            cl[:, self.k_pred] = 10.0
+            # Deliberately wrong neural stability: predict class 2 (unstable node) for every slot
+            sl = torch.full((B, K_s, 7), -10.0)
+            sl[:, :, 2] = 10.0
+            return {
+                "pos": pos,
+                "exist_logit": torch.as_tensor(self.exist_logits, dtype=torch.float32)[None].expand(B, -1),
+                "count_logit": cl,
+                "stab_logit": sl,
+            }
+
+    # Perturb the 3 true toggle roots slightly so log-Newton converges each to the exact root
+    pert = gt_fps * np.array([[1.12, 0.88], [0.90, 1.10], [1.06, 0.94]])
+    # Case (a): Under-count (k_head = 1), but all 3 roots sit in slots 0..2 -> Brouwer expands to 3!
+    slots_exp = np.vstack([pert, np.repeat(pert[:1], 5, axis=0)])
+    el_exp = np.array([5.0, -1.0, -2.0, -3.0, -4.0, -5.0, -6.0, -7.0])
+    pts_exp = infer_scc(scc, u, _StubModel(1, slots_exp, el_exp), CPU, refine_steps=15, verify_brouwer=True)
+    assert len(pts_exp) == 3
+    # Exact Jacobian stability replaced the deliberately wrong neural class 2 -> 2 stable (0) + 1 saddle (4)
+    assert sorted(s for _, s, _ in pts_exp) == sorted(int(s) for s in gt_stabs)
+    # With verify_brouwer=False, neural k_head=1 is kept (still with exact Jacobian stability!)
+    pts_nob = infer_scc(scc, u, _StubModel(1, slots_exp, el_exp), CPU, refine_steps=15, verify_brouwer=False)
+    assert len(pts_nob) == 1 and pts_nob[0][1] in (0, 4)
+
+    # Case (b): Over-count (k_head = 5), slots 0..2 converge to the 3 true roots, others collapse -> Brouwer shrinks to 3!
+    slots_shr = np.vstack([pert, pert[:2], pert[:3]])
+    el_shr = np.array([5.0, 4.0, 3.0, 2.0, 1.0, -1.0, -2.0, -3.0])
+    pts_shr = infer_scc(scc, u, _StubModel(5, slots_shr, el_shr), CPU, refine_steps=15, verify_brouwer=True)
+    assert len(pts_shr) == 3
+    assert sorted(s for _, s, _ in pts_shr) == sorted(int(s) for s in gt_stabs)

@@ -3,7 +3,7 @@
 \centering
 \scriptsize
 \setlength{\tabcolsep}{3.0pt}
-\caption{Zero-shot transfer to 84 published biological GRNs (4,200 draws; Count / FP-HD / Stability) and 4,000 certified RACIPE cell-fate circuits (Count / FP Recall / Stable Attractor Recall). Bold: best per column; $^*$: 95\% paired CI $>0$ vs.\ Ours (Uniform, $n\le 6$).}
+\caption{Zero-shot transfer to 84 published biological GRNs (4,200 draws; Count / FP-HD / Stability) and 4,000 certified RACIPE cell-fate circuits (Count / FP Recall / Stable Attractor Recall). $R=0$ is pure neural inference; $R=15$ applies identical Brouwer-Verified Log-Space Newton decoding. Bold: best per column; $^*$: 95\% paired CI $>0$ vs.\ Ours (Uniform, $n\le 6$).}
 \label{tab:bio_transfer}
 \begin{tabular}{@{}lccccccc@{}}
 \toprule
@@ -14,10 +14,9 @@ Ours (Uniform, $n\le 6$) & 0.788/0.614/0.775 & 0.924/0.878/0.939 & 0.501/0.373/0
 Ours (+ Active $n\le 8$ \& Calib) & 0.861$^*$/0.632$^*$/0.832$^*$ & 0.934$^*$/0.885/0.946$^*$ & 0.705$^*$/0.400/0.591$^*$ & 0.760$^*$/0.363$^*$/0.596$^*$ & 0.367$^*$/0.391$^*$/0.539$^*$ & 0.552$^*$/0.268$^*$/0.494$^*$ & \textbf{0.773}/0.471$^*$/0.674 \\
 Ours (Full: + $L_\infty$ \& Rel-ODE) & \textbf{0.867}$^*$/\textbf{0.687}$^*$/\textbf{0.856}$^*$ & \textbf{0.938}$^*$/\textbf{0.896}/\textbf{0.953}$^*$ & \textbf{0.717}$^*$/\textbf{0.496}$^*$/\textbf{0.652}$^*$ & \textbf{0.768}$^*$/\textbf{0.394}$^*$/\textbf{0.647}$^*$ & \textbf{0.374}$^*$/\textbf{0.462}$^*$/\textbf{0.661}$^*$ & \textbf{0.555}$^*$/\textbf{0.346}$^*$/\textbf{0.612}$^*$ & \textbf{0.773}/\textbf{0.576}$^*$/\textbf{0.918}$^*$ \\
 \midrule
-\multicolumn{8}{l}{\textit{$R = 15$ (Newton-Polished)}} \\
-Ours (Uniform, $n\le 6$) & 0.795/0.737/0.818 & 0.932/0.910/0.949 & 0.504/0.579/0.540 & 0.413/0.489/0.421 & 0.323/0.508/0.702 & 0.452/0.478/0.747 & 0.760/0.614/0.918 \\
-Ours (+ Active $n\le 8$ \& Calib) & 0.867$^*$/0.756$^*$/0.875$^*$ & 0.940$^*$/0.918$^*$/0.957$^*$ & 0.711$^*$/0.609$^*$/0.702$^*$ & 0.771$^*$/0.515$^*$/0.701$^*$ & 0.368$^*$/0.550$^*$/0.739$^*$ & 0.542$^*$/0.502/0.774 & 0.760/0.625/\textbf{0.948} \\
-Ours (Full: + $L_\infty$ \& Rel-ODE) & \textbf{0.872}$^*$/\textbf{0.764}$^*$/\textbf{0.882}$^*$ & \textbf{0.942}$^*$/\textbf{0.922}$^*$/\textbf{0.959}$^*$ & \textbf{0.723}$^*$/\textbf{0.619}$^*$/\textbf{0.721}$^*$ & \textbf{0.781}$^*$/\textbf{0.526}$^*$/\textbf{0.719}$^*$ & \textbf{0.376}$^*$/\textbf{0.557}$^*$/\textbf{0.745}$^*$ & \textbf{0.555}$^*$/\textbf{0.507}/\textbf{0.796}$^*$ & \textbf{0.773}/\textbf{0.675}/\textbf{0.948}$^*$ \\
+\multicolumn{8}{l}{\textit{$R = 15$ (Brouwer-Verified Log-Newton)}} \\
+Ours (Uniform, $n\le 6$) & 0.911/0.803/0.943 & 0.976/\textbf{0.966}/0.988 & 0.775/0.653/0.850 & 0.827/\textbf{0.601}/0.865 & 0.439/0.619/0.800 & 0.669/0.640/0.838 & \textbf{0.880}/0.738/\textbf{0.970} \\
+Ours (Full: + $L_\infty$ \& Rel-ODE) & \textbf{0.916}/\textbf{0.809}$^*$/\textbf{0.946}$^*$ & \textbf{0.979}/0.965/\textbf{0.989} & \textbf{0.784}/\textbf{0.665}$^*$/\textbf{0.856} & \textbf{0.832}/0.600/\textbf{0.870} & \textbf{0.476}$^*$/\textbf{0.643}$^*$/\textbf{0.833}$^*$ & \textbf{0.676}/\textbf{0.652}/\textbf{0.860} & 0.867/\textbf{0.747}/0.963 \\
 \bottomrule
 \end{tabular}
 \end{table*}

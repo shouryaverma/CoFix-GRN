@@ -26,30 +26,21 @@ RACIPE,"RACIPE Krumsiek All (2,000)",0,Ours (Full: + L_inf & Rel-ODE),0.4055,0.2
 RACIPE,"RACIPE Shin All (2,000)",0,Ours (Full: + L_inf & Rel-ODE),0.3420,0.4924,0.7521,111
 RACIPE,RACIPE Krumsiek Matched,0,Ours (Full: + L_inf & Rel-ODE),0.5552,0.3461,0.6120,111
 RACIPE,RACIPE Shin Matched,0,Ours (Full: + L_inf & Rel-ODE),0.7733,0.5758,0.9185,011
-Real GRNs,All 84 GRNs,15,"Ours (Uniform, n<=6)",0.7948,0.7372,0.8175,000
-Real GRNs,GRN SCC 2-6 (57),15,"Ours (Uniform, n<=6)",0.9323,0.9099,0.9489,000
-Real GRNs,GRN SCC 7-10 (27),15,"Ours (Uniform, n<=6)",0.5044,0.5789,0.5401,000
-Real GRNs,GRN SCC 9-10* (15),15,"Ours (Uniform, n<=6)",0.4133,0.4888,0.4212,000
-RACIPE,"RACIPE Pooled All (4,000)",15,"Ours (Uniform, n<=6)",0.3232,0.5084,0.7016,000
-RACIPE,"RACIPE Krumsiek All (2,000)",15,"Ours (Uniform, n<=6)",0.3410,0.4176,0.5579,000
-RACIPE,"RACIPE Shin All (2,000)",15,"Ours (Uniform, n<=6)",0.3055,0.5243,0.7541,000
-RACIPE,RACIPE Krumsiek Matched,15,"Ours (Uniform, n<=6)",0.4515,0.4781,0.7472,000
-RACIPE,RACIPE Shin Matched,15,"Ours (Uniform, n<=6)",0.7600,0.6143,0.9185,000
-Real GRNs,All 84 GRNs,15,Ours (+ Active n<=8 & Calib),0.8667,0.7565,0.8746,111
-Real GRNs,GRN SCC 2-6 (57),15,Ours (+ Active n<=8 & Calib),0.9404,0.9177,0.9565,111
-Real GRNs,GRN SCC 7-10 (27),15,Ours (+ Active n<=8 & Calib),0.7111,0.6087,0.7019,111
-Real GRNs,GRN SCC 9-10* (15),15,Ours (+ Active n<=8 & Calib),0.7707,0.5155,0.7010,111
-RACIPE,"RACIPE Pooled All (4,000)",15,Ours (+ Active n<=8 & Calib),0.3680,0.5500,0.7385,111
-RACIPE,"RACIPE Krumsiek All (2,000)",15,Ours (+ Active n<=8 & Calib),0.3880,0.4596,0.5855,111
-RACIPE,"RACIPE Shin All (2,000)",15,Ours (+ Active n<=8 & Calib),0.3480,0.5658,0.7943,111
-RACIPE,RACIPE Krumsiek Matched,15,Ours (+ Active n<=8 & Calib),0.5418,0.5020,0.7738,100
-RACIPE,RACIPE Shin Matched,15,Ours (+ Active n<=8 & Calib),0.7600,0.6253,0.9481,000
-Real GRNs,All 84 GRNs,15,Ours (Full: + L_inf & Rel-ODE),0.8717,0.7637,0.8823,111
-Real GRNs,GRN SCC 2-6 (57),15,Ours (Full: + L_inf & Rel-ODE),0.9421,0.9221,0.9586,111
-Real GRNs,GRN SCC 7-10 (27),15,Ours (Full: + L_inf & Rel-ODE),0.7230,0.6185,0.7214,111
-Real GRNs,GRN SCC 9-10* (15),15,Ours (Full: + L_inf & Rel-ODE),0.7813,0.5259,0.7191,111
-RACIPE,"RACIPE Pooled All (4,000)",15,Ours (Full: + L_inf & Rel-ODE),0.3757,0.5567,0.7450,111
-RACIPE,"RACIPE Krumsiek All (2,000)",15,Ours (Full: + L_inf & Rel-ODE),0.4020,0.4677,0.5942,111
-RACIPE,"RACIPE Shin All (2,000)",15,Ours (Full: + L_inf & Rel-ODE),0.3495,0.5723,0.8001,111
-RACIPE,RACIPE Krumsiek Matched,15,Ours (Full: + L_inf & Rel-ODE),0.5552,0.5068,0.7960,101
-RACIPE,RACIPE Shin Matched,15,Ours (Full: + L_inf & Rel-ODE),0.7733,0.6749,0.9481,001
+Real GRNs,All 84 GRNs,15,"Ours (Uniform, n<=6)",0.9114,0.8029,0.9433,000
+Real GRNs,GRN SCC 2-6 (57),15,"Ours (Uniform, n<=6)",0.9761,0.9658,0.9877,000
+Real GRNs,GRN SCC 7-10 (27),15,"Ours (Uniform, n<=6)",0.7748,0.6535,0.8497,000
+Real GRNs,GRN SCC 9-10* (15),15,"Ours (Uniform, n<=6)",0.8267,0.6012,0.8649,000
+RACIPE,"RACIPE Pooled All (4,000)",15,"Ours (Uniform, n<=6)",0.4392,0.6190,0.8002,000
+RACIPE,"RACIPE Krumsiek All (2,000)",15,"Ours (Uniform, n<=6)",0.4665,0.5608,0.7085,000
+RACIPE,"RACIPE Shin All (2,000)",15,"Ours (Uniform, n<=6)",0.4120,0.6292,0.8337,000
+RACIPE,RACIPE Krumsiek Matched,15,"Ours (Uniform, n<=6)",0.6689,0.6396,0.8381,000
+RACIPE,RACIPE Shin Matched,15,"Ours (Uniform, n<=6)",0.8800,0.7383,0.9704,000
+Real GRNs,All 84 GRNs,15,Ours (Full: + L_inf & Rel-ODE),0.9162,0.8087,0.9464,011
+Real GRNs,GRN SCC 2-6 (57),15,Ours (Full: + L_inf & Rel-ODE),0.9786,0.9654,0.9894,000
+Real GRNs,GRN SCC 7-10 (27),15,Ours (Full: + L_inf & Rel-ODE),0.7844,0.6650,0.8557,010
+Real GRNs,GRN SCC 9-10* (15),15,Ours (Full: + L_inf & Rel-ODE),0.8320,0.6001,0.8700,000
+RACIPE,"RACIPE Pooled All (4,000)",15,Ours (Full: + L_inf & Rel-ODE),0.4763,0.6428,0.8331,111
+RACIPE,"RACIPE Krumsiek All (2,000)",15,Ours (Full: + L_inf & Rel-ODE),0.5050,0.5953,0.7401,111
+RACIPE,"RACIPE Shin All (2,000)",15,Ours (Full: + L_inf & Rel-ODE),0.4475,0.6511,0.8671,111
+RACIPE,RACIPE Krumsiek Matched,15,Ours (Full: + L_inf & Rel-ODE),0.6756,0.6516,0.8603,000
+RACIPE,RACIPE Shin Matched,15,Ours (Full: + L_inf & Rel-ODE),0.8667,0.7466,0.9630,000

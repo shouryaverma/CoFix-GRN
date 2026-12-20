@@ -106,26 +106,65 @@ def hill_jacobian(x, P, Kdeg, adj, T, nh, fold):
 
 
 @torch.no_grad()
-def newton_refine(x, P, Kdeg, xmax, adj, T, nh, fold, node_mask, steps):
-    """Damped Newton steps kept inside the invariant box; padded genes and singular systems do not move."""
-    if steps <= 0:
-        return x
+def newton_refine_with_resid(x, P, Kdeg, xmax, adj, T, nh, fold, node_mask, steps, tol=1e-12):
+    """Damped log-space relative Newton on [B, K, N] inside the invariant box, mirroring solver.newton_steps.
+
+    Updates y = log x with rows scaled by s = |P R| + K x so repressed genes sitting decades below xmax
+    converge to relative precision without clipping. Padded genes and singular systems do not move.
+    Returns (x_refined [B, K, N], rel_resid [B, K]).
+    """
     B, K, N = x.shape
-    eye = torch.eye(N, device=x.device, dtype=x.dtype)
     nm = node_mask.unsqueeze(1).to(x.dtype)
-    pair = (node_mask.unsqueeze(2) & node_mask.unsqueeze(1)).unsqueeze(1).to(x.dtype)
-    pad = (~node_mask).to(x.dtype).view(B, 1, N, 1) * eye
     hi = xmax.unsqueeze(1)
     lo = 1e-12 * hi
+    x = torch.minimum(torch.maximum(x, lo), hi)
+    eps_s = 1e-30 if x.dtype == torch.float32 else 1e-300
+    eff_tol = max(tol, 1e-6) if x.dtype == torch.float32 else tol
+
+    def evaluate(z):
+        f = ode_rhs(z, P, Kdeg, adj, T, nh, fold) * nm
+        s = (f + 2.0 * Kdeg.unsqueeze(1) * z).clamp_min(eps_s)       # |P R| + K x
+        fs = (f / s) * nm
+        return fs, s, fs.abs().amax(dim=-1)
+
+    fs, s, r = evaluate(x)
+    if steps <= 0:
+        return x, r
+
+    eye = torch.eye(N, device=x.device, dtype=x.dtype)
+    pair = (node_mask.unsqueeze(2) & node_mask.unsqueeze(1)).unsqueeze(1).to(x.dtype)
+    pad = (~node_mask).to(x.dtype).view(B, 1, N, 1) * eye
+    dead = torch.zeros_like(r, dtype=torch.bool)
+    alphas = (1.0, 0.5, 0.2, 0.05)
+
     for _ in range(steps):
-        f = ode_rhs(x, P, Kdeg, adj, T, nh, fold) * nm
-        J = hill_jacobian(x, P, Kdeg, adj, T, nh, fold) * pair + pad
-        dx, _ = torch.linalg.solve_ex(J, (-f).unsqueeze(-1))
-        dx = torch.nan_to_num(dx.squeeze(-1), nan=0.0, posinf=0.0, neginf=0.0) * nm
-        lim = 0.5 * hi
-        dx = torch.maximum(torch.minimum(dx, lim), -lim)
-        x = torch.minimum(torch.maximum(x + dx, lo), hi)
-    return x
+        active = (r >= eff_tol) & ~dead
+        if not bool(active.any()):
+            break
+        J = hill_jacobian(x, P, Kdeg, adj, T, nh, fold)
+        A = (J * x.unsqueeze(2) / s.unsqueeze(-1)) * pair + pad      # d f_i / d (log x_j) / s_i
+        dy, info = torch.linalg.solve_ex(A, (-fs).unsqueeze(-1))
+        dy = torch.nan_to_num(dy.squeeze(-1), nan=0.0, posinf=0.0, neginf=0.0)
+        dy = dy.clamp(-2.0, 2.0) * (info == 0).unsqueeze(-1).to(x.dtype) * nm
+        bx, bfs, bs, br = x, fs, s, r
+        for a in alphas:
+            xn = torch.minimum(torch.maximum(x * torch.exp(a * dy), lo), hi)
+            fn, sn, rn = evaluate(xn)
+            better = rn < br
+            m = better.unsqueeze(-1)
+            bx = torch.where(m, xn, bx)
+            bfs = torch.where(m, fn, bfs)
+            bs = torch.where(m, sn, bs)
+            br = torch.where(better, rn, br)
+        dead = dead | (active & ~(br < r))
+        x, fs, s, r = bx, bfs, bs, br
+    return x, r
+
+
+@torch.no_grad()
+def newton_refine(x, P, Kdeg, xmax, adj, T, nh, fold, node_mask, steps):
+    """Damped log-space relative Newton kept inside the invariant box; padded genes and singular systems do not move."""
+    return newton_refine_with_resid(x, P, Kdeg, xmax, adj, T, nh, fold, node_mask, steps)[0]
 
 
 # ---------------------------------------------------------------------------

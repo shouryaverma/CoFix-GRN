@@ -330,9 +330,9 @@ def draw_panel_d(ax, w, h):
     # Arrow Stage 1 -> Stage 3
     flow_arrow(ax, (33.2, 19.0), (38.0, 19.0), col=PURPLE, lw=0.85)
 
-    # Stage 2 (top-right): Optional Newton Polish (R = 15)
+    # Stage 2 (top-right): Optional Brouwer-Verified Log-Newton (R = 15)
     rbox(ax, 62.2, 42.4, 46.8, 20.0, fc=ORANGE_LT, ec=ORANGE, lw=0.75, r=2.0, z=2)
-    ax.text(62.2, 50.8, "2. Optional Float64 Newton Polish (R = 15)", fontsize=5.2, fontweight="bold", color=ORANGE, ha="center", va="top")
+    ax.text(62.2, 50.8, "2. Brouwer-Verified Log-Newton (R = 15)", fontsize=5.2, fontweight="bold", color=ORANGE, ha="center", va="top")
     # Mini valley showing slot sliding to exact root
     vx = np.linspace(42.0, 57.6, 60)
     vy = 37.6 + 0.088 * (vx - 49.8) ** 2
@@ -342,8 +342,8 @@ def draw_panel_d(ax, w, h):
     flow_arrow(ax, (45.7, 39.8), (48.8, 38.3), col=ORANGE, lw=0.8, rad=0.22, scale=0.75)
     ax.text(44.5, 43.4, "ML slot", fontsize=4.3, color=INK2, ha="center")
     ax.text(49.8, 34.4, r"$x^*$", fontsize=4.8, color=TEAL, fontweight="bold", ha="center")
-    ax.text(71.2, 41.2, "• 15 damped Newton steps/SCC\n• Analytical det(−J) stability\n• 2.3–3.5× faster vs. GPU DAG solver",
-            fontsize=4.25, color=INK, ha="center", va="center", linespacing=1.35)
+    ax.text(71.4, 41.2, "• Damped log-space Newton (y = log x)\n• Exact eigvals(J) & Brouwer parity check\n• Batched SCCs: 2.5–3.2× faster vs. DAG",
+            fontsize=4.15, color=INK, ha="center", va="center", linespacing=1.35)
 
     # Stage 3 (bottom-right): Learn-then-Test Selective Deferral
     rbox(ax, 62.2, 18.8, 46.8, 23.2, fc=PURPLE_LT, ec=PURPLE, lw=0.8, r=2.0, z=2)
@@ -357,8 +357,8 @@ def draw_panel_d(ax, w, h):
     ax.text(73.2, 23.6, "Accept (Risk ≤ α, δ=0.10)", fontsize=4.45, fontweight="bold", color=TEAL, ha="center", va="center")
     rbox(ax, 73.2, 15.6, 20.5, 5.2, fc=GREY_LT, ec=GREY, lw=0.7, r=1.2, z=3)
     ax.text(73.2, 15.6, "Defer to Certified Solver", fontsize=4.45, fontweight="bold", color=INK2, ha="center", va="center")
-    ax.text(62.2, 10.0, "Bonferroni guarantee: +4.1 pp unseen cov. (α = 0.10), −10.4% AURC",
-            fontsize=3.85, color=INK2, ha="center", va="center")
+    ax.text(62.2, 10.0, "Bonferroni guarantee: 66.8% (R=0) / 87.6% (R=15) unseen cov. at α=0.10",
+            fontsize=3.8, color=INK2, ha="center", va="center")
 
 
 def main():

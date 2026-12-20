@@ -90,6 +90,15 @@
     "real_grn_scc_7_10_27": {"count_exact": 0.717, "fp_hd": 0.496, "stable_acc": 0.652},
     "racipe_pooled_4000": {"count_exact": 0.374, "recall": 0.462, "stable_recall": 0.661}
   },
+  "headline_metrics_r15_brouwer_verified_3seed_ours_full": {
+    "unseen_pairs_7_12g": {"count_exact": 0.889, "fp_hd": 0.877, "stable_acc": 0.942},
+    "multi_scc_dags": {"count_exact": 0.882, "fp_hd": 0.919, "stable_acc": 0.951},
+    "pairs_n7_8": {"count_exact": 0.831, "fp_hd": 0.834, "stable_acc": 0.901},
+    "strictly_unseen_scc_9_10": {"count_exact": 0.886, "fp_hd": 0.787, "stable_acc": 0.908},
+    "real_grn_all_84": {"count_exact": 0.916, "fp_hd": 0.809, "stable_acc": 0.946},
+    "real_grn_scc_7_10_27": {"count_exact": 0.784, "fp_hd": 0.665, "stable_acc": 0.856},
+    "racipe_pooled_4000": {"count_exact": 0.476, "recall": 0.643, "precision": 0.913, "stable_recall": 0.833}
+  },
   "verification": "cd release && sha256sum -c sha256.txt",
   "quickstart": "python evaluate.py pipeline --ckpts release/ours_full_seed0.pt release/ours_full_seed1.pt release/ours_full_seed2.pt --eval_dir work/full/compositions/test_6p6 --refine_steps 0 --out_csv out.csv"
 }

@@ -19,9 +19,13 @@
    - Verified `2.25×–3.47×` single-case GPU speedup over certified `GPU Newton (DAG)` across `3+3`..`6+6` and `12`-gene Diamond DAG, and Learn-then-Test finite-sample selective deferral (`δ = 0.10`): `-10.4%` unseen AURC (`0.0566 → 0.0507`) and `+4.1 pp` certified unseen coverage at `α = 0.10` (`62.7% → 66.8%`).
 6. **From-Scratch `0.25×` Data-Efficiency Proof (`seed = 0`):**
    - Trained `SCCNet` strictly from random initialization on `568,490` solved systems (`4.07×` fewer than `Corpus A`) with `87,659` final optimizer steps (`-27.0%` steps / `-25.7%` GPU time vs. matched Random), outperforming both `Ours (Uniform 1.0×, n≤6)` and matched `0.25×` random control across synthetic benchmarks, strictly unseen `SCC 9–10*`, 84 real GRNs, and 4,000 RACIPE circuits.
-7. **Unified Codebase, Publication Figures & Zenodo Packaging:**
-   - Simplified the entire codebase, CLI (`--ckpts`), tests (`19/19` passing), and job scripts around the single unified `SCCNet` architecture.
-   - Generated camera-ready PNAS figures (`paper/schematics.py` → `fig1`; `paper/figures.py` → `fig2`–`fig5`, `figS1`–`figS4`) and `booktabs` LaTeX/CSV tables (`table1`–`table2`, `tableS1`–`tableS3`).
+7. **Brouwer-Verified Log-Space Relative Newton & Batched Per-SCC Execution (`model.py`, `assemble.py`, `real_grn.py`, Zero Retraining):**
+   - Replaced undamped linear `newton_refine` with damped **log-space relative Newton** ($y = \log x$, row-scaled $f / (|PR| + Kx)$, monotone backtracking line search), paired with exact float64 Jacobian eigenvalue stability $\lambda(J)$ and **Brouwer-Verified slot decoding** (accepting deduplicated ODE-converged roots whenever odd, hyperbolic, and $\sum \operatorname{sgn}\det(-J) = +1$).
+   - On identical `Ours (Full, 3-seed)` weights (`R = 15`), lifted `6+6` from `0.690/0.624/0.726` to **`0.814/0.793/0.899`**, strictly unseen `SCC 10*` from `0.854/0.619/0.760` to **`0.888/0.776/0.904`**, all 84 Real GRNs to **`0.916/0.809/0.946`**, RACIPE 4k Pooled to **`0.476/0.643/0.833`** (`0.870/0.921` precision), and Learn-then-Test certified unseen coverage at $\alpha = 0.10$ from `66.8%` to **`87.6%`** (`-58.2%` unseen AURC: `0.0507 → 0.0212`).
+   - Added cached `thomas_class` on `SccNode` and batched per-SCC parent-context inference (`walk_dag_batched`, `infer_scc_batch`), cutting single-case idle-GPU 3-seed latency to **`19.1–19.8 ms`** (`3+3`–`6+6`, `2.53×–3.02×` vs. `GPU Newton (DAG)`; 1-seed: **`6.9–7.2 ms`**, `7.0×–8.3×`) and **`37.9 ms`** on `12`-gene Diamond DAG (`3.19×` 3-seed / `8.9×` 1-seed), with exact `R = 0` parity.
+8. **Unified Codebase, Publication Figures & Zenodo Packaging:**
+   - Simplified the entire codebase, CLI (`--ckpts`, `--no_brouwer`), tests (`22/22` passing), and job scripts around the single unified `SCCNet` architecture.
+   - Regenerated all camera-ready PNAS figures (`paper/schematics.py` → `fig1`; `paper/figures.py` → `fig2`–`fig5`, `figS1`–`figS4`) and `booktabs` LaTeX/CSV tables (`table1`–`table2`, `tableS1`–`tableS3`) with 100% fair Brouwer-Verified `R = 15` comparisons across every model.
    - Packaged all 8 final checkpoints in `release/` with verified SHA-256 checksums (`release/sha256.txt`) and `release/zenodo_metadata.json`.
 
 ---
