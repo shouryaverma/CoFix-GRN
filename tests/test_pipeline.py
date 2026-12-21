@@ -356,3 +356,97 @@ def test_brouwer_verified_decoding_expands_shrinks_and_fixes_stability():
     pts_shr = infer_scc(scc, u, _StubModel(5, slots_shr, el_shr), CPU, refine_steps=15, verify_brouwer=True)
     assert len(pts_shr) == 3
     assert sorted(s for _, s, _ in pts_shr) == sorted(int(s) for s in gt_stabs)
+
+
+# ---------------------------------------------------------------------------
+# Fair external baselines: Random Log-Newton (Whole & DAG) and ODE Integration
+# ---------------------------------------------------------------------------
+def test_random_log_newton_dag_and_whole_on_toggle_and_dag(gap):
+    import baselines
+    adj, P, K, T, nh, F = _toggle()
+    gen_gt = torch.Generator().manual_seed(0)
+    res = solve_draws({"P": P[None], "K": K[None], "adj": adj[None], "T": T[None], "nh": nh[None], "F": F[None]},
+                      compositions.GAP_SCFG, 2, gen_gt, CPU)
+    gt_fps = res["state"].reshape(3, 2)
+    gt_stabs = res["stab"]
+
+    # Random Log-Newton (DAG, 16-seed, R=15) recovers all 3 toggle fixed points (2 stable + 1 saddle)
+    dag_solver = baselines.RandomLogNewtonDag(budget=16, steps=15, gen=torch.Generator().manual_seed(7), device=CPU)
+    fps_d, stab_d = dag_solver.predict(adj, P, K, T, nh, F)
+    assert len(fps_d) == 3
+    assert sorted(int(s) for s in stab_d) == sorted(int(s) for s in gt_stabs)
+    assert len(evaluate.match_fixed_points(gt_fps, fps_d, 1e-3)) == 3
+
+    # Random Log-Newton (Whole, 16-seed, R=15) recovers all 3 toggle fixed points
+    fps_w, stab_w = baselines.predict_random_log_newton_whole(
+        adj, P, K, T, nh, F, budget=16, steps=15, gen=torch.Generator().manual_seed(7), device=CPU
+    )
+    assert len(fps_w) == 3
+    assert sorted(int(s) for s in stab_w) == sorted(int(s) for s in gt_stabs)
+
+    # Multi-SCC DAG (gap gene Model B: 2 -> 2 SCCs) matches certified ground truth
+    ds = load_composition(gap["B"])
+    case = tuple(ds[k][0] for k in CASE_KEYS)
+    gt_b, gt_sb = case_fixed_points(ds, 0)
+    fps_b, stab_b = dag_solver.predict(*case)
+    assert len(fps_b) == len(gt_b)
+    assert len(evaluate.match_fixed_points(gt_b, fps_b, 1e-2)) == len(gt_b)
+    assert sorted(int(s) for s in stab_b) == sorted(int(s) for s in gt_sb)
+
+
+def test_ode_integration_recovers_toggle_attractors_and_misses_saddle():
+    import baselines
+    adj, P, K, T, nh, F = _toggle()
+    gen_gt = torch.Generator().manual_seed(0)
+    res = solve_draws({"P": P[None], "K": K[None], "adj": adj[None], "T": T[None], "nh": nh[None], "F": F[None]},
+                      compositions.GAP_SCFG, 2, gen_gt, CPU)
+    gt_fps = res["state"].reshape(3, 2)
+    gt_stabs = res["stab"]
+    gt_stable = gt_fps[np.isin(gt_stabs, (0, 1))]
+    assert gt_stable.shape[0] == 2
+
+    # Standard toggle switch: recovers both stable attractors, misses the unstable saddle
+    fps, stab = baselines.ode_integrate_baseline(
+        adj, P, K, T, nh, F, gen=torch.Generator().manual_seed(0), device=CPU, n_ic=32, tau_max=50.0
+    )
+    assert len(fps) == 2
+    assert all(int(s) in (0, 1) for s in stab)
+    assert len(evaluate.match_fixed_points(gt_stable, fps, 1e-2)) == 2
+
+    # Stiff toggle switch (K_max / K_min = 1000): ETDRK4 stays A/L-stable with zero blowup
+    K_stiff = np.array([0.01, 10.0], dtype=np.float64)
+    P_stiff = np.array([0.02, 20.0], dtype=np.float64)  # same P/K = 2.0 -> identical steady states!
+    fps_s, stab_s = baselines.ode_integrate_baseline(
+        adj, P_stiff, K_stiff, T, nh, F, gen=torch.Generator().manual_seed(0), device=CPU, n_ic=32, tau_max=50.0
+    )
+    assert len(fps_s) == 2
+    assert all(int(s) in (0, 1) for s in stab_s)
+    assert len(evaluate.match_fixed_points(gt_stable, fps_s, 1e-2)) == 2
+
+
+def test_etd_moments_continuity():
+    import baselines
+    z = torch.tensor([0.0, 1e-6, 0.05, 0.0999, 0.1001, 1.0, 100.0], dtype=torch.float64)
+    m0, m1, m2 = baselines._etd_moments(z)
+    assert torch.isfinite(m0).all() and torch.isfinite(m1).all() and torch.isfinite(m2).all()
+    # Continuous across the Taylor/closed-form boundary z = 0.1
+    assert abs(float(m0[3] - m0[4])) < 2e-4
+    assert abs(float(m1[3] - m1[4])) < 2e-4
+    assert abs(float(m2[3] - m2[4])) < 2e-4
+    # Exact limits at z = 0
+    assert abs(float(m0[0]) - 1.0) < 1e-14
+    assert abs(float(m1[0]) - 0.5) < 1e-14
+    assert abs(float(m2[0]) - 1.0 / 3.0) < 1e-14
+
+
+def test_external_baselines_cli_smoke(gap, out_dir):
+    import baselines
+    for cmd, extra, name in (
+        ("log_newton", ["--scope", "dag", "--budget", "16", "--steps", "15"], "ln_dag.csv"),
+        ("log_newton", ["--scope", "whole", "--budget", "16", "--steps", "15"], "ln_whole.csv"),
+        ("ode", ["--n_ic", "32", "--tau_max", "50.0"], "ode_32.csv"),
+    ):
+        csv_p = out_dir / name
+        baselines.main([cmd, *extra, "--eval_dir", str(gap["B"]), "--out_csv", str(csv_p), "--no_cuda"])
+        rows = list(csv.DictReader(open(csv_p)))
+        assert len(rows) == 3 and {"count_exact", "fp_hd", "stable_acc", "stable_gt", "stable_hits"} <= set(rows[0])

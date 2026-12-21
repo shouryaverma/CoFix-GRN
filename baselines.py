@@ -31,6 +31,7 @@ import json
 import math
 import os
 import sys
+import time
 from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 from types import SimpleNamespace
@@ -40,13 +41,15 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as Fnn
 
-from assemble import (DEDUP_TOL, CountRecorder, Ensemble, assemble_global_fps, decompose_grn, infer_scc,
-                      scc_batch, solve_dag, thomas_class, walk_dag)
-from data import (CASE_KEYS, N_MAX, NUM_STABILITY, SPLIT_TRAIN, SPLIT_VAL, case_fixed_points, describe_root,
-                  make_root_loader, open_root_cache)
-from evaluate import case_row, load_cases, pick_device, seeded_generator, write_rows
-from model import decode_position, load_scc_net, newton_refine
-from solver import SolverConfig, solve_draws
+from assemble import (CONV_TOL, DEDUP_TOL, CountRecorder, Ensemble, _exact_jacobian_properties,
+                      assemble_global_fps, decompose_grn, infer_scc, infer_scc_batch, scc_batch,
+                      solve_dag, thomas_class, walk_dag, walk_dag_batched)
+from data import (CASE_KEYS, EPS_BOX, N_MAX, NUM_STABILITY, SPLIT_TRAIN, SPLIT_VAL, case_fixed_points,
+                  describe_root, load_composition, make_root_loader, n_cases, open_root_cache)
+from evaluate import (STABLE_CLASSES, case_metrics, case_row, load_cases, match_fixed_points,
+                      pick_device, seeded_generator, summarize, write_rows)
+from model import decode_position, hill_log_terms, load_scc_net, newton_refine, newton_refine_with_resid
+from solver import LABEL_CONFIG, SolverConfig, make_seeds, prepare_params, solve_draws
 from train import (EMA, Config, SetCriterion, append_csv, as_bool, autocast_ctx, build_optimizer,
                    build_scheduler, check_labels, describe_model, format_metrics, get_device, set_seed, to_device,
                    write_json)
@@ -358,7 +361,7 @@ def run_prior(args):
 
 
 # ---------------------------------------------------------------------------
-# 4. Cheap numerical solver
+# 4. Cheap numerical solver (legacy CLI preserved)
 # ---------------------------------------------------------------------------
 def run_solver(args):
     device = pick_device(args.no_cuda)
@@ -382,7 +385,881 @@ def run_solver(args):
 
 
 # ---------------------------------------------------------------------------
-# 5. Command line
+# 5. Fair external numerical baselines: Random Log-Newton (Whole & DAG) and
+#    Adaptive ETDRK4 ODE Time-Integration (RACIPE-style)
+# ---------------------------------------------------------------------------
+def _seed_split(n, budget):
+    """Split a seed budget K into jittered regulation corners (up to min(2^n, K//2)) and random seeds."""
+    half = int(budget) // 2
+    corners = (1 << n) if (n < 10 and (1 << n) <= half) else half
+    return corners, int(budget) - corners
+
+
+def _dedup_and_classify(x_np, rel_np, P_np, K_np, adj_np, T_np, nh_np, F_np, conv_tol=CONV_TOL):
+    """Keep finite converged roots (rel < conv_tol), deduplicate within DEDUP_TOL decades in log10
+    space (best residual first), and assign exact float64 Jacobian eigenvalue stability classes."""
+    finite = np.isfinite(x_np).all(axis=-1) & (x_np > 0.0).all(axis=-1)
+    conv = finite & np.isfinite(rel_np) & (rel_np < conv_tol)
+    cand = np.nonzero(conv)[0]
+    if cand.size == 0:
+        return []
+    order = cand[np.argsort(rel_np[cand])].tolist()
+    uniq = []
+    for k in order:
+        lx = np.log10(np.clip(x_np[k], 1e-30, None))
+        if not any(np.max(np.abs(lx - ly)) < DEDUP_TOL for _, ly in uniq):
+            uniq.append((k, lx))
+    idx = [k for k, _ in uniq]
+    stabs, _ = _exact_jacobian_properties(x_np[idx], P_np, K_np, adj_np, T_np, nh_np, F_np)
+    return [(x_np[k].copy(), int(s), 1.0) for k, s in zip(idx, stabs)]
+
+
+@torch.no_grad()
+def random_log_newton_batch(P, Kdeg, adj, T, nh, F, budget, steps, gen, device, conv_tol=CONV_TOL):
+    """Batched GPU float64 Random Log-Newton on B equal-size systems [B, n] with exact make_seeds,
+    damped log-space relative Newton (model.newton_refine_with_resid), DEDUP_TOL deduplication,
+    and exact float64 Jacobian eigenvalue stability."""
+    P = np.ascontiguousarray(P, dtype=np.float64)
+    Kdeg = np.ascontiguousarray(Kdeg, dtype=np.float64)
+    adj = np.ascontiguousarray(adj, dtype=np.float64)
+    T = np.ascontiguousarray(T, dtype=np.float64)
+    nh = np.ascontiguousarray(nh, dtype=np.float64)
+    F = np.ascontiguousarray(F, dtype=np.float64)
+    B, n = P.shape
+    p = prepare_params({"P": P, "K": Kdeg, "adj": adj, "T": T, "nh": nh, "F": F}, EPS_BOX, device)
+    corners, n_rand = _seed_split(n, budget)
+    x0 = make_seeds(p, n_rand, gen, corners)
+    node_mask = torch.ones((B, n), dtype=torch.bool, device=device)
+    x, rel = newton_refine_with_resid(
+        x0, p["P"], p["K"], p["xmax"], p["adj"], p["T"], p["nh"], p["F"], node_mask, steps
+    )
+    x_all = x.cpu().numpy()
+    rel_all = rel.cpu().numpy()
+    return [
+        _dedup_and_classify(x_all[bi], rel_all[bi], P[bi], Kdeg[bi], adj[bi], T[bi], nh[bi], F[bi], conv_tol=conv_tol)
+        for bi in range(B)
+    ]
+
+
+def predict_random_log_newton_whole(adj, P, K, T, nh, F, budget, steps, gen, device, conv_tol=CONV_TOL):
+    """Single-network Random Log-Newton without SCC decomposition."""
+    n = int(np.asarray(P).shape[0])
+    pts = random_log_newton_batch(
+        np.asarray(P, dtype=np.float64)[None],
+        np.asarray(K, dtype=np.float64)[None],
+        np.asarray(adj, dtype=np.float64)[None],
+        np.asarray(T, dtype=np.float64)[None],
+        np.asarray(nh, dtype=np.float64)[None],
+        np.asarray(F, dtype=np.float64)[None],
+        budget=budget, steps=steps, gen=gen, device=device, conv_tol=conv_tol,
+    )[0]
+    if not pts:
+        return np.zeros((0, n), dtype=np.float64), np.zeros(0, dtype=np.int64)
+    return np.stack([x for x, _, _ in pts]).astype(np.float64), np.array([s for _, s, _ in pts], dtype=np.int64)
+
+
+class RandomLogNewtonDag:
+    """Zero-ML condensation-DAG Random Log-Newton baseline: batched GPU log-space relative Newton per SCC
+    under exact forcing invariance P' = P * u, with exact scalar 1-gene SCC handling."""
+
+    def __init__(self, budget, steps, gen, device, max_calls=20000, conv_tol=CONV_TOL):
+        self.budget = int(budget)
+        self.steps = int(steps)
+        self.gen = gen
+        self.device = device
+        self.max_calls = int(max_calls)
+        self.conv_tol = float(conv_tol)
+        self.calls = 0
+
+    def infer_batch(self, scc, u_batch):
+        import real_grn
+        B = len(u_batch)
+        self.calls += B
+        if self.calls > self.max_calls:
+            raise real_grn.TooManyCalls()
+        if scc.n == 1:
+            return [
+                real_grn.one_gene_points(scc.P[0] * float(u[0]), scc.K[0], scc.adj_intra[0, 0],
+                                         scc.T[0, 0], scc.nh[0, 0], scc.F[0, 0])
+                for u in u_batch
+            ]
+        u_arr = np.asarray(u_batch, dtype=np.float64)
+        P_b = scc.P.astype(np.float64)[None, :] * u_arr
+        K_b = np.repeat(scc.K.astype(np.float64)[None, :], B, axis=0)
+        adj_b = np.repeat(scc.adj_intra.astype(np.float64)[None, :, :], B, axis=0)
+        T_b = np.repeat(scc.T.astype(np.float64)[None, :, :], B, axis=0)
+        nh_b = np.repeat(scc.nh.astype(np.float64)[None, :, :], B, axis=0)
+        F_b = np.repeat(scc.F.astype(np.float64)[None, :, :], B, axis=0)
+        return random_log_newton_batch(
+            P_b, K_b, adj_b, T_b, nh_b, F_b,
+            budget=self.budget, steps=self.steps, gen=self.gen, device=self.device, conv_tol=self.conv_tol,
+        )
+
+    def predict(self, adj, P, K, T, nh, F):
+        self.calls = 0
+        dag = decompose_grn(adj, P, K, T, nh, F)
+        asm = assemble_global_fps(dag, walk_dag_batched(dag, T, nh, F, self.infer_batch, dtype=np.float64))
+        return asm["fps"].astype(np.float64), asm["stab"].astype(np.int64)
+
+
+# ---------------------------------------------------------------------------
+# 6. Adaptive ETDRK4 ODE Time-Integration baseline (32-IC, RACIPE-style)
+# ---------------------------------------------------------------------------
+def _etd_moments(z):
+    """Exact integrals M_k(z) = int_0^1 exp(-z(1-s)) s^k ds for k=0,1,2 in float64 without cancellation."""
+    small = z < 0.1
+    zs = torch.where(small, z, torch.zeros_like(z))
+    z2, z3, z4 = zs * zs, zs * zs * zs, (zs * zs) ** 2
+    z5, z6, z7, z8 = z4 * zs, z4 * z2, z4 * z3, z4 * z4
+    m0_s = 1.0 - zs / 2.0 + z2 / 6.0 - z3 / 24.0 + z4 / 120.0 - z5 / 720.0 + z6 / 5040.0 - z7 / 40320.0 + z8 / 362880.0
+    m1_s = 0.5 - zs / 6.0 + z2 / 24.0 - z3 / 120.0 + z4 / 720.0 - z5 / 5040.0 + z6 / 40320.0 - z7 / 362880.0 + z8 / 3628800.0
+    m2_s = (1.0 / 3.0 - zs / 12.0 + z2 / 60.0 - z3 / 360.0 + z4 / 2520.0 - z5 / 20160.0
+            + z6 / 181440.0 - z7 / 1814400.0 + z8 / 19958400.0)
+
+    zl = torch.where(small, torch.ones_like(z), z)
+    ez = torch.exp(-zl)
+    inv = 1.0 / zl
+    m0_l = (1.0 - ez) * inv
+    m1_l = (zl - 1.0 + ez) * (inv * inv)
+    m2_l = (zl * zl - 2.0 * zl + 2.0 - 2.0 * ez) * (inv * inv * inv)
+    return torch.where(small, m0_s, m0_l), torch.where(small, m1_s, m1_l), torch.where(small, m2_s, m2_l)
+
+
+def _hill_production(x, P, adj_edge, T, nh, F):
+    """Production term P_i * prod_{j->i} H_{ji}(x_j) for x [B, K, N]."""
+    _, log_h = hill_log_terms(x, T, nh, F)
+    return P.unsqueeze(1) * torch.exp((log_h * adj_edge).sum(dim=2))
+
+
+@torch.no_grad()
+def ode_integrate_batch(P, Kdeg, adj, T, nh, F, gen, device, n_ic=32, tau_max=50.0,
+                        stop_tol=1e-5, accept_tol=1e-4, rtol=1e-2, max_steps=500,
+                        dt_init=0.05, dt_min=1e-4, dt_max=1.0):
+    """Batched float64 GPU adaptive ETDRK4 integrator (Cox-Matthews exponential RK4 with free embedded
+    ETD2RK error control) for dx_i/dt = P_i prod H_{ji}(x_j) - K_i x_i.
+
+    Analytically integrates the linear degradation term -K_i x_i so stiff systems (K_max/K_min ~ 1000)
+    remain A- and L-stable while reducing identically to classical RK4 for small K*dt. Integrates in
+    dimensionless time tau = t * K_min out to tau_max with early stopping once max |f|/(|PR|+Kx) < stop_tol,
+    keeps steady states with residual < accept_tol, deduplicates within DEDUP_TOL decades, and assigns
+    exact Jacobian eigenvalue stability.
+    """
+    P = np.ascontiguousarray(P, dtype=np.float64)
+    Kdeg = np.ascontiguousarray(Kdeg, dtype=np.float64)
+    adj = np.ascontiguousarray(adj, dtype=np.float64)
+    T = np.ascontiguousarray(T, dtype=np.float64)
+    nh = np.ascontiguousarray(nh, dtype=np.float64)
+    F = np.ascontiguousarray(F, dtype=np.float64)
+    B, N = P.shape
+    p = prepare_params({"P": P, "K": Kdeg, "adj": adj, "T": T, "nh": nh, "F": F}, EPS_BOX, device)
+    corners, n_rand = _seed_split(N, n_ic)
+    x = make_seeds(p, n_rand, gen, corners)                          # [B, K_ic, N]
+    Pt, Kt, xmax = p["P"], p["K"], p["xmax"]
+    Tt, nht, Ft = p["T"], p["nh"], p["F"]
+    adj_edge = (p["adj"] != 0).unsqueeze(1).to(torch.float64)
+    hi = xmax.unsqueeze(1)
+    lo = 1e-12 * hi
+    # Keep initial conditions strictly interior (avoids locking symmetric corners onto the box face x_i = xmax_i)
+    at_top = x >= 0.999 * hi
+    if bool(at_top.any()):
+        jitter = 0.85 + 0.14 * torch.rand(x.shape, generator=gen, device=device, dtype=torch.float64)
+        x = torch.where(at_top, hi * jitter, x)
+    K_min = Kt.amin(dim=-1, keepdim=True)                            # [B, 1]
+
+    def rel_resid(z, prod):
+        kd = Kt.unsqueeze(1) * z
+        return ((prod - kd).abs() / (prod + kd).clamp_min(1e-300)).amax(dim=-1)
+
+    prod = _hill_production(x, Pt, adj_edge, Tt, nht, Ft)
+    r = rel_resid(x, prod)
+    tau = torch.zeros((B, n_ic), dtype=torch.float64, device=device)
+    conv_tau = torch.zeros((B, n_ic), dtype=torch.float64, device=device)
+    dtau = torch.full((B, n_ic), float(dt_init), dtype=torch.float64, device=device)
+    done = torch.zeros((B, n_ic), dtype=torch.bool, device=device)
+
+    for _ in range(max_steps):
+        active = ~done
+        if not bool(active.any()):
+            break
+        dtau_step = torch.minimum(dtau, (tau_max - tau).clamp_min(1e-9))
+        dt = (dtau_step / K_min).unsqueeze(-1)                       # [B, K_ic, 1]
+        z = Kt.unsqueeze(1) * dt                                     # [B, K_ic, N]
+        z2 = 0.5 * z
+        E = torch.exp(-z)
+        E2 = torch.exp(-z2)
+        m0_h, _, _ = _etd_moments(z2)
+        Q = 0.5 * dt * m0_h
+        m0, m1, m2 = _etd_moments(z)
+        w1 = m0 - 3.0 * m1 + 2.0 * m2
+        w2 = 2.0 * (m1 - m2)
+        w3 = -m1 + 2.0 * m2
+
+        # 4 ETDRK4 stages (clamping intermediate stages inside invariant box)
+        N0 = prod
+        a = torch.minimum(torch.maximum(E2 * x + Q * N0, lo), hi)
+        Na = _hill_production(a, Pt, adj_edge, Tt, nht, Ft)
+        b = torch.minimum(torch.maximum(E2 * x + Q * Na, lo), hi)
+        Nb = _hill_production(b, Pt, adj_edge, Tt, nht, Ft)
+        c = torch.minimum(torch.maximum(E2 * a + Q * (2.0 * Nb - N0), lo), hi)
+        Nc = _hill_production(c, Pt, adj_edge, Tt, nht, Ft)
+
+        x4 = E * x + dt * (w1 * N0 + w2 * (Na + Nb) + w3 * Nc)
+        # Embedded 2nd-order L-stable positive ETD2RK estimate (zero extra RHS evals)
+        x2 = E * x + dt * ((m0 - m1) * N0 + m1 * Nc)
+        err = ((x4 - x2).abs() / (x4.abs() + 1e-8 * hi)).amax(dim=-1)
+        pos_ok = torch.isfinite(x4).all(dim=-1) & (x4 > 0.0).all(dim=-1)
+        at_min = dtau <= (dt_min * 1.01)
+        accept = active & ((pos_ok & (err <= rtol)) | at_min)
+        x_cand = torch.where((pos_ok & (err <= rtol)).unsqueeze(-1), x4, x2)
+        x_cand = torch.minimum(torch.maximum(x_cand, lo), hi)
+
+        x = torch.where(accept.unsqueeze(-1), x_cand, x)
+        tau = torch.where(accept, tau + dtau_step, tau)
+        # Smooth adaptive step-size update
+        grow = torch.clamp(0.9 * (rtol / err.clamp_min(1e-12)) ** 0.25, 0.5, 1.5)
+        dtau_acc = torch.clamp(dtau * grow, dt_min, dt_max)
+        dtau_rej = torch.clamp(dtau * 0.5, dt_min, dt_max)
+        dtau = torch.where(active, torch.where(accept, dtau_acc, dtau_rej), dtau)
+
+        prod_new = _hill_production(x, Pt, adj_edge, Tt, nht, Ft)
+        prod = torch.where(accept.unsqueeze(-1), prod_new, prod)
+        r_prev = r
+        r = torch.where(accept, rel_resid(x, prod), r)
+        # Only accumulate convergence time while residual stays below stop_tol AND is not growing
+        # (prevents early-stopping a trajectory transiently passing an unstable saddle)
+        shrinking = (r < stop_tol) & ((r <= r_prev) | (r < 1e-11))
+        conv_tau = torch.where(
+            accept,
+            torch.where(shrinking, conv_tau + dtau_step, torch.zeros_like(conv_tau)),
+            conv_tau,
+        )
+        done = done | (conv_tau >= 5.0) | (tau >= tau_max - 1e-9)
+
+    x_all = x.cpu().numpy()
+    r_all = r.cpu().numpy()
+    return [
+        _dedup_and_classify(x_all[bi], r_all[bi], P[bi], Kdeg[bi], adj[bi], T[bi], nh[bi], F[bi], conv_tol=accept_tol)
+        for bi in range(B)
+    ]
+
+
+def ode_integrate_baseline(adj, P, K, T, nh, F, gen, device, n_ic=32, tau_max=50.0,
+                           stop_tol=1e-5, accept_tol=1e-4):
+    """Single-network ODE Time-Integration baseline (32-IC, RACIPE-style)."""
+    n = int(np.asarray(P).shape[0])
+    pts = ode_integrate_batch(
+        np.asarray(P, dtype=np.float64)[None],
+        np.asarray(K, dtype=np.float64)[None],
+        np.asarray(adj, dtype=np.float64)[None],
+        np.asarray(T, dtype=np.float64)[None],
+        np.asarray(nh, dtype=np.float64)[None],
+        np.asarray(F, dtype=np.float64)[None],
+        gen=gen, device=device, n_ic=n_ic, tau_max=tau_max, stop_tol=stop_tol, accept_tol=accept_tol,
+    )[0]
+    if not pts:
+        return np.zeros((0, n), dtype=np.float64), np.zeros(0, dtype=np.int64)
+    return np.stack([x for x, _, _ in pts]).astype(np.float64), np.array([s for _, s, _ in pts], dtype=np.int64)
+
+
+def _assemble_capped(dag, branches, max_fps):
+    """assemble_global_fps with an explicit path cap so parallel-SCC over-predictions raise TooManyCalls
+    instead of hanging on a combinatorial Cartesian product."""
+    import real_grn
+    # Quick lower-bound check across root SCCs
+    prod = 1
+    for rid in dag.roots:
+        prod *= max(len(branches[rid]), 0)
+        if prod > max_fps:
+            raise real_grn.TooManyCalls()
+    if prod == 0:
+        return {"fps": np.zeros((0, dag.n_genes), dtype=np.float32),
+                "stab": np.zeros(0, dtype=np.int32),
+                "exist_probs": np.zeros(0, dtype=np.float32),
+                "n_fps": 0}
+    from assemble import global_stability
+    N, n_scc = dag.n_genes, len(dag.sccs)
+    fps, stab, prob = [], [], []
+
+    def recurse(path, i):
+        if len(fps) > max_fps:
+            raise real_grn.TooManyCalls()
+        if i == n_scc:
+            x = np.zeros(N, dtype=np.float32)
+            p = 1.0
+            for node in path:
+                genes = dag.sccs[node.scc_id].genes
+                x[genes] = node.x_local[:len(genes)]
+                p *= node.exist_prob if np.isfinite(node.exist_prob) else 0.5
+            fps.append(x)
+            stab.append(global_stability([node.stab for node in path]))
+            prob.append(p)
+            return
+        scc = dag.sccs[i]
+        if not scc.parents:
+            candidates = branches[scc.scc_id]
+        else:
+            parents = [node for node in path if node.scc_id in scc.parents]
+            others = [{id(c) for c in pn.children.get(scc.scc_id, [])} for pn in parents[1:]]
+            candidates = [c for c in parents[0].children.get(scc.scc_id, []) if all(id(c) in s for s in others)]
+        for node in candidates:
+            recurse(path + [node], i + 1)
+
+    recurse([], 0)
+    if len(fps) > max_fps:
+        raise real_grn.TooManyCalls()
+    return {"fps": np.stack(fps) if fps else np.zeros((0, N), dtype=np.float32),
+            "stab": np.array(stab, dtype=np.int32),
+            "exist_probs": np.array(prob, dtype=np.float32),
+            "n_fps": len(fps)}
+
+
+class MlpRealPipeline:
+    """Compositional MLP evaluated with real_grn.RealPipeline semantics (exact 1-gene SCCs + batched MLP)."""
+
+    def __init__(self, ckpts, device, refine_steps=0, max_calls=20000, verify_brouwer=True):
+        self.device = device
+        self.refine_steps = int(refine_steps)
+        self.max_calls = int(max_calls)
+        self.verify_brouwer = bool(verify_brouwer)
+        self.recorder = CountRecorder()
+        self.model = Ensemble([load_scc_model(p, device) for p in ckpts], self.recorder).eval()
+        self.calls = 0
+
+    def infer_batch(self, scc, u_batch):
+        import real_grn
+        self.calls += len(u_batch)
+        if self.calls > self.max_calls:
+            raise real_grn.TooManyCalls()
+        if scc.n == 1:
+            return [
+                real_grn.one_gene_points(scc.P[0] * float(u[0]), scc.K[0], scc.adj_intra[0, 0],
+                                         scc.T[0, 0], scc.nh[0, 0], scc.F[0, 0])
+                for u in u_batch
+            ]
+        return infer_scc_batch(scc, u_batch, self.model, self.device, self.refine_steps,
+                               verify_brouwer=self.verify_brouwer)
+
+    def predict(self, adj, P, K, T, nh, F):
+        self.recorder.reset()
+        self.calls = 0
+        with torch.no_grad():
+            dag = decompose_grn(adj, P, K, T, nh, F)
+            branches = walk_dag_batched(dag, T, nh, F, self.infer_batch)
+            asm = _assemble_capped(dag, branches, self.max_calls)
+        return asm["fps"].astype(np.float64), asm["stab"].astype(np.int64)
+
+
+# ---------------------------------------------------------------------------
+# 7. Extended evaluation & scoring helpers (with stable-attractor recall)
+# ---------------------------------------------------------------------------
+def _stable_counts(pred_fps, pred_stab, gt_fps, gt_stab, tol):
+    """(stable_gt, stable_pred, stable_hits, class_hits, set_exact) consistent with validation/scripts/validate.py."""
+    pairs = match_fixed_points(gt_fps, pred_fps, tol)
+    gt_on = [int(s) in STABLE_CLASSES for s in gt_stab]
+    pred_on = [int(s) in STABLE_CLASSES for s in pred_stab]
+    return {
+        "set_exact": int(len(pred_fps) == len(gt_fps) == len(pairs)),
+        "stable_gt": sum(gt_on),
+        "stable_pred": sum(pred_on),
+        "stable_hits": sum(gt_on[i] and pred_on[j] for i, j in pairs),
+        "class_hits": sum(gt_on[i] == pred_on[j] for i, j in pairs),
+    }
+
+
+def _case_row_ext(ds, i, fps, stab, args, gen, device):
+    gt_fps, gt_stab = case_fixed_points(ds, i)
+    row = {"case": i, "certified": int(ds["n_cert"][i]) if "n_cert" in ds else -1}
+    row.update(case_metrics(fps, stab, gt_fps, gt_stab, args.hd_tol))
+    row["fp_hits_random"] = 0
+    sc = _stable_counts(fps, stab, gt_fps, gt_stab, args.hd_tol)
+    row.update(stable_gt=sc["stable_gt"], stable_pred=sc["stable_pred"], stable_hits=sc["stable_hits"])
+    return row
+
+
+def _write_ext_rows(rows, ds, args):
+    out_csv = Path(args.out_csv)
+    out_csv.parent.mkdir(parents=True, exist_ok=True)
+
+    def ext_sum(rs):
+        s = summarize(rs)
+        if rs:
+            sgt = sum(int(r["stable_gt"]) for r in rs)
+            spred = sum(int(r["stable_pred"]) for r in rs)
+            shits = sum(int(r["stable_hits"]) for r in rs)
+            s["stable_recall"] = shits / sgt if sgt else float("nan")
+            s["stable_precision"] = shits / spred if spred else float("nan")
+        return s
+
+    summary = {"all": ext_sum(rows)}
+    if "n_cert" in ds:
+        summary["certified"] = ext_sum([r for r in rows if r["certified"] == 1])
+    k3 = [r for r in rows if int(r["n_gt"]) >= 3]
+    summary["multistable_k3"] = ext_sum(k3)
+    summary["config"] = vars(args)
+    for name in ("all", "certified", "multistable_k3"):
+        if name in summary and summary[name].get("cases", 0) > 0:
+            s = summary[name]
+            print(f"  {name:<14} cases {s['cases']:5d} | count_exact {s['count_exact']:.4f} | "
+                  f"fp_hd {s['fp_hd']:.4f} | stable_acc {s['stable_acc']:.4f} | "
+                  f"stable_rec {s.get('stable_recall', float('nan')):.4f}", flush=True)
+    with open(out_csv, "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(rows[0].keys()))
+        w.writeheader()
+        w.writerows(rows)
+    with open(out_csv.with_suffix(".json"), "w") as fh:
+        json.dump(summary, fh, indent=2)
+    print(f"wrote {out_csv} and {out_csv.with_suffix('.json')}", flush=True)
+
+
+def run_log_newton(args):
+    device = pick_device(args.no_cuda)
+    ds, N = load_cases(args)
+    gen = seeded_generator(device, args.baseline_seed)
+    solve_gen = seeded_generator(device, args.seed)
+    rows = []
+    if args.scope == "whole":
+        n_genes = int(ds["P"].shape[1])
+        bs = max(1, int(args.batch_size))
+        for start in range(0, N, bs):
+            end = min(start + bs, N)
+            pts_batch = random_log_newton_batch(
+                ds["P"][start:end], ds["K"][start:end], ds["adj"][start:end],
+                ds["T"][start:end], ds["nh"][start:end], ds["F"][start:end],
+                budget=args.budget, steps=args.steps, gen=solve_gen, device=device,
+            )
+            for off, pts in enumerate(pts_batch):
+                i = start + off
+                fps = np.stack([x for x, _, _ in pts]) if pts else np.zeros((0, n_genes), dtype=np.float64)
+                stab = np.array([s for _, s, _ in pts], dtype=np.int64)
+                rows.append(_case_row_ext(ds, i, fps, stab, args, gen, device))
+    else:
+        solver_dag = RandomLogNewtonDag(args.budget, args.steps, solve_gen, device)
+        for i in range(N):
+            fps, stab = solver_dag.predict(*(ds[k][i] for k in CASE_KEYS))
+            row = _case_row_ext(ds, i, fps, stab, args, gen, device)
+            row["n_calls"] = solver_dag.calls
+            rows.append(row)
+    _write_ext_rows(rows, ds, args)
+
+
+def run_ode(args):
+    device = pick_device(args.no_cuda)
+    ds, N = load_cases(args)
+    gen = seeded_generator(device, args.baseline_seed)
+    ode_gen = seeded_generator(device, args.seed)
+    n_genes = int(ds["P"].shape[1])
+    bs = max(1, int(args.batch_size))
+    rows = []
+    for start in range(0, N, bs):
+        end = min(start + bs, N)
+        pts_batch = ode_integrate_batch(
+            ds["P"][start:end], ds["K"][start:end], ds["adj"][start:end],
+            ds["T"][start:end], ds["nh"][start:end], ds["F"][start:end],
+            gen=ode_gen, device=device, n_ic=args.n_ic, tau_max=args.tau_max,
+        )
+        for off, pts in enumerate(pts_batch):
+            i = start + off
+            fps = np.stack([x for x, _, _ in pts]) if pts else np.zeros((0, n_genes), dtype=np.float64)
+            stab = np.array([s for _, s, _ in pts], dtype=np.int64)
+            rows.append(_case_row_ext(ds, i, fps, stab, args, gen, device))
+    _write_ext_rows(rows, ds, args)
+
+
+def _build_ext_predictor(args, device, gen):
+    if args.method == "log_newton_dag":
+        return RandomLogNewtonDag(args.budget, args.steps, gen, device, max_calls=args.max_calls)
+    if args.method == "mlp":
+        if not args.ckpts:
+            raise ValueError("--ckpts required for --method mlp")
+        return MlpRealPipeline(args.ckpts, device, refine_steps=args.refine_steps, max_calls=args.max_calls)
+    if args.method == "ode":
+        return None
+    raise ValueError(f"unknown method {args.method}")
+
+
+def run_eval_real(args):
+    """Evaluate an external baseline (log_newton_dag, ode, or mlp) across all 84 published biological GRNs."""
+    import real_grn
+    device = pick_device(args.no_cuda)
+    gen = seeded_generator(device, args.baseline_seed)
+    method_gen = seeded_generator(device, args.seed)
+    predictor = _build_ext_predictor(args, device, method_gen)
+    out_dir = Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    nets = sorted(p.parent for p in Path(args.data_dir).glob("*/meta.json"))
+    if args.networks:
+        nets = [d for d in nets if d.name in set(args.networks)]
+    table = []
+    for j, d in enumerate(nets):
+        done = out_dir / f"{d.name}.json"
+        if done.exists() and not args.overwrite:
+            s = json.loads(done.read_text())["summary"]
+            table.append(s)
+            continue
+        meta = json.loads((d / "meta.json").read_text())
+        ds = load_composition(d)
+        input_on = np.load(d / "input_on.npy")
+        N = n_cases(ds) if args.max_cases is None else min(n_cases(ds), args.max_cases)
+        n_genes = meta["n_genes"]
+        constants = {int(c) for c in meta["constants"]}
+        inputs = meta["inputs"]
+        internal = [g for g in range(n_genes) if g not in constants and g not in inputs]
+        rows, gt_on, pred_on = [], set(), set()
+
+        if args.method == "ode":
+            bs = max(1, int(args.batch_size))
+            for start in range(0, N, bs):
+                end = min(start + bs, N)
+                t0 = time.perf_counter()
+                pts_batch = ode_integrate_batch(
+                    ds["P"][start:end], ds["K"][start:end], ds["adj"][start:end],
+                    ds["T"][start:end], ds["nh"][start:end], ds["F"][start:end],
+                    gen=method_gen, device=device, n_ic=args.n_ic, tau_max=args.tau_max,
+                )
+                dt_each = (time.perf_counter() - t0) / max(end - start, 1)
+                for off, pts in enumerate(pts_batch):
+                    i = start + off
+                    case = [ds[k][i] for k in CASE_KEYS]
+                    fps = np.stack([x for x, _, _ in pts]) if pts else np.zeros((0, n_genes), dtype=np.float64)
+                    stab = np.array([s for _, s, _ in pts], dtype=np.int64)
+                    row = _case_row_ext(ds, i, fps, stab, args, gen, device)
+                    row.update(confidence=float("nan"), n_calls=1, n_net_calls=0, seconds=dt_each, overflow=0)
+                    rows.append(row)
+                    gt_fps, gt_stab = case_fixed_points(ds, i)
+                    gt_on |= real_grn.stable_patterns(gt_fps, gt_stab, case, internal, inputs, input_on[i])
+                    pred_on |= real_grn.stable_patterns(fps, stab, case, internal, inputs, input_on[i])
+        else:
+            for i in range(N):
+                case = [ds[k][i] for k in CASE_KEYS]
+                t0 = time.perf_counter()
+                overflow = 0
+                try:
+                    fps, stab = predictor.predict(*case)
+                except real_grn.TooManyCalls:
+                    fps, stab, overflow = np.zeros((0, n_genes)), np.zeros(0, dtype=np.int64), 1
+                seconds = time.perf_counter() - t0
+                row = _case_row_ext(ds, i, fps, stab, args, gen, device)
+                conf = predictor.recorder.confidence() if hasattr(predictor, "recorder") else float("nan")
+                nc = predictor.recorder.count() if hasattr(predictor, "recorder") else 0
+                row.update(confidence=conf, n_calls=predictor.calls, n_net_calls=nc, seconds=seconds, overflow=overflow)
+                rows.append(row)
+                gt_fps, gt_stab = case_fixed_points(ds, i)
+                gt_on |= real_grn.stable_patterns(gt_fps, gt_stab, case, internal, inputs, input_on[i])
+                pred_on |= real_grn.stable_patterns(fps, stab, case, internal, inputs, input_on[i])
+
+        with open(out_dir / f"{d.name}.csv", "w", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=list(rows[0].keys()))
+            w.writeheader()
+            w.writerows(rows)
+        s_all = summarize(rows)
+        sgt = sum(int(r["stable_gt"]) for r in rows)
+        shits = sum(int(r["stable_hits"]) for r in rows)
+        s_cert = summarize([r for r in rows if r["certified"] == 1])
+        s = {
+            "name": d.name, "source": meta["source"], "genes": n_genes, "edges": meta["n_edges"],
+            "sccs": meta["n_sccs"], "multi_sccs": meta["n_multi_sccs"], "max_scc": meta["max_scc"],
+            "monotone": int(meta["monotone"]), "cases": s_all["cases"],
+            "certified": float(np.mean([r["certified"] == 1 for r in rows])),
+            "count_exact": s_all["count_exact"], "fp_hd": s_all["fp_hd"], "stable_acc": s_all["stable_acc"],
+            "stable_recall": shits / sgt if sgt else float("nan"),
+            "stable_count_exact": s_all["stable_count_exact"], "fp_hd_random": s_all["fp_hd_random"],
+            "count_exact_certified": s_cert.get("count_exact", ""), "fp_hd_certified": s_cert.get("fp_hd", ""),
+            "mean_gt": float(np.mean([r["n_gt"] for r in rows])),
+            "mean_pred": float(np.mean([r["n_pred"] for r in rows])),
+            "net_calls": float(np.mean([r["n_net_calls"] for r in rows])),
+            "overflow": int(sum(r["overflow"] for r in rows)),
+            "median_seconds": float(np.median([r["seconds"] for r in rows])),
+            "pattern_recall": real_grn.ratio(len(pred_on & gt_on), len(gt_on)),
+            "pattern_precision": real_grn.ratio(len(pred_on & gt_on), len(pred_on)),
+        }
+        (out_dir / f"{d.name}.json").write_text(json.dumps({"summary": s, "config": vars(args)}, indent=2))
+        table.append(s)
+        print(f"[{j + 1}/{len(nets)}] {d.name:<40} g={n_genes:3d} scc={s['max_scc']:2d} | "
+              f"cnt {s['count_exact']:.3f} hd {s['fp_hd']:.3f} stab {s['stable_acc']:.3f} "
+              f"srec {s['stable_recall']:.3f}", flush=True)
+
+    with open(out_dir / "summary.csv", "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(table[0].keys()))
+        w.writeheader()
+        w.writerows(table)
+    groups = {"all": [s["name"] for s in table]}
+    for lo, hi in ((2, 6), (7, 10), (9, 10)):
+        nms = [s["name"] for s in table if lo <= s["max_scc"] <= hi]
+        if nms:
+            groups[f"max_scc_{lo}_{hi}"] = nms
+    res = real_grn.pooled(groups, out_dir)
+    for label, names in groups.items():
+        all_r = []
+        for nm in names:
+            with open(out_dir / f"{nm}.csv", newline="") as fh:
+                all_r += list(csv.DictReader(fh))
+        sgt = sum(int(r["stable_gt"]) for r in all_r)
+        shits = sum(int(r["stable_hits"]) for r in all_r)
+        res[label]["stable_recall"] = shits / sgt if sgt else float("nan")
+        print(f"  {label:<14} nets={len(names):2d} cases={res[label]['cases']:4d} | "
+              f"cnt {res[label]['count_exact']:.3f} hd {res[label]['fp_hd']:.3f} "
+              f"stab {res[label]['stable_acc']:.3f} srec {res[label]['stable_recall']:.3f}", flush=True)
+    (out_dir / "summary.json").write_text(json.dumps({"pooled": res, "config": vars(args)}, indent=2))
+
+
+def _racipe_patterns(fps, stab, ln_tau):
+    return {
+        tuple(bool(v) for v in np.log(np.maximum(x, 1e-300)) > ln_tau)
+        for x, s in zip(np.asarray(fps, dtype=np.float64), stab)
+        if int(s) in STABLE_CLASSES
+    }
+
+
+def run_eval_racipe(args):
+    """Evaluate an external baseline (log_newton_dag, ode, or mlp) on RACIPE cell-fate circuits."""
+    import real_grn
+    device = pick_device(args.no_cuda)
+    method_gen = seeded_generator(device, args.seed)
+    predictor = _build_ext_predictor(args, device, method_gen)
+    out_dir = Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    dirs = sorted(p.parent for p in Path(args.data_dir).glob("*/meta.json"))
+    table, all_rows = [], []
+
+    def agg(rs):
+        n = len(rs)
+        if not n:
+            return {"cases": 0}
+        tot = lambda k: sum(r[k] for r in rs)
+        rat = lambda a, b: float(a) / float(b) if b else float("nan")
+        return {
+            "cases": n,
+            "count_exact": tot("count_exact") / n,
+            "set_exact": tot("set_exact") / n,
+            "recall": rat(tot("fp_hits"), tot("n_gt")),
+            "precision": rat(tot("fp_hits"), tot("n_pred")),
+            "stable_recall": rat(tot("stable_hits"), tot("stable_gt")),
+            "stable_precision": rat(tot("stable_hits"), tot("stable_pred")),
+            "class_accuracy": rat(tot("class_hits"), tot("fp_hits")),
+            "stable_acc": float(np.nanmean([r["stable_acc"] for r in rs])),
+            "stable_count_exact": tot("stable_count_exact") / n,
+            "pattern_recall": rat(tot("pattern_hits"), tot("patterns")),
+            "pattern_precision": rat(tot("pattern_hits"), tot("patterns_predicted")),
+        }
+
+    for d in dirs:
+        meta = json.loads((d / "meta.json").read_text())
+        ds = load_composition(d)
+        ln_tau = np.load(d / "ln_tau.npy")
+        targets = {tuple(c == "1" for c in s) for s in meta["boolean_steady_states"]}
+        N_cases = n_cases(ds) if args.max_cases is None else min(n_cases(ds), args.max_cases)
+        n_genes = meta["n_genes"]
+        rows = []
+
+        if args.method == "ode":
+            bs = max(1, int(args.batch_size))
+            for start in range(0, N_cases, bs):
+                end = min(start + bs, N_cases)
+                t0 = time.perf_counter()
+                pts_batch = ode_integrate_batch(
+                    ds["P"][start:end], ds["K"][start:end], ds["adj"][start:end],
+                    ds["T"][start:end], ds["nh"][start:end], ds["F"][start:end],
+                    gen=method_gen, device=device, n_ic=args.n_ic, tau_max=args.tau_max,
+                )
+                dt_each = (time.perf_counter() - t0) / max(end - start, 1)
+                for off, pts in enumerate(pts_batch):
+                    i = start + off
+                    fps = np.stack([x for x, _, _ in pts]) if pts else np.zeros((0, n_genes), dtype=np.float64)
+                    stab = np.array([s for _, s, _ in pts], dtype=np.int64)
+                    gt_fps, gt_stab = case_fixed_points(ds, i)
+                    row = {"case": i}
+                    row.update(case_metrics(fps, stab, gt_fps, gt_stab, args.hd_tol))
+                    row.update(_stable_counts(fps, stab, gt_fps, gt_stab, args.hd_tol))
+                    found = _racipe_patterns(fps, stab, ln_tau[i])
+                    row.update(patterns=len(targets), patterns_predicted=len(found),
+                               pattern_hits=len(found & targets), seconds=dt_each, overflow=0)
+                    rows.append(row)
+        else:
+            for i in range(N_cases):
+                case = [ds[k][i] for k in CASE_KEYS]
+                t0 = time.perf_counter()
+                overflow = 0
+                try:
+                    fps, stab = predictor.predict(*case)
+                except real_grn.TooManyCalls:
+                    fps, stab, overflow = np.zeros((0, n_genes)), np.zeros(0, dtype=np.int64), 1
+                seconds = time.perf_counter() - t0
+                gt_fps, gt_stab = case_fixed_points(ds, i)
+                row = {"case": i}
+                row.update(case_metrics(fps, stab, gt_fps, gt_stab, args.hd_tol))
+                row.update(_stable_counts(fps, stab, gt_fps, gt_stab, args.hd_tol))
+                found = _racipe_patterns(fps, stab, ln_tau[i])
+                row.update(patterns=len(targets), patterns_predicted=len(found),
+                           pattern_hits=len(found & targets), seconds=seconds, overflow=overflow)
+                rows.append(row)
+
+        with open(out_dir / f"{d.name}.csv", "w", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=list(rows[0].keys()))
+            w.writeheader()
+            w.writerows(rows)
+        s = {"name": d.name, "genes": n_genes, "max_scc": meta["max_scc"], **agg(rows),
+             "median_seconds": float(np.median([r["seconds"] for r in rows])),
+             "overflow": int(sum(r["overflow"] for r in rows))}
+        table.append(s)
+        all_rows += rows
+        print(f"  {d.name:<16} cases={s['cases']:4d} | cnt {s['count_exact']:.3f} rec {s['recall']:.3f} "
+              f"prec {s['precision']:.3f} srec {s['stable_recall']:.3f} pat {s['pattern_recall']:.3f}", flush=True)
+
+    result = {"networks": table, "pooled": agg(all_rows), "config": vars(args)}
+    with open(out_dir / "summary.csv", "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(table[0].keys()))
+        w.writeheader()
+        w.writerows(table)
+    (out_dir / "summary.json").write_text(json.dumps(result, indent=2))
+    print(f"wrote {out_dir / 'summary.json'}", flush=True)
+
+
+# ---------------------------------------------------------------------------
+# 8. Interleaved GPU Latency & Accuracy-vs-Time Pareto Benchmark
+# ---------------------------------------------------------------------------
+def _solve_dag_with_1g(adj, P, K, T, nh, F, scfg, gen, device):
+    """assemble.solve_dag extended with exact 1-gene SCC handling for biological DAGs like RACIPE Shin."""
+    import real_grn
+    adj, P, K, T, nh, F = (np.asarray(a, dtype=np.float64) for a in (adj, P, K, T, nh, F))
+    dag = decompose_grn(adj, P, K, T, nh, F)
+
+    def infer(scc, u):
+        g = np.asarray(scc.genes)
+        if scc.n == 1:
+            i = int(g[0])
+            return real_grn.one_gene_points(P[i] * float(u[0]), K[i], adj[i, i], T[i, i], nh[i, i], F[i, i])
+        blk = np.ix_(g, g)
+        par = {"P": (P[g] * u)[None], "K": K[g][None], "adj": adj[blk][None],
+               "T": T[blk][None], "nh": nh[blk][None], "F": F[blk][None]}
+        res = solve_draws(par, scfg, scc.n, gen, device)
+        k = int(res["counts"][0])
+        states = res["state"][:k].reshape(k, scc.n)
+        return [(states[j], int(res["stab"][j]), 1.0) for j in range(k)]
+
+    asm = assemble_global_fps(dag, walk_dag(dag, T, nh, F, infer, dtype=np.float64))
+    return asm["fps"].astype(np.float64), asm["stab"].astype(np.int64)
+
+
+def run_latency_pareto(args):
+    """Interleaved single-case GPU latency & accuracy-vs-time Pareto benchmark."""
+    import real_grn
+    device = pick_device(args.no_cuda)
+
+    def sync():
+        if device.type == "cuda":
+            torch.cuda.synchronize(device)
+
+    p1_r0 = real_grn.RealPipeline([args.ckpts[0]], device, 0, max_calls=20000, verify_brouwer=True)
+    p1_r15 = real_grn.RealPipeline([args.ckpts[0]], device, 15, max_calls=20000, verify_brouwer=True)
+    p3_r0 = real_grn.RealPipeline(args.ckpts, device, 0, max_calls=20000, verify_brouwer=True)
+    p3_r15 = real_grn.RealPipeline(args.ckpts, device, 15, max_calls=20000, verify_brouwer=True)
+
+    def mk_gen(s):
+        g = torch.Generator(device=device)
+        g.manual_seed(s)
+        return g
+
+    methods = [
+        ("ours_1s_r0", lambda c, i: p1_r0.predict(*c)),
+        ("ours_1s_r15", lambda c, i: p1_r15.predict(*c)),
+        ("ours_3s_r0", lambda c, i: p3_r0.predict(*c)),
+        ("ours_3s_r15", lambda c, i: p3_r15.predict(*c)),
+        ("log_newton_dag_16", lambda c, i: RandomLogNewtonDag(16, 15, mk_gen(1000 + i), device).predict(*c)),
+        ("log_newton_dag_64", lambda c, i: RandomLogNewtonDag(64, 15, mk_gen(2000 + i), device).predict(*c)),
+        ("log_newton_whole_16", lambda c, i: predict_random_log_newton_whole(*c, 16, 15, mk_gen(3000 + i), device)),
+        ("ode_32ic", lambda c, i: ode_integrate_baseline(*c, mk_gen(4000 + i), device, n_ic=32, tau_max=50.0)),
+        ("gpu_newton_dag_full", lambda c, i: _solve_dag_with_1g(*c, LABEL_CONFIG, mk_gen(5000 + i), device)),
+    ]
+
+    # Parse --targets as label=path pairs
+    targets = []
+    for spec in args.targets:
+        label, path = spec.split("=", 1)
+        targets.append((label, Path(path)))
+
+    # Warmup on first dataset case 0
+    ds0 = load_composition(targets[0][1])
+    c0 = tuple(np.asarray(ds0[k][0], dtype=np.float64) for k in CASE_KEYS)
+    for _, fn in methods:
+        for _ in range(args.warmup):
+            fn(c0, 0)
+    sync()
+    print(f"warmup done ({len(methods)} methods on {device})", flush=True)
+
+    stats = {}
+    all_rows = []
+    for label, dpath in targets:
+        ds = load_composition(dpath)
+        N = min(n_cases(ds), args.max_cases)
+        per_m = {m: [] for m, _ in methods}
+        for i in range(N):
+            c = tuple(np.asarray(ds[k][i], dtype=np.float64) for k in CASE_KEYS)
+            gt_fps, gt_stab = case_fixed_points(ds, i)
+            # Rotate method order per case for strictly fair interleaved GPU thermal/clock timing
+            shift = i % len(methods)
+            order = methods[shift:] + methods[:shift]
+            for m, fn in order:
+                sync()
+                t0 = time.perf_counter()
+                fps, stab = fn(c, i)
+                sync()
+                ms = (time.perf_counter() - t0) * 1000.0
+                met = case_metrics(fps, stab, gt_fps, gt_stab, args.hd_tol)
+                sc = _stable_counts(fps, stab, gt_fps, gt_stab, args.hd_tol)
+                rec = {
+                    "target": label, "case": i, "method": m, "ms": ms,
+                    "n_gt": met["n_gt"], "n_pred": met["n_pred"],
+                    "count_exact": met["count_exact"], "fp_hits": met["fp_hits"],
+                    "stable_acc": met["stable_acc"],
+                    "stable_gt": sc["stable_gt"], "stable_hits": sc["stable_hits"],
+                }
+                per_m[m].append(rec)
+                all_rows.append(rec)
+
+        stats[label] = {}
+        print(f"\n=== {label} (N={N}, device={device}) ===", flush=True)
+        for m, _ in methods:
+            rs = per_m[m]
+            t = np.array([r["ms"] for r in rs])
+            ngt = sum(r["n_gt"] for r in rs)
+            sgt = sum(r["stable_gt"] for r in rs)
+            k3 = [r for r in rs if r["n_gt"] >= 3]
+            ngt3 = sum(r["n_gt"] for r in k3)
+            sgt3 = sum(r["stable_gt"] for r in k3)
+            st = {
+                "n": len(rs),
+                "median_ms": float(np.median(t)),
+                "mean_ms": float(np.mean(t)),
+                "p25_ms": float(np.percentile(t, 25)),
+                "p75_ms": float(np.percentile(t, 75)),
+                "count_exact": float(np.mean([r["count_exact"] for r in rs])),
+                "fp_hd": sum(r["fp_hits"] for r in rs) / max(ngt, 1),
+                "stable_acc": float(np.nanmean([r["stable_acc"] for r in rs])),
+                "stable_recall": sum(r["stable_hits"] for r in rs) / max(sgt, 1),
+                "n_k3": len(k3),
+                "k3_count_exact": float(np.mean([r["count_exact"] for r in k3])) if k3 else float("nan"),
+                "k3_fp_hd": sum(r["fp_hits"] for r in k3) / max(ngt3, 1) if k3 else float("nan"),
+                "k3_stable_acc": float(np.nanmean([r["stable_acc"] for r in k3])) if k3 else float("nan"),
+                "k3_stable_recall": sum(r["stable_hits"] for r in k3) / max(sgt3, 1) if k3 else float("nan"),
+            }
+            stats[label][m] = st
+            print(f"  {m:<22} med={st['median_ms']:6.2f}ms mean={st['mean_ms']:6.2f}ms | "
+                  f"cnt={st['count_exact']:.3f} hd={st['fp_hd']:.3f} stab={st['stable_acc']:.3f} srec={st['stable_recall']:.3f} | "
+                  f"k>=3({st['n_k3']:2d}): cnt={st['k3_count_exact']:.3f} hd={st['k3_fp_hd']:.3f}", flush=True)
+
+    out_json = Path(args.out_json)
+    out_json.parent.mkdir(parents=True, exist_ok=True)
+    out_json.write_text(json.dumps({"device": str(device), "max_cases": args.max_cases, "stats": stats}, indent=2))
+    out_csv = out_json.with_suffix(".csv")
+    with open(out_csv, "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(all_rows[0].keys()))
+        w.writeheader()
+        w.writerows(all_rows)
+    print(f"wrote {out_json} and {out_csv}", flush=True)
+
+
+# ---------------------------------------------------------------------------
+# 9. Command line
 # ---------------------------------------------------------------------------
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
@@ -408,17 +1285,74 @@ def main(argv=None):
     p.add_argument("--ckpts", nargs="+", required=True, help="SCCNet or MLPNet checkpoints (an ensemble)")
     p.add_argument("--decode", choices=("odd", "all", "threshold"), default="odd")
     common(p, True)
+
     p = sub.add_parser("prior", help="topology prior of the count")
     p.add_argument("--cache_dir", required=True, help="Corpus A cache")
     common(p, False)
+
     p = sub.add_parser("solver", help="label solver with a small budget")
     p.add_argument("--scope", choices=("dag", "whole"), required=True)
     p.add_argument("--budget", type=int, required=True, help="random seeds per system (at least 8)")
     p.add_argument("--newton_steps", type=int, default=60)
     p.add_argument("--seed", type=int, default=0)
     common(p, False)
+
+    p = sub.add_parser("log_newton", help="fair Random Log-Newton baseline (Whole or DAG)")
+    p.add_argument("--scope", choices=("dag", "whole"), required=True)
+    p.add_argument("--budget", type=int, default=16, help="total seeds (corners + random)")
+    p.add_argument("--steps", type=int, default=15, help="damped log-space Newton steps")
+    p.add_argument("--batch_size", type=int, default=64)
+    p.add_argument("--seed", type=int, default=0)
+    common(p, False)
+
+    p = sub.add_parser("ode", help="fair Adaptive ETDRK4 ODE Time-Integration baseline (RACIPE-style)")
+    p.add_argument("--n_ic", type=int, default=32)
+    p.add_argument("--tau_max", type=float, default=50.0)
+    p.add_argument("--batch_size", type=int, default=64)
+    p.add_argument("--seed", type=int, default=0)
+    common(p, False)
+
+    for cmd in ("eval_real", "eval_racipe"):
+        p = sub.add_parser(cmd, help=f"evaluate external baseline on {'84 real GRNs' if cmd == 'eval_real' else 'RACIPE'}")
+        p.add_argument("--method", choices=("log_newton_dag", "ode", "mlp"), required=True)
+        p.add_argument("--data_dir", required=True)
+        p.add_argument("--out_dir", required=True)
+        p.add_argument("--budget", type=int, default=16)
+        p.add_argument("--steps", type=int, default=15)
+        p.add_argument("--n_ic", type=int, default=32)
+        p.add_argument("--tau_max", type=float, default=50.0)
+        p.add_argument("--ckpts", nargs="*", default=[])
+        p.add_argument("--refine_steps", type=int, default=0)
+        p.add_argument("--batch_size", type=int, default=64)
+        p.add_argument("--max_calls", type=int, default=20000)
+        p.add_argument("--max_cases", type=int, default=None)
+        p.add_argument("--networks", nargs="*", default=None)
+        p.add_argument("--hd_tol", type=float, default=0.5)
+        p.add_argument("--baseline_seed", type=int, default=0)
+        p.add_argument("--seed", type=int, default=0)
+        p.add_argument("--overwrite", action="store_true")
+        p.add_argument("--no_cuda", action="store_true")
+
+    p = sub.add_parser("latency_pareto", help="interleaved single-case GPU latency & accuracy Pareto benchmark")
+    p.add_argument("--ckpts", nargs="+", required=True, help="3-seed SCCNet checkpoints")
+    p.add_argument("--targets", nargs="+", required=True, help="label=dir pairs")
+    p.add_argument("--max_cases", type=int, default=100)
+    p.add_argument("--warmup", type=int, default=3)
+    p.add_argument("--hd_tol", type=float, default=0.5)
+    p.add_argument("--out_json", required=True)
+    p.add_argument("--no_cuda", action="store_true")
+
     args = ap.parse_args(argv)
-    {"pipeline": run_pipeline, "prior": run_prior, "solver": run_solver}[args.command](args)
+    {
+        "pipeline": run_pipeline,
+        "prior": run_prior,
+        "solver": run_solver,
+        "log_newton": run_log_newton,
+        "ode": run_ode,
+        "eval_real": run_eval_real,
+        "eval_racipe": run_eval_racipe,
+        "latency_pareto": run_latency_pareto,
+    }[args.command](args)
 
 
 if __name__ == "__main__":

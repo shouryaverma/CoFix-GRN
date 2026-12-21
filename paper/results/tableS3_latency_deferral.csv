@@ -1,41 +1,55 @@
-section,device,benchmark,mode,ours_ms,solver_label_ms,solver_dag_ms,speedup_vs_dag
-latency,CUDA,test_3p3,1-seed R=0,6.92,24.86,48.91,7.07x
-latency,CUDA,test_3p3,1-seed R=15,17.36,24.86,48.91,2.82x
-latency,CUDA,test_3p3,3-seed R=0,19.07,24.86,48.91,2.57x
-latency,CUDA,test_3p3,3-seed R=15,29.75,24.86,48.91,1.64x
-latency,CUDA,test_4p4,1-seed R=0,7.02,27.87,48.99,6.98x
-latency,CUDA,test_4p4,1-seed R=15,18.68,27.87,48.99,2.62x
-latency,CUDA,test_4p4,3-seed R=0,19.37,27.87,48.99,2.53x
-latency,CUDA,test_4p4,3-seed R=15,30.80,27.87,48.99,1.59x
-latency,CUDA,test_5p5,1-seed R=0,7.07,29.63,54.75,7.74x
-latency,CUDA,test_5p5,1-seed R=15,18.49,29.63,54.75,2.96x
-latency,CUDA,test_5p5,3-seed R=0,19.24,29.63,54.75,2.85x
-latency,CUDA,test_5p5,3-seed R=15,31.34,29.63,54.75,1.75x
-latency,CUDA,test_6p6,1-seed R=0,7.23,30.98,59.84,8.28x
-latency,CUDA,test_6p6,1-seed R=15,19.26,30.98,59.84,3.11x
-latency,CUDA,test_6p6,3-seed R=0,19.79,30.98,59.84,3.02x
-latency,CUDA,test_6p6,3-seed R=15,32.49,30.98,59.84,1.84x
-latency,CUDA,test_dag_diamond3333,1-seed R=0,13.61,,120.83,8.88x
-latency,CUDA,test_dag_diamond3333,1-seed R=15,34.47,,120.83,3.51x
-latency,CUDA,test_dag_diamond3333,3-seed R=0,37.88,,120.83,3.19x
-latency,CUDA,test_dag_diamond3333,3-seed R=15,59.69,,120.83,2.02x
-latency,CPU,test_3p3,1-seed R=0,16.82,,,
-latency,CPU,test_3p3,1-seed R=15,28.79,,,
-latency,CPU,test_3p3,3-seed R=0,48.74,,,
-latency,CPU,test_3p3,3-seed R=15,62.52,,,
-latency,CPU,test_4p4,1-seed R=0,14.90,,,
-latency,CPU,test_4p4,1-seed R=15,30.46,,,
-latency,CPU,test_4p4,3-seed R=0,49.02,,,
-latency,CPU,test_4p4,3-seed R=15,63.48,,,
-latency,CPU,test_5p5,1-seed R=0,16.81,,,
-latency,CPU,test_5p5,1-seed R=15,27.22,,,
-latency,CPU,test_5p5,3-seed R=0,46.79,,,
-latency,CPU,test_5p5,3-seed R=15,64.16,,,
-latency,CPU,test_6p6,1-seed R=0,16.44,,,
-latency,CPU,test_6p6,1-seed R=15,31.07,,,
-latency,CPU,test_6p6,3-seed R=0,49.88,,,
-latency,CPU,test_6p6,3-seed R=15,65.97,,,
-latency,CPU,test_dag_diamond3333,1-seed R=0,32.58,,,
-latency,CPU,test_dag_diamond3333,1-seed R=15,59.55,,,
-latency,CPU,test_dag_diamond3333,3-seed R=0,93.79,,,
-latency,CPU,test_dag_diamond3333,3-seed R=15,121.96,,,
+benchmark,method,median_ms,mean_ms,count_exact,fp_hd,stable_acc,stable_recall,k3_count_exact,k3_fp_hd
+3+3,"Ours (1-seed, R=0)",7.12,7.25,0.810,0.881,0.890,0.924,0.673,0.853
+3+3,"Ours (1-seed, R=15)",16.94,17.45,0.940,0.978,0.975,0.988,0.878,0.972
+3+3,"Ours (3-seed, R=0)",18.83,19.37,0.830,0.899,0.908,0.930,0.694,0.876
+3+3,"Ours (3-seed, R=15)",29.37,30.15,0.920,0.948,0.965,0.965,0.837,0.935
+3+3,Rnd Log-Newton Whole (16s),9.99,10.00,0.540,0.552,0.738,0.727,0.143,0.465
+3+3,Rnd Log-Newton DAG (16s),19.09,19.58,0.690,0.810,0.891,0.959,0.367,0.765
+3+3,Rnd Log-Newton DAG (64s),21.67,21.80,0.870,0.948,0.968,0.994,0.735,0.935
+3+3,ODE Integration (32-IC),206.80,287.49,0.290,0.381,0.459,0.593,0.020,0.341
+3+3,GPU Newton (DAG Full),46.43,65.56,0.960,1.000,0.986,1.000,0.918,1.000
+4+4,"Ours (1-seed, R=0)",7.15,7.23,0.830,0.681,0.800,0.765,0.696,0.635
+4+4,"Ours (1-seed, R=15)",18.03,18.73,0.890,0.861,0.934,0.925,0.821,0.840
+4+4,"Ours (3-seed, R=0)",18.98,19.47,0.810,0.696,0.787,0.770,0.679,0.653
+4+4,"Ours (3-seed, R=15)",30.49,31.37,0.880,0.855,0.929,0.920,0.804,0.833
+4+4,Rnd Log-Newton Whole (16s),11.12,10.72,0.460,0.367,0.592,0.556,0.125,0.288
+4+4,Rnd Log-Newton DAG (16s),20.10,20.11,0.540,0.548,0.737,0.749,0.214,0.486
+4+4,Rnd Log-Newton DAG (64s),22.30,22.46,0.740,0.825,0.885,0.930,0.589,0.806
+4+4,ODE Integration (32-IC),427.65,343.81,0.260,0.271,0.390,0.481,0.000,0.222
+4+4,GPU Newton (DAG Full),48.18,79.13,0.920,0.976,0.969,1.000,0.875,0.972
+5+5,"Ours (1-seed, R=0)",7.27,7.36,0.760,0.746,0.780,0.813,0.635,0.710
+5+5,"Ours (1-seed, R=15)",18.35,18.46,0.850,0.876,0.915,0.914,0.712,0.853
+5+5,"Ours (3-seed, R=0)",19.21,19.80,0.760,0.736,0.759,0.786,0.596,0.703
+5+5,"Ours (3-seed, R=15)",31.06,31.72,0.880,0.896,0.927,0.909,0.769,0.876
+5+5,Rnd Log-Newton Whole (16s),11.20,10.98,0.400,0.371,0.561,0.535,0.038,0.293
+5+5,Rnd Log-Newton DAG (16s),20.53,20.46,0.510,0.541,0.699,0.706,0.154,0.475
+5+5,Rnd Log-Newton DAG (64s),23.28,23.14,0.750,0.847,0.911,0.957,0.538,0.822
+5+5,ODE Integration (32-IC),208.98,300.72,0.340,0.397,0.535,0.652,0.000,0.340
+5+5,GPU Newton (DAG Full),54.53,78.65,0.920,0.993,0.978,1.000,0.846,0.992
+6+6,"Ours (1-seed, R=0)",7.33,7.39,0.760,0.675,0.734,0.754,0.643,0.634
+6+6,"Ours (1-seed, R=15)",18.70,18.91,0.870,0.872,0.926,0.918,0.786,0.851
+6+6,"Ours (3-seed, R=0)",19.27,19.55,0.740,0.684,0.746,0.770,0.607,0.641
+6+6,"Ours (3-seed, R=15)",31.36,31.73,0.870,0.875,0.920,0.913,0.786,0.855
+6+6,Rnd Log-Newton Whole (16s),10.83,10.77,0.370,0.309,0.511,0.443,0.054,0.236
+6+6,Rnd Log-Newton DAG (16s),21.54,20.79,0.440,0.447,0.623,0.601,0.125,0.384
+6+6,Rnd Log-Newton DAG (64s),23.27,23.48,0.630,0.713,0.841,0.863,0.357,0.667
+6+6,ODE Integration (32-IC),192.38,282.06,0.340,0.388,0.562,0.678,0.000,0.326
+6+6,GPU Newton (DAG Full),60.92,84.55,0.960,1.000,0.981,1.000,0.946,1.000
+Diamond,"Ours (1-seed, R=0)",13.98,14.36,0.680,0.739,0.810,0.828,0.548,0.720
+Diamond,"Ours (1-seed, R=15)",34.45,35.67,0.830,0.975,0.947,0.976,0.774,0.973
+Diamond,"Ours (3-seed, R=0)",37.80,38.99,0.730,0.798,0.847,0.860,0.629,0.784
+Diamond,"Ours (3-seed, R=15)",59.57,60.27,0.830,0.964,0.946,0.972,0.774,0.962
+Diamond,Rnd Log-Newton Whole (16s),10.63,10.46,0.270,0.179,0.404,0.336,0.000,0.140
+Diamond,Rnd Log-Newton DAG (16s),38.52,38.93,0.550,0.639,0.818,0.936,0.323,0.613
+Diamond,Rnd Log-Newton DAG (64s),42.89,44.30,0.680,0.857,0.909,0.988,0.532,0.847
+Diamond,ODE Integration (32-IC),518.17,461.27,0.070,0.107,0.162,0.240,0.000,0.100
+Diamond,GPU Newton (DAG Full),120.74,187.80,0.850,0.946,0.949,1.000,0.806,0.943
+RACIPE Shin,"Ours (1-seed, R=0)",12.07,12.39,0.280,0.551,0.574,0.786,0.245,0.550
+RACIPE Shin,"Ours (1-seed, R=15)",33.15,34.34,0.420,0.708,0.756,0.883,0.383,0.707
+RACIPE Shin,"Ours (3-seed, R=0)",30.02,30.46,0.270,0.537,0.579,0.768,0.234,0.536
+RACIPE Shin,"Ours (3-seed, R=15)",51.79,52.85,0.440,0.715,0.771,0.893,0.404,0.714
+RACIPE Shin,Rnd Log-Newton Whole (16s),11.21,10.67,0.000,0.023,0.045,0.089,0.000,0.023
+RACIPE Shin,Rnd Log-Newton DAG (16s),31.84,33.11,0.080,0.432,0.474,0.761,0.043,0.432
+RACIPE Shin,Rnd Log-Newton DAG (64s),35.15,36.15,0.160,0.662,0.715,0.936,0.106,0.662
+RACIPE Shin,ODE Integration (32-IC),123.70,128.07,0.060,0.153,0.313,0.791,0.000,0.151
+RACIPE Shin,GPU Newton (DAG Full),322.28,512.48,0.640,0.941,0.951,1.000,0.617,0.941

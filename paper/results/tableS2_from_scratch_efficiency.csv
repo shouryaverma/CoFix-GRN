@@ -1,113 +1,141 @@
 domain,benchmark,R,method,train_systems,steps,gpu_time,m1,m2,m3
-Synthetic,train,0,"Ours (Uniform 1.0x Data, n<=6)",2310945,"120,000",—,0.8393,0.8329,0.8628
-Synthetic,6p6,0,"Ours (Uniform 1.0x Data, n<=6)",2310945,"120,000",—,0.6860,0.5068,0.6537
-Synthetic,unseen,0,"Ours (Uniform 1.0x Data, n<=6)",2310945,"120,000",—,0.7640,0.6611,0.7636
-Synthetic,dags,0,"Ours (Uniform 1.0x Data, n<=6)",2310945,"120,000",—,0.7317,0.7239,0.7979
-Synthetic,pairs_7_8,0,"Ours (Uniform 1.0x Data, n<=6)",2310945,"120,000",—,0.6933,0.5039,0.6103
-Synthetic,scc_9_10,0,"Ours (Uniform 1.0x Data, n<=6)",2310945,"120,000",—,0.4140,0.5207,0.3646
-Synthetic,9p3,0,"Ours (Uniform 1.0x Data, n<=6)",2310945,"120,000",—,0.4325,0.4940,0.3749
-Real GRNs,real_all,0,"Ours (Uniform 1.0x Data, n<=6)",2310945,"120,000",—,0.7745,0.6072,0.7604
-Real GRNs,real_scc_2_6,0,"Ours (Uniform 1.0x Data, n<=6)",2310945,"120,000",—,0.9214,0.8670,0.9342
-Real GRNs,real_scc_7_10,0,"Ours (Uniform 1.0x Data, n<=6)",2310945,"120,000",—,0.4644,0.3690,0.3936
-Real GRNs,real_scc_9_10,0,"Ours (Uniform 1.0x Data, n<=6)",2310945,"120,000",—,0.3493,0.3201,0.2814
-RACIPE,pooled_all,0,"Ours (Uniform 1.0x Data, n<=6)",2310945,"120,000",—,0.2918,0.3285,0.4769
-RACIPE,krumsiek2011,0,"Ours (Uniform 1.0x Data, n<=6)",2310945,"120,000",—,0.2770,0.1625,0.2095
-RACIPE,shin2025,0,"Ours (Uniform 1.0x Data, n<=6)",2310945,"120,000",—,0.3065,0.3576,0.5746
-Synthetic,train,0,"Ours (From-Scratch 0.25x Random, n<=8)",572381,"120,000",88.0m,0.8313,0.8425,0.8708
-Synthetic,6p6,0,"Ours (From-Scratch 0.25x Random, n<=8)",572381,"120,000",88.0m,0.6940,0.5793,0.7127
-Synthetic,unseen,0,"Ours (From-Scratch 0.25x Random, n<=8)",572381,"120,000",88.0m,0.7615,0.7037,0.7927
-Synthetic,dags,0,"Ours (From-Scratch 0.25x Random, n<=8)",572381,"120,000",88.0m,0.7210,0.7397,0.8056
-Synthetic,pairs_7_8,0,"Ours (From-Scratch 0.25x Random, n<=8)",572381,"120,000",88.0m,0.7129,0.6061,0.6996
-Synthetic,scc_9_10,0,"Ours (From-Scratch 0.25x Random, n<=8)",572381,"120,000",88.0m,0.7780,0.6000,0.7084
-Synthetic,9p3,0,"Ours (From-Scratch 0.25x Random, n<=8)",572381,"120,000",88.0m,0.6925,0.5924,0.6642
-Real GRNs,real_all,0,"Ours (From-Scratch 0.25x Random, n<=8)",572381,"120,000",88.0m,0.8326,0.6629,0.8398
-Real GRNs,real_scc_2_6,0,"Ours (From-Scratch 0.25x Random, n<=8)",572381,"120,000",88.0m,0.9235,0.8803,0.9438
-Real GRNs,real_scc_7_10,0,"Ours (From-Scratch 0.25x Random, n<=8)",572381,"120,000",88.0m,0.6407,0.4635,0.6203
-Real GRNs,real_scc_9_10,0,"Ours (From-Scratch 0.25x Random, n<=8)",572381,"120,000",88.0m,0.6720,0.4023,0.6134
-RACIPE,pooled_all,0,"Ours (From-Scratch 0.25x Random, n<=8)",572381,"120,000",88.0m,0.3317,0.4169,0.6243
-RACIPE,krumsiek2011,0,"Ours (From-Scratch 0.25x Random, n<=8)",572381,"120,000",88.0m,0.3655,0.2721,0.3965
-RACIPE,shin2025,0,"Ours (From-Scratch 0.25x Random, n<=8)",572381,"120,000",88.0m,0.2980,0.4422,0.7076
-Synthetic,train,0,"Ours (From-Scratch 0.25x Active+InfoBatch, n<=8)",568490,"87,659 (+30k)",65.4m,0.8460,0.8567,0.8795
-Synthetic,6p6,0,"Ours (From-Scratch 0.25x Active+InfoBatch, n<=8)",568490,"87,659 (+30k)",65.4m,0.7200,0.5988,0.7152
-Synthetic,unseen,0,"Ours (From-Scratch 0.25x Active+InfoBatch, n<=8)",568490,"87,659 (+30k)",65.4m,0.7680,0.7174,0.8008
-Synthetic,dags,0,"Ours (From-Scratch 0.25x Active+InfoBatch, n<=8)",568490,"87,659 (+30k)",65.4m,0.7283,0.7523,0.8103
-Synthetic,pairs_7_8,0,"Ours (From-Scratch 0.25x Active+InfoBatch, n<=8)",568490,"87,659 (+30k)",65.4m,0.7254,0.6231,0.7098
-Synthetic,scc_9_10,0,"Ours (From-Scratch 0.25x Active+InfoBatch, n<=8)",568490,"87,659 (+30k)",65.4m,0.8150,0.5852,0.7312
-Synthetic,9p3,0,"Ours (From-Scratch 0.25x Active+InfoBatch, n<=8)",568490,"87,659 (+30k)",65.4m,0.7050,0.5842,0.6576
-Real GRNs,real_all,0,"Ours (From-Scratch 0.25x Active+InfoBatch, n<=8)",568490,"87,659 (+30k)",65.4m,0.8495,0.6717,0.8488
-Real GRNs,real_scc_2_6,0,"Ours (From-Scratch 0.25x Active+InfoBatch, n<=8)",568490,"87,659 (+30k)",65.4m,0.9228,0.8891,0.9449
-Real GRNs,real_scc_7_10,0,"Ours (From-Scratch 0.25x Active+InfoBatch, n<=8)",568490,"87,659 (+30k)",65.4m,0.6948,0.4723,0.6457
-Real GRNs,real_scc_9_10,0,"Ours (From-Scratch 0.25x Active+InfoBatch, n<=8)",568490,"87,659 (+30k)",65.4m,0.7440,0.4222,0.6421
-RACIPE,pooled_all,0,"Ours (From-Scratch 0.25x Active+InfoBatch, n<=8)",568490,"87,659 (+30k)",65.4m,0.3508,0.4657,0.6653
-RACIPE,krumsiek2011,0,"Ours (From-Scratch 0.25x Active+InfoBatch, n<=8)",568490,"87,659 (+30k)",65.4m,0.3845,0.3042,0.4395
-RACIPE,shin2025,0,"Ours (From-Scratch 0.25x Active+InfoBatch, n<=8)",568490,"87,659 (+30k)",65.4m,0.3170,0.4939,0.7478
-Synthetic,train,0,"Ours (Full, 1.18x Data, Ref.)",2720394,"158,702",31.8m FT,0.8480,0.8494,0.8755
-Synthetic,6p6,0,"Ours (Full, 1.18x Data, Ref.)",2720394,"158,702",31.8m FT,0.6960,0.5696,0.6994
-Synthetic,unseen,0,"Ours (Full, 1.18x Data, Ref.)",2720394,"158,702",31.8m FT,0.7762,0.7065,0.8007
-Synthetic,dags,0,"Ours (Full, 1.18x Data, Ref.)",2720394,"158,702",31.8m FT,0.7433,0.7621,0.8208
-Synthetic,pairs_7_8,0,"Ours (Full, 1.18x Data, Ref.)",2720394,"158,702",31.8m FT,0.7329,0.6056,0.6996
-Synthetic,scc_9_10,0,"Ours (Full, 1.18x Data, Ref.)",2720394,"158,702",31.8m FT,0.8430,0.5793,0.7299
-Synthetic,9p3,0,"Ours (Full, 1.18x Data, Ref.)",2720394,"158,702",31.8m FT,0.7250,0.5924,0.6500
-Real GRNs,real_all,0,"Ours (Full, 1.18x Data, Ref.)",2720394,"158,702",31.8m FT,0.8567,0.6781,0.8477
-Real GRNs,real_scc_2_6,0,"Ours (Full, 1.18x Data, Ref.)",2720394,"158,702",31.8m FT,0.9284,0.8833,0.9479
-Real GRNs,real_scc_7_10,0,"Ours (Full, 1.18x Data, Ref.)",2720394,"158,702",31.8m FT,0.7052,0.4899,0.6361
-Real GRNs,real_scc_9_10,0,"Ours (Full, 1.18x Data, Ref.)",2720394,"158,702",31.8m FT,0.7587,0.3865,0.6269
-RACIPE,pooled_all,0,"Ours (Full, 1.18x Data, Ref.)",2720394,"158,702",31.8m FT,0.3608,0.4524,0.6474
-RACIPE,krumsiek2011,0,"Ours (Full, 1.18x Data, Ref.)",2720394,"158,702",31.8m FT,0.3895,0.2659,0.3756
-RACIPE,shin2025,0,"Ours (Full, 1.18x Data, Ref.)",2720394,"158,702",31.8m FT,0.3320,0.4850,0.7468
-Synthetic,train,15,"Ours (Uniform 1.0x Data, n<=6)",2310945,"120,000",—,0.9520,0.9543,0.9739
-Synthetic,6p6,15,"Ours (Uniform 1.0x Data, n<=6)",2310945,"120,000",—,0.8180,0.7883,0.9017
-Synthetic,unseen,15,"Ours (Uniform 1.0x Data, n<=6)",2310945,"120,000",—,0.8878,0.8737,0.9401
-Synthetic,dags,15,"Ours (Uniform 1.0x Data, n<=6)",2310945,"120,000",—,0.8813,0.9144,0.9504
-Synthetic,pairs_7_8,15,"Ours (Uniform 1.0x Data, n<=6)",2310945,"120,000",—,0.8129,0.8256,0.8948
-Synthetic,scc_9_10,15,"Ours (Uniform 1.0x Data, n<=6)",2310945,"120,000",—,0.8580,0.7936,0.8946
-Synthetic,9p3,15,"Ours (Uniform 1.0x Data, n<=6)",2310945,"120,000",—,0.7925,0.8122,0.8616
-Real GRNs,real_all,15,"Ours (Uniform 1.0x Data, n<=6)",2310945,"120,000",—,0.9074,0.7974,0.9396
-Real GRNs,real_scc_2_6,15,"Ours (Uniform 1.0x Data, n<=6)",2310945,"120,000",—,0.9754,0.9660,0.9879
-Real GRNs,real_scc_7_10,15,"Ours (Uniform 1.0x Data, n<=6)",2310945,"120,000",—,0.7637,0.6427,0.8377
-Real GRNs,real_scc_9_10,15,"Ours (Uniform 1.0x Data, n<=6)",2310945,"120,000",—,0.8173,0.5614,0.8517
-RACIPE,pooled_all,15,"Ours (Uniform 1.0x Data, n<=6)",2310945,"120,000",—,0.4293,0.6116,0.7948
-RACIPE,krumsiek2011,15,"Ours (Uniform 1.0x Data, n<=6)",2310945,"120,000",—,0.4525,0.5515,0.6980
-RACIPE,shin2025,15,"Ours (Uniform 1.0x Data, n<=6)",2310945,"120,000",—,0.4060,0.6221,0.8301
-Synthetic,train,15,"Ours (From-Scratch 0.25x Random, n<=8)",572381,"120,000",88.0m,0.9333,0.9259,0.9634
-Synthetic,6p6,15,"Ours (From-Scratch 0.25x Random, n<=8)",572381,"120,000",88.0m,0.7980,0.7580,0.8787
-Synthetic,unseen,15,"Ours (From-Scratch 0.25x Random, n<=8)",572381,"120,000",88.0m,0.8735,0.8493,0.9283
-Synthetic,dags,15,"Ours (From-Scratch 0.25x Random, n<=8)",572381,"120,000",88.0m,0.8593,0.8725,0.9354
-Synthetic,pairs_7_8,15,"Ours (From-Scratch 0.25x Random, n<=8)",572381,"120,000",88.0m,0.8096,0.8016,0.8870
-Synthetic,scc_9_10,15,"Ours (From-Scratch 0.25x Random, n<=8)",572381,"120,000",88.0m,0.8680,0.7783,0.8939
-Synthetic,9p3,15,"Ours (From-Scratch 0.25x Random, n<=8)",572381,"120,000",88.0m,0.7950,0.7981,0.8565
-Real GRNs,real_all,15,"Ours (From-Scratch 0.25x Random, n<=8)",572381,"120,000",88.0m,0.9062,0.7946,0.9392
-Real GRNs,real_scc_2_6,15,"Ours (From-Scratch 0.25x Random, n<=8)",572381,"120,000",88.0m,0.9751,0.9663,0.9867
-Real GRNs,real_scc_7_10,15,"Ours (From-Scratch 0.25x Random, n<=8)",572381,"120,000",88.0m,0.7607,0.6372,0.8387
-Real GRNs,real_scc_9_10,15,"Ours (From-Scratch 0.25x Random, n<=8)",572381,"120,000",88.0m,0.8120,0.5982,0.8518
-RACIPE,pooled_all,15,"Ours (From-Scratch 0.25x Random, n<=8)",572381,"120,000",88.0m,0.4313,0.5896,0.7914
-RACIPE,krumsiek2011,15,"Ours (From-Scratch 0.25x Random, n<=8)",572381,"120,000",88.0m,0.4545,0.5418,0.6988
-RACIPE,shin2025,15,"Ours (From-Scratch 0.25x Random, n<=8)",572381,"120,000",88.0m,0.4080,0.5979,0.8252
-Synthetic,train,15,"Ours (From-Scratch 0.25x Active+InfoBatch, n<=8)",568490,"87,659 (+30k)",65.4m,0.9420,0.9388,0.9677
-Synthetic,6p6,15,"Ours (From-Scratch 0.25x Active+InfoBatch, n<=8)",568490,"87,659 (+30k)",65.4m,0.8060,0.7818,0.8898
-Synthetic,unseen,15,"Ours (From-Scratch 0.25x Active+InfoBatch, n<=8)",568490,"87,659 (+30k)",65.4m,0.8805,0.8563,0.9336
-Synthetic,dags,15,"Ours (From-Scratch 0.25x Active+InfoBatch, n<=8)",568490,"87,659 (+30k)",65.4m,0.8610,0.8906,0.9398
-Synthetic,pairs_7_8,15,"Ours (From-Scratch 0.25x Active+InfoBatch, n<=8)",568490,"87,659 (+30k)",65.4m,0.8187,0.8106,0.8892
-Synthetic,scc_9_10,15,"Ours (From-Scratch 0.25x Active+InfoBatch, n<=8)",568490,"87,659 (+30k)",65.4m,0.8700,0.7744,0.8943
-Synthetic,9p3,15,"Ours (From-Scratch 0.25x Active+InfoBatch, n<=8)",568490,"87,659 (+30k)",65.4m,0.8125,0.7996,0.8655
-Real GRNs,real_all,15,"Ours (From-Scratch 0.25x Active+InfoBatch, n<=8)",568490,"87,659 (+30k)",65.4m,0.9081,0.7972,0.9403
-Real GRNs,real_scc_2_6,15,"Ours (From-Scratch 0.25x Active+InfoBatch, n<=8)",568490,"87,659 (+30k)",65.4m,0.9765,0.9621,0.9871
-Real GRNs,real_scc_7_10,15,"Ours (From-Scratch 0.25x Active+InfoBatch, n<=8)",568490,"87,659 (+30k)",65.4m,0.7637,0.6460,0.8413
-Real GRNs,real_scc_9_10,15,"Ours (From-Scratch 0.25x Active+InfoBatch, n<=8)",568490,"87,659 (+30k)",65.4m,0.8147,0.5837,0.8563
-RACIPE,pooled_all,15,"Ours (From-Scratch 0.25x Active+InfoBatch, n<=8)",568490,"87,659 (+30k)",65.4m,0.4502,0.6201,0.8204
-RACIPE,krumsiek2011,15,"Ours (From-Scratch 0.25x Active+InfoBatch, n<=8)",568490,"87,659 (+30k)",65.4m,0.4760,0.5671,0.7257
-RACIPE,shin2025,15,"Ours (From-Scratch 0.25x Active+InfoBatch, n<=8)",568490,"87,659 (+30k)",65.4m,0.4245,0.6293,0.8551
-Synthetic,train,15,"Ours (Full, 1.18x Data, Ref.)",2720394,"158,702",31.8m FT,0.9527,0.9564,0.9754
-Synthetic,6p6,15,"Ours (Full, 1.18x Data, Ref.)",2720394,"158,702",31.8m FT,0.8180,0.7959,0.9010
-Synthetic,unseen,15,"Ours (Full, 1.18x Data, Ref.)",2720394,"158,702",31.8m FT,0.8865,0.8726,0.9399
-Synthetic,dags,15,"Ours (Full, 1.18x Data, Ref.)",2720394,"158,702",31.8m FT,0.8847,0.9258,0.9547
-Synthetic,pairs_7_8,15,"Ours (Full, 1.18x Data, Ref.)",2720394,"158,702",31.8m FT,0.8258,0.8336,0.9016
-Synthetic,scc_9_10,15,"Ours (Full, 1.18x Data, Ref.)",2720394,"158,702",31.8m FT,0.8780,0.7862,0.9077
-Synthetic,9p3,15,"Ours (Full, 1.18x Data, Ref.)",2720394,"158,702",31.8m FT,0.8250,0.8159,0.8732
-Real GRNs,real_all,15,"Ours (Full, 1.18x Data, Ref.)",2720394,"158,702",31.8m FT,0.9152,0.8046,0.9461
-Real GRNs,real_scc_2_6,15,"Ours (Full, 1.18x Data, Ref.)",2720394,"158,702",31.8m FT,0.9796,0.9656,0.9898
-Real GRNs,real_scc_7_10,15,"Ours (Full, 1.18x Data, Ref.)",2720394,"158,702",31.8m FT,0.7793,0.6570,0.8537
-Real GRNs,real_scc_9_10,15,"Ours (Full, 1.18x Data, Ref.)",2720394,"158,702",31.8m FT,0.8320,0.5711,0.8731
-RACIPE,pooled_all,15,"Ours (Full, 1.18x Data, Ref.)",2720394,"158,702",31.8m FT,0.4572,0.6355,0.8263
-RACIPE,krumsiek2011,15,"Ours (Full, 1.18x Data, Ref.)",2720394,"158,702",31.8m FT,0.4830,0.5841,0.7348
-RACIPE,shin2025,15,"Ours (Full, 1.18x Data, Ref.)",2720394,"158,702",31.8m FT,0.4315,0.6445,0.8597
+Synthetic,train,0,"Ours (Uniform 1.0x Data, n<=6, 3-seed)",2310945,"120,000",—,0.8453,0.8386,0.8720
+Synthetic,6p6,0,"Ours (Uniform 1.0x Data, n<=6, 3-seed)",2310945,"120,000",—,0.7020,0.4981,0.6452
+Synthetic,unseen,0,"Ours (Uniform 1.0x Data, n<=6, 3-seed)",2310945,"120,000",—,0.7755,0.6672,0.7733
+Synthetic,dags,0,"Ours (Uniform 1.0x Data, n<=6, 3-seed)",2310945,"120,000",—,0.7427,0.7281,0.8042
+Synthetic,pairs_7_8,0,"Ours (Uniform 1.0x Data, n<=6, 3-seed)",2310945,"120,000",—,0.7163,0.5169,0.6324
+Synthetic,scc_9_10,0,"Ours (Uniform 1.0x Data, n<=6, 3-seed)",2310945,"120,000",—,0.5510,0.5103,0.4800
+Synthetic,9p3,0,"Ours (Uniform 1.0x Data, n<=6, 3-seed)",2310945,"120,000",—,0.5200,0.5022,0.4671
+Real GRNs,real_all,0,"Ours (Uniform 1.0x Data, n<=6, 3-seed)",2310945,"120,000",—,0.7881,0.6144,0.7754
+Real GRNs,real_scc_2_6,0,"Ours (Uniform 1.0x Data, n<=6, 3-seed)",2310945,"120,000",—,0.9242,0.8779,0.9389
+Real GRNs,real_scc_7_10,0,"Ours (Uniform 1.0x Data, n<=6, 3-seed)",2310945,"120,000",—,0.5007,0.3728,0.4302
+Real GRNs,real_scc_9_10,0,"Ours (Uniform 1.0x Data, n<=6, 3-seed)",2310945,"120,000",—,0.4067,0.3343,0.3344
+RACIPE,pooled_all,0,"Ours (Uniform 1.0x Data, n<=6, 3-seed)",2310945,"120,000",—,0.3280,0.3367,0.4821
+RACIPE,krumsiek2011,0,"Ours (Uniform 1.0x Data, n<=6, 3-seed)",2310945,"120,000",—,0.3480,0.1738,0.2394
+RACIPE,shin2025,0,"Ours (Uniform 1.0x Data, n<=6, 3-seed)",2310945,"120,000",—,0.3080,0.3652,0.5708
+Synthetic,train,0,"From-Scratch 0.25x Random (n<=8, seed 0)",572381,"120,000",88.0m,0.8313,0.8425,0.8708
+Synthetic,6p6,0,"From-Scratch 0.25x Random (n<=8, seed 0)",572381,"120,000",88.0m,0.6940,0.5793,0.7127
+Synthetic,unseen,0,"From-Scratch 0.25x Random (n<=8, seed 0)",572381,"120,000",88.0m,0.7615,0.7037,0.7927
+Synthetic,dags,0,"From-Scratch 0.25x Random (n<=8, seed 0)",572381,"120,000",88.0m,0.7210,0.7397,0.8056
+Synthetic,pairs_7_8,0,"From-Scratch 0.25x Random (n<=8, seed 0)",572381,"120,000",88.0m,0.7129,0.6061,0.6996
+Synthetic,scc_9_10,0,"From-Scratch 0.25x Random (n<=8, seed 0)",572381,"120,000",88.0m,0.7780,0.6000,0.7084
+Synthetic,9p3,0,"From-Scratch 0.25x Random (n<=8, seed 0)",572381,"120,000",88.0m,0.6925,0.5924,0.6642
+Real GRNs,real_all,0,"From-Scratch 0.25x Random (n<=8, seed 0)",572381,"120,000",88.0m,0.8326,0.6629,0.8398
+Real GRNs,real_scc_2_6,0,"From-Scratch 0.25x Random (n<=8, seed 0)",572381,"120,000",88.0m,0.9235,0.8803,0.9438
+Real GRNs,real_scc_7_10,0,"From-Scratch 0.25x Random (n<=8, seed 0)",572381,"120,000",88.0m,0.6407,0.4635,0.6203
+Real GRNs,real_scc_9_10,0,"From-Scratch 0.25x Random (n<=8, seed 0)",572381,"120,000",88.0m,0.6720,0.4023,0.6134
+RACIPE,pooled_all,0,"From-Scratch 0.25x Random (n<=8, seed 0)",572381,"120,000",88.0m,0.3317,0.4169,0.6243
+RACIPE,krumsiek2011,0,"From-Scratch 0.25x Random (n<=8, seed 0)",572381,"120,000",88.0m,0.3655,0.2721,0.3965
+RACIPE,shin2025,0,"From-Scratch 0.25x Random (n<=8, seed 0)",572381,"120,000",88.0m,0.2980,0.4422,0.7076
+Synthetic,train,0,"From-Scratch 0.25x Active+IB (n<=8, seed 0)",568490,"87,659 (+30k)",65.4m,0.8460,0.8567,0.8795
+Synthetic,6p6,0,"From-Scratch 0.25x Active+IB (n<=8, seed 0)",568490,"87,659 (+30k)",65.4m,0.7200,0.5988,0.7152
+Synthetic,unseen,0,"From-Scratch 0.25x Active+IB (n<=8, seed 0)",568490,"87,659 (+30k)",65.4m,0.7680,0.7174,0.8008
+Synthetic,dags,0,"From-Scratch 0.25x Active+IB (n<=8, seed 0)",568490,"87,659 (+30k)",65.4m,0.7283,0.7523,0.8103
+Synthetic,pairs_7_8,0,"From-Scratch 0.25x Active+IB (n<=8, seed 0)",568490,"87,659 (+30k)",65.4m,0.7254,0.6231,0.7098
+Synthetic,scc_9_10,0,"From-Scratch 0.25x Active+IB (n<=8, seed 0)",568490,"87,659 (+30k)",65.4m,0.8150,0.5852,0.7312
+Synthetic,9p3,0,"From-Scratch 0.25x Active+IB (n<=8, seed 0)",568490,"87,659 (+30k)",65.4m,0.7050,0.5842,0.6576
+Real GRNs,real_all,0,"From-Scratch 0.25x Active+IB (n<=8, seed 0)",568490,"87,659 (+30k)",65.4m,0.8495,0.6717,0.8488
+Real GRNs,real_scc_2_6,0,"From-Scratch 0.25x Active+IB (n<=8, seed 0)",568490,"87,659 (+30k)",65.4m,0.9228,0.8891,0.9449
+Real GRNs,real_scc_7_10,0,"From-Scratch 0.25x Active+IB (n<=8, seed 0)",568490,"87,659 (+30k)",65.4m,0.6948,0.4723,0.6457
+Real GRNs,real_scc_9_10,0,"From-Scratch 0.25x Active+IB (n<=8, seed 0)",568490,"87,659 (+30k)",65.4m,0.7440,0.4222,0.6421
+RACIPE,pooled_all,0,"From-Scratch 0.25x Active+IB (n<=8, seed 0)",568490,"87,659 (+30k)",65.4m,0.3508,0.4657,0.6653
+RACIPE,krumsiek2011,0,"From-Scratch 0.25x Active+IB (n<=8, seed 0)",568490,"87,659 (+30k)",65.4m,0.3845,0.3042,0.4395
+RACIPE,shin2025,0,"From-Scratch 0.25x Active+IB (n<=8, seed 0)",568490,"87,659 (+30k)",65.4m,0.3170,0.4939,0.7478
+Synthetic,train,0,"Ours (From-Scratch 0.25x Active+IB, 3-seed)",568490,"87,634/s",49.9m/s,0.8487,0.8580,0.8799
+Synthetic,6p6,0,"Ours (From-Scratch 0.25x Active+IB, 3-seed)",568490,"87,634/s",49.9m/s,0.7140,0.6080,0.7288
+Synthetic,unseen,0,"Ours (From-Scratch 0.25x Active+IB, 3-seed)",568490,"87,634/s",49.9m/s,0.7762,0.7239,0.8069
+Synthetic,dags,0,"Ours (From-Scratch 0.25x Active+IB, 3-seed)",568490,"87,634/s",49.9m/s,0.7400,0.7594,0.8162
+Synthetic,pairs_7_8,0,"Ours (From-Scratch 0.25x Active+IB, 3-seed)",568490,"87,634/s",49.9m/s,0.7342,0.6233,0.7126
+Synthetic,scc_9_10,0,"Ours (From-Scratch 0.25x Active+IB, 3-seed)",568490,"87,634/s",49.9m/s,0.8330,0.5852,0.7398
+Synthetic,9p3,0,"Ours (From-Scratch 0.25x Active+IB, 3-seed)",568490,"87,634/s",49.9m/s,0.6950,0.5887,0.6676
+Real GRNs,real_all,0,"Ours (From-Scratch 0.25x Active+IB, 3-seed)",568490,"87,634/s",49.9m/s,0.8571,0.6825,0.8553
+Real GRNs,real_scc_2_6,0,"Ours (From-Scratch 0.25x Active+IB, 3-seed)",568490,"87,634/s",49.9m/s,0.9316,0.9090,0.9510
+Real GRNs,real_scc_7_10,0,"Ours (From-Scratch 0.25x Active+IB, 3-seed)",568490,"87,634/s",49.9m/s,0.7000,0.4748,0.6531
+Real GRNs,real_scc_9_10,0,"Ours (From-Scratch 0.25x Active+IB, 3-seed)",568490,"87,634/s",49.9m/s,0.7560,0.4082,0.6531
+RACIPE,pooled_all,0,"Ours (From-Scratch 0.25x Active+IB, 3-seed)",568490,"87,634/s",49.9m/s,0.3590,0.4712,0.6719
+RACIPE,krumsiek2011,0,"Ours (From-Scratch 0.25x Active+IB, 3-seed)",568490,"87,634/s",49.9m/s,0.3905,0.3027,0.4391
+RACIPE,shin2025,0,"Ours (From-Scratch 0.25x Active+IB, 3-seed)",568490,"87,634/s",49.9m/s,0.3275,0.5006,0.7570
+Synthetic,train,0,"Ours (Full, 1.18x Data, 3-seed Ref.)",2720394,"158,702",31.8m FT,0.8553,0.8613,0.8843
+Synthetic,6p6,0,"Ours (Full, 1.18x Data, 3-seed Ref.)",2720394,"158,702",31.8m FT,0.6980,0.5907,0.7168
+Synthetic,unseen,0,"Ours (Full, 1.18x Data, 3-seed Ref.)",2720394,"158,702",31.8m FT,0.7857,0.7177,0.8080
+Synthetic,dags,0,"Ours (Full, 1.18x Data, 3-seed Ref.)",2720394,"158,702",31.8m FT,0.7560,0.7675,0.8278
+Synthetic,pairs_7_8,0,"Ours (Full, 1.18x Data, 3-seed Ref.)",2720394,"158,702",31.8m FT,0.7375,0.6139,0.7118
+Synthetic,scc_9_10,0,"Ours (Full, 1.18x Data, 3-seed Ref.)",2720394,"158,702",31.8m FT,0.8540,0.5847,0.7443
+Synthetic,9p3,0,"Ours (Full, 1.18x Data, 3-seed Ref.)",2720394,"158,702",31.8m FT,0.7175,0.5805,0.6545
+Real GRNs,real_all,0,"Ours (Full, 1.18x Data, 3-seed Ref.)",2720394,"158,702",31.8m FT,0.8669,0.6873,0.8562
+Real GRNs,real_scc_2_6,0,"Ours (Full, 1.18x Data, 3-seed Ref.)",2720394,"158,702",31.8m FT,0.9379,0.8958,0.9529
+Real GRNs,real_scc_7_10,0,"Ours (Full, 1.18x Data, 3-seed Ref.)",2720394,"158,702",31.8m FT,0.7170,0.4960,0.6518
+Real GRNs,real_scc_9_10,0,"Ours (Full, 1.18x Data, 3-seed Ref.)",2720394,"158,702",31.8m FT,0.7680,0.3940,0.6472
+RACIPE,pooled_all,0,"Ours (Full, 1.18x Data, 3-seed Ref.)",2720394,"158,702",31.8m FT,0.3738,0.4619,0.6607
+RACIPE,krumsiek2011,0,"Ours (Full, 1.18x Data, 3-seed Ref.)",2720394,"158,702",31.8m FT,0.4055,0.2872,0.4107
+RACIPE,shin2025,0,"Ours (Full, 1.18x Data, 3-seed Ref.)",2720394,"158,702",31.8m FT,0.3420,0.4924,0.7521
+Synthetic,train,15,"Ours (Uniform 1.0x Data, n<=6, 3-seed)",2310945,"120,000",—,0.9487,0.9556,0.9749
+Synthetic,6p6,15,"Ours (Uniform 1.0x Data, n<=6, 3-seed)",2310945,"120,000",—,0.8220,0.7943,0.9020
+Synthetic,unseen,15,"Ours (Uniform 1.0x Data, n<=6, 3-seed)",2310945,"120,000",—,0.8912,0.8767,0.9442
+Synthetic,dags,15,"Ours (Uniform 1.0x Data, n<=6, 3-seed)",2310945,"120,000",—,0.8827,0.9121,0.9507
+Synthetic,pairs_7_8,15,"Ours (Uniform 1.0x Data, n<=6, 3-seed)",2310945,"120,000",—,0.8154,0.8179,0.8910
+Synthetic,scc_9_10,15,"Ours (Uniform 1.0x Data, n<=6, 3-seed)",2310945,"120,000",—,0.8750,0.7877,0.9032
+Synthetic,9p3,15,"Ours (Uniform 1.0x Data, n<=6, 3-seed)",2310945,"120,000",—,0.8100,0.8197,0.8733
+Real GRNs,real_all,15,"Ours (Uniform 1.0x Data, n<=6, 3-seed)",2310945,"120,000",—,0.9114,0.8029,0.9433
+Real GRNs,real_scc_2_6,15,"Ours (Uniform 1.0x Data, n<=6, 3-seed)",2310945,"120,000",—,0.9761,0.9658,0.9877
+Real GRNs,real_scc_7_10,15,"Ours (Uniform 1.0x Data, n<=6, 3-seed)",2310945,"120,000",—,0.7748,0.6535,0.8497
+Real GRNs,real_scc_9_10,15,"Ours (Uniform 1.0x Data, n<=6, 3-seed)",2310945,"120,000",—,0.8267,0.6012,0.8649
+RACIPE,pooled_all,15,"Ours (Uniform 1.0x Data, n<=6, 3-seed)",2310945,"120,000",—,0.4392,0.6190,0.8002
+RACIPE,krumsiek2011,15,"Ours (Uniform 1.0x Data, n<=6, 3-seed)",2310945,"120,000",—,0.4665,0.5608,0.7085
+RACIPE,shin2025,15,"Ours (Uniform 1.0x Data, n<=6, 3-seed)",2310945,"120,000",—,0.4120,0.6292,0.8337
+Synthetic,train,15,"From-Scratch 0.25x Random (n<=8, seed 0)",572381,"120,000",88.0m,0.9333,0.9259,0.9634
+Synthetic,6p6,15,"From-Scratch 0.25x Random (n<=8, seed 0)",572381,"120,000",88.0m,0.7980,0.7580,0.8787
+Synthetic,unseen,15,"From-Scratch 0.25x Random (n<=8, seed 0)",572381,"120,000",88.0m,0.8735,0.8493,0.9283
+Synthetic,dags,15,"From-Scratch 0.25x Random (n<=8, seed 0)",572381,"120,000",88.0m,0.8593,0.8725,0.9354
+Synthetic,pairs_7_8,15,"From-Scratch 0.25x Random (n<=8, seed 0)",572381,"120,000",88.0m,0.8096,0.8016,0.8870
+Synthetic,scc_9_10,15,"From-Scratch 0.25x Random (n<=8, seed 0)",572381,"120,000",88.0m,0.8680,0.7783,0.8939
+Synthetic,9p3,15,"From-Scratch 0.25x Random (n<=8, seed 0)",572381,"120,000",88.0m,0.7950,0.7981,0.8565
+Real GRNs,real_all,15,"From-Scratch 0.25x Random (n<=8, seed 0)",572381,"120,000",88.0m,0.9062,0.7946,0.9392
+Real GRNs,real_scc_2_6,15,"From-Scratch 0.25x Random (n<=8, seed 0)",572381,"120,000",88.0m,0.9751,0.9663,0.9867
+Real GRNs,real_scc_7_10,15,"From-Scratch 0.25x Random (n<=8, seed 0)",572381,"120,000",88.0m,0.7607,0.6372,0.8387
+Real GRNs,real_scc_9_10,15,"From-Scratch 0.25x Random (n<=8, seed 0)",572381,"120,000",88.0m,0.8120,0.5982,0.8518
+RACIPE,pooled_all,15,"From-Scratch 0.25x Random (n<=8, seed 0)",572381,"120,000",88.0m,0.4313,0.5896,0.7914
+RACIPE,krumsiek2011,15,"From-Scratch 0.25x Random (n<=8, seed 0)",572381,"120,000",88.0m,0.4545,0.5418,0.6988
+RACIPE,shin2025,15,"From-Scratch 0.25x Random (n<=8, seed 0)",572381,"120,000",88.0m,0.4080,0.5979,0.8252
+Synthetic,train,15,"From-Scratch 0.25x Active+IB (n<=8, seed 0)",568490,"87,659 (+30k)",65.4m,0.9420,0.9388,0.9677
+Synthetic,6p6,15,"From-Scratch 0.25x Active+IB (n<=8, seed 0)",568490,"87,659 (+30k)",65.4m,0.8060,0.7818,0.8898
+Synthetic,unseen,15,"From-Scratch 0.25x Active+IB (n<=8, seed 0)",568490,"87,659 (+30k)",65.4m,0.8805,0.8563,0.9336
+Synthetic,dags,15,"From-Scratch 0.25x Active+IB (n<=8, seed 0)",568490,"87,659 (+30k)",65.4m,0.8610,0.8906,0.9398
+Synthetic,pairs_7_8,15,"From-Scratch 0.25x Active+IB (n<=8, seed 0)",568490,"87,659 (+30k)",65.4m,0.8187,0.8106,0.8892
+Synthetic,scc_9_10,15,"From-Scratch 0.25x Active+IB (n<=8, seed 0)",568490,"87,659 (+30k)",65.4m,0.8700,0.7744,0.8943
+Synthetic,9p3,15,"From-Scratch 0.25x Active+IB (n<=8, seed 0)",568490,"87,659 (+30k)",65.4m,0.8125,0.7996,0.8655
+Real GRNs,real_all,15,"From-Scratch 0.25x Active+IB (n<=8, seed 0)",568490,"87,659 (+30k)",65.4m,0.9081,0.7972,0.9403
+Real GRNs,real_scc_2_6,15,"From-Scratch 0.25x Active+IB (n<=8, seed 0)",568490,"87,659 (+30k)",65.4m,0.9765,0.9621,0.9871
+Real GRNs,real_scc_7_10,15,"From-Scratch 0.25x Active+IB (n<=8, seed 0)",568490,"87,659 (+30k)",65.4m,0.7637,0.6460,0.8413
+Real GRNs,real_scc_9_10,15,"From-Scratch 0.25x Active+IB (n<=8, seed 0)",568490,"87,659 (+30k)",65.4m,0.8147,0.5837,0.8563
+RACIPE,pooled_all,15,"From-Scratch 0.25x Active+IB (n<=8, seed 0)",568490,"87,659 (+30k)",65.4m,0.4502,0.6201,0.8204
+RACIPE,krumsiek2011,15,"From-Scratch 0.25x Active+IB (n<=8, seed 0)",568490,"87,659 (+30k)",65.4m,0.4760,0.5671,0.7257
+RACIPE,shin2025,15,"From-Scratch 0.25x Active+IB (n<=8, seed 0)",568490,"87,659 (+30k)",65.4m,0.4245,0.6293,0.8551
+Synthetic,train,15,"Ours (From-Scratch 0.25x Active+IB, 3-seed)",568490,"87,634/s",49.9m/s,0.9433,0.9483,0.9725
+Synthetic,6p6,15,"Ours (From-Scratch 0.25x Active+IB, 3-seed)",568490,"87,634/s",49.9m/s,0.8060,0.7926,0.8940
+Synthetic,unseen,15,"Ours (From-Scratch 0.25x Active+IB, 3-seed)",568490,"87,634/s",49.9m/s,0.8838,0.8689,0.9363
+Synthetic,dags,15,"Ours (From-Scratch 0.25x Active+IB, 3-seed)",568490,"87,634/s",49.9m/s,0.8713,0.8979,0.9438
+Synthetic,pairs_7_8,15,"Ours (From-Scratch 0.25x Active+IB, 3-seed)",568490,"87,634/s",49.9m/s,0.8192,0.8204,0.8902
+Synthetic,scc_9_10,15,"Ours (From-Scratch 0.25x Active+IB, 3-seed)",568490,"87,634/s",49.9m/s,0.8790,0.7764,0.8975
+Synthetic,9p3,15,"Ours (From-Scratch 0.25x Active+IB, 3-seed)",568490,"87,634/s",49.9m/s,0.8200,0.8010,0.8711
+Real GRNs,real_all,15,"Ours (From-Scratch 0.25x Active+IB, 3-seed)",568490,"87,634/s",49.9m/s,0.9076,0.7938,0.9430
+Real GRNs,real_scc_2_6,15,"Ours (From-Scratch 0.25x Active+IB, 3-seed)",568490,"87,634/s",49.9m/s,0.9744,0.9623,0.9873
+Real GRNs,real_scc_7_10,15,"Ours (From-Scratch 0.25x Active+IB, 3-seed)",568490,"87,634/s",49.9m/s,0.7667,0.6393,0.8494
+Real GRNs,real_scc_9_10,15,"Ours (From-Scratch 0.25x Active+IB, 3-seed)",568490,"87,634/s",49.9m/s,0.8213,0.5595,0.8676
+RACIPE,pooled_all,15,"Ours (From-Scratch 0.25x Active+IB, 3-seed)",568490,"87,634/s",49.9m/s,0.4525,0.6230,0.8177
+RACIPE,krumsiek2011,15,"Ours (From-Scratch 0.25x Active+IB, 3-seed)",568490,"87,634/s",49.9m/s,0.4760,0.5744,0.7259
+RACIPE,shin2025,15,"Ours (From-Scratch 0.25x Active+IB, 3-seed)",568490,"87,634/s",49.9m/s,0.4290,0.6315,0.8513
+Synthetic,train,15,"Ours (Full, 1.18x Data, 3-seed Ref.)",2720394,"158,702",31.8m FT,0.9527,0.9520,0.9745
+Synthetic,6p6,15,"Ours (Full, 1.18x Data, 3-seed Ref.)",2720394,"158,702",31.8m FT,0.8140,0.7932,0.8986
+Synthetic,unseen,15,"Ours (Full, 1.18x Data, 3-seed Ref.)",2720394,"158,702",31.8m FT,0.8895,0.8765,0.9420
+Synthetic,dags,15,"Ours (Full, 1.18x Data, 3-seed Ref.)",2720394,"158,702",31.8m FT,0.8823,0.9194,0.9510
+Synthetic,pairs_7_8,15,"Ours (Full, 1.18x Data, 3-seed Ref.)",2720394,"158,702",31.8m FT,0.8308,0.8340,0.9012
+Synthetic,scc_9_10,15,"Ours (Full, 1.18x Data, 3-seed Ref.)",2720394,"158,702",31.8m FT,0.8860,0.7867,0.9081
+Synthetic,9p3,15,"Ours (Full, 1.18x Data, 3-seed Ref.)",2720394,"158,702",31.8m FT,0.8325,0.8271,0.8868
+Real GRNs,real_all,15,"Ours (Full, 1.18x Data, 3-seed Ref.)",2720394,"158,702",31.8m FT,0.9162,0.8087,0.9464
+Real GRNs,real_scc_2_6,15,"Ours (Full, 1.18x Data, 3-seed Ref.)",2720394,"158,702",31.8m FT,0.9786,0.9654,0.9894
+Real GRNs,real_scc_7_10,15,"Ours (Full, 1.18x Data, 3-seed Ref.)",2720394,"158,702",31.8m FT,0.7844,0.6650,0.8557
+Real GRNs,real_scc_9_10,15,"Ours (Full, 1.18x Data, 3-seed Ref.)",2720394,"158,702",31.8m FT,0.8320,0.6001,0.8700
+RACIPE,pooled_all,15,"Ours (Full, 1.18x Data, 3-seed Ref.)",2720394,"158,702",31.8m FT,0.4763,0.6428,0.8331
+RACIPE,krumsiek2011,15,"Ours (Full, 1.18x Data, 3-seed Ref.)",2720394,"158,702",31.8m FT,0.5050,0.5953,0.7401
+RACIPE,shin2025,15,"Ours (Full, 1.18x Data, 3-seed Ref.)",2720394,"158,702",31.8m FT,0.4475,0.6511,0.8671

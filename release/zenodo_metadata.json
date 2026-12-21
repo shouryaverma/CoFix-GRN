@@ -1,10 +1,10 @@
 {
-  "title": "Unified Compositional Neural Fixed-Point Solvers for Gene Regulatory Networks — Model Checkpoints",
+  "title": "CoFix-GRN: Unified Compositional Neural Fixed-Point Solvers for Gene Regulatory Networks — Model Checkpoints",
   "upload_type": "dataset",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "access_right": "open",
   "license": "MIT",
-  "description": "Pretrained PyTorch checkpoints for unified compositional fixed-point prediction in Hill-kinetics gene regulatory networks (GRNs). Includes the recommended 3-seed unified SCCNet ensemble (ours_full_seed{0,1,2}.pt, trained across SCC sizes n=2..8 with Physics-Residual Power-SBAL active generation, InfoBatch dynamic pruning, and worst-gene L_inf + log-balanced relative ODE supervision), the 0.25x-data from-scratch unified model (ours_from_scratch_025x_seed0.pt, trained strictly from random initialization on 568,490 solved systems), the static uniform n<=6 unified ensemble (ours_uniform_n6_seed{0,1,2}.pt), and the monolithic Whole-Network GNN comparison baseline (baseline_whole_gnn.pt).",
+  "description": "Pretrained PyTorch checkpoints for unified compositional fixed-point prediction in continuous Hill-kinetics gene regulatory networks (GRNs). Includes the recommended 3-seed unified SCCNet ensemble (ours_full_seed{0,1,2}.pt, trained across SCC sizes n=2..8 with Physics-Residual Power-SBAL active generation, InfoBatch dynamic pruning, and worst-gene L_inf + log-balanced relative ODE supervision), the complete 3-seed 0.25x-data from-scratch unified SCCNet ensemble (ours_from_scratch_025x_seed{0,1,2}.pt, trained strictly from random initialization on 568,490 solved systems), the static uniform n<=6 unified ensemble (ours_uniform_n6_seed{0,1,2}.pt), and the monolithic Whole-Network GNN comparison baseline (baseline_whole_gnn.pt).",
   "keywords": [
     "gene regulatory networks",
     "fixed points",
@@ -42,11 +42,27 @@
     },
     {
       "filename": "ours_from_scratch_025x_seed0.pt",
-      "role": "From-scratch 0.25x-data unified SCC operator (seed 0; 568,490 solved systems, zero pretrained weights)",
+      "role": "From-scratch 0.25x-data unified SCC operator (seed 0; 568,490 solved systems, random init, 87,659 steps)",
       "architecture": "SCCNet (10.43M params, N_MAX=10, 16 DETR slots)",
       "trained_scc_sizes": "n = 2..8 (n = 9, 10 strictly unseen)",
       "size_bytes": 41785238,
       "sha256": "94d02cf5e373ababb91555e2dc331fe1ec6f39cfba5cc5762d6ee309c88e156b"
+    },
+    {
+      "filename": "ours_from_scratch_025x_seed1.pt",
+      "role": "From-scratch 0.25x-data unified SCC operator (seed 1; 568,490 solved systems, random init, 87,592 steps)",
+      "architecture": "SCCNet (10.43M params, N_MAX=10, 16 DETR slots)",
+      "trained_scc_sizes": "n = 2..8 (n = 9, 10 strictly unseen)",
+      "size_bytes": 41785174,
+      "sha256": "c51553d0f7401595284dfaf5c02b6c06f6e5161e8f9f694408fe7787f718366a"
+    },
+    {
+      "filename": "ours_from_scratch_025x_seed2.pt",
+      "role": "From-scratch 0.25x-data unified SCC operator (seed 2; 568,490 solved systems, random init, 87,650 steps)",
+      "architecture": "SCCNet (10.43M params, N_MAX=10, 16 DETR slots)",
+      "trained_scc_sizes": "n = 2..8 (n = 9, 10 strictly unseen)",
+      "size_bytes": 41785174,
+      "sha256": "c75fba702e254bb3b792cd1c4e5f821611d48baa06fe6335f5fc7d3f1e80d213"
     },
     {
       "filename": "ours_uniform_n6_seed0.pt",
@@ -98,6 +114,24 @@
     "real_grn_all_84": {"count_exact": 0.916, "fp_hd": 0.809, "stable_acc": 0.946},
     "real_grn_scc_7_10_27": {"count_exact": 0.784, "fp_hd": 0.665, "stable_acc": 0.856},
     "racipe_pooled_4000": {"count_exact": 0.476, "recall": 0.643, "precision": 0.913, "stable_recall": 0.833}
+  },
+  "headline_metrics_r0_3seed_from_scratch_025x": {
+    "unseen_pairs_7_12g": {"count_exact": 0.776, "fp_hd": 0.724, "stable_acc": 0.807},
+    "multi_scc_dags": {"count_exact": 0.740, "fp_hd": 0.759, "stable_acc": 0.816},
+    "pairs_n7_8": {"count_exact": 0.734, "fp_hd": 0.623, "stable_acc": 0.713},
+    "strictly_unseen_scc_9_10": {"count_exact": 0.833, "fp_hd": 0.585, "stable_acc": 0.740},
+    "real_grn_all_84": {"count_exact": 0.857, "fp_hd": 0.682, "stable_acc": 0.855},
+    "real_grn_scc_7_10_27": {"count_exact": 0.700, "fp_hd": 0.475, "stable_acc": 0.653},
+    "racipe_pooled_4000": {"count_exact": 0.359, "recall": 0.471, "stable_recall": 0.672}
+  },
+  "headline_metrics_r15_brouwer_verified_3seed_from_scratch_025x": {
+    "unseen_pairs_7_12g": {"count_exact": 0.884, "fp_hd": 0.869, "stable_acc": 0.936},
+    "multi_scc_dags": {"count_exact": 0.871, "fp_hd": 0.898, "stable_acc": 0.944},
+    "pairs_n7_8": {"count_exact": 0.819, "fp_hd": 0.820, "stable_acc": 0.890},
+    "strictly_unseen_scc_9_10": {"count_exact": 0.879, "fp_hd": 0.776, "stable_acc": 0.898},
+    "real_grn_all_84": {"count_exact": 0.908, "fp_hd": 0.794, "stable_acc": 0.943},
+    "real_grn_scc_7_10_27": {"count_exact": 0.767, "fp_hd": 0.639, "stable_acc": 0.849},
+    "racipe_pooled_4000": {"count_exact": 0.453, "recall": 0.623, "stable_recall": 0.818}
   },
   "verification": "cd release && sha256sum -c sha256.txt",
   "quickstart": "python evaluate.py pipeline --ckpts release/ours_full_seed0.pt release/ours_full_seed1.pt release/ours_full_seed2.pt --eval_dir work/full/compositions/test_6p6 --refine_steps 0 --out_csv out.csv"
