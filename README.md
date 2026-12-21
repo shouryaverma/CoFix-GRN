@@ -1,6 +1,6 @@
-# Unified Compositional Neural Fixed-Point Solvers for Gene Regulatory Networks
+# CoFix-GRN: Unified Compositional Neural Fixed-Point Solvers for Gene Regulatory Networks
 
-A unified compositional deep-learning framework (`SCCNet`) that finds **all fixed points** (stable attractors and unstable saddles), their continuous positions, and their linear stability for continuous Hill-kinetics gene regulatory networks (GRNs) of arbitrary DAG depth—with finite-sample risk guarantees and zero-shot transfer to published biological networks.
+**CoFix-GRN** is a unified compositional deep-learning framework (`SCCNet`) that finds **all fixed points** (stable attractors and unstable saddles), their continuous positions, and their linear stability for continuous Hill-kinetics gene regulatory networks (GRNs) of arbitrary DAG depth—with Brouwer-verified log-space Newton refinement, finite-sample risk guarantees, and zero-shot transfer to published biological networks.
 
 ---
 
@@ -39,7 +39,16 @@ All confidence intervals and significance markers (`*`, paired 95% CI > 0 vs. `O
 | Ours (Uniform, `n≤6`, 3-seed) | `15` | 0.949 / **0.956** / **0.975** | **0.822** / **0.794** / **0.902** | **0.891** / **0.877** / **0.944** | **0.883** / 0.912 / **0.951** | 0.815 / 0.818 / 0.891 | 0.875 / **0.788** / 0.903 | 0.810 / 0.820 / 0.873 |
 | **Ours (Full: + $L_\infty$ & Rel-ODE, 3-seed)** | `15` | **0.953** / 0.952 / 0.974 | 0.814 / 0.793 / 0.899 | 0.889 / **0.877** / 0.942 | 0.882 / **0.919** / **0.951** | **0.831\* / 0.834\* / 0.901\*** | **0.886** / 0.787 / **0.908** | **0.833 / 0.827 / 0.887** |
 
-*Always-1 Prior count exact: `0.476` on Unseen Pairs, `0.394` on Multi-SCC DAGs. `R = 15` evaluates every model under identical Brouwer-Verified Log-Space Relative Newton decoding. On identical `Ours (Full, 3-seed)` weights (`tableS1` Panel B), upgrading `R = 15` from legacy linear Newton to Brouwer-Verified Log-Space Newton boosts `6+6` from `0.690 / 0.624 / 0.726` to **`0.814 / 0.793 / 0.899`** (`+12.4 pp` count, `+16.9 pp` `FP-HD`, `+17.3 pp` stability) and strictly unseen `SCC 10*` from `0.854 / 0.619 / 0.760` to **`0.888 / 0.776 / 0.904`** with zero retraining.*
+*Always-1 Prior count exact: `0.476` on Unseen Pairs, `0.394` on Multi-SCC DAGs. `R = 15` evaluates every model under identical Brouwer-Verified Log-Space Relative Newton decoding. Full 4-stage unified progression and isolated ablations are in `paper/results/table1_main_benchmarks.tex` and `paper/results/tableS1_isolated_ablations.tex`.*
+
+#### Zero-Retraining Decoding Ablation (Identical `Ours (Full, 3-seed)` Weights; `tableS1` Panel B)
+
+| Decoder Variant | `R` | `6+6` (`500`) | `SCC 10*` (`500`) | `RACIPE Krumsiek` (`2k`) | `RACIPE Shin` (`2k`) | Krum. / Shin Prec. |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Pure ML (neural slots, stability & count) | `0` | 0.698 / 0.591 / 0.717 | 0.854 / 0.550 / 0.728 | 0.406 / 0.287 / 0.411 | 0.342 / 0.492 / 0.752 | 0.391 / 0.679 |
+| Linear Newton (neural stability & count) | `15` | 0.690 / 0.624 / 0.726 | 0.854 / 0.619 / 0.760 | 0.402 / 0.468 / 0.594 | 0.349 / 0.572 / 0.800 | 0.674 / 0.800 |
+| Log-Space Relative Newton + Exact $\lambda(J)$ | `15` | 0.700 / 0.731 / 0.829 | 0.854 / 0.746 / 0.878 | 0.429 / 0.569 / 0.722 | 0.349 / 0.612 / 0.834 | 0.785 / 0.850 |
+| **+ Brouwer-Verified Slot Decoding (Ours)** | `15` | **0.814 / 0.793 / 0.899** | **0.888 / 0.776 / 0.904** | **0.505 / 0.595 / 0.740** | **0.448 / 0.651 / 0.867** | **0.870 / 0.921** |
 
 ### 2.2 Zero-Shot Transfer to Published Biological GRNs & RACIPE Cell-Fate Circuits (Zero Biological Training)
 
@@ -81,9 +90,9 @@ Training `SCCNet` strictly from random initialization on **`568,490` solved syst
 
 ```text
 .
-├── model.py, solver.py, topology.py       # Unified SCCNet (10.43M params), GPU/CPU float64 Newton + Brouwer solver, WL topology deduplication
+├── model.py, solver.py, topology.py       # Unified SCCNet (10.43M params), log-space relative Newton, GPU/CPU float64 Brouwer solver, WL deduplication
 ├── data.py, generate.py, train.py         # NPY caches, InfoBatchSampler, dataset generation, L_inf + Rel-ODE + calibration tail training
-├── compositions.py, assemble.py           # SCC condensation, branch assembly, exact forcing invariance P' = P * u, Newton polish
+├── compositions.py, assemble.py           # SCC condensation, batched per-SCC inference, forcing invariance P' = P * u, Brouwer-verified decoding
 ├── evaluate.py, baselines.py, analysis.py # Pipeline evaluation, MLP/threshold/solver baselines, paired bootstrap, timing, Learn-then-Test deferral
 ├── real_grn.py                            # 84 Biodivine published biological GRNs builder & evaluator
 ├── homotopy/                              # Julia HomotopyContinuation.jl polyhedral homotopy baseline
@@ -125,6 +134,8 @@ cd release && sha256sum -c sha256.txt
 
 ### Environment Setup
 ```bash
+git clone https://github.com/shouryaverma/CoFix-GRN.git
+cd CoFix-GRN
 pip install -r requirements.txt
 export PYTHONPATH=$PWD
 ```
@@ -136,11 +147,19 @@ pytest -q tests/
 
 ### Quick Inference with the Recommended 3-Seed `SCCNet` Ensemble
 ```bash
+# Pure ML inference (R = 0)
 python evaluate.py pipeline \
   --ckpts release/ours_full_seed0.pt release/ours_full_seed1.pt release/ours_full_seed2.pt \
   --eval_dir work/full/compositions/test_6p6 \
   --refine_steps 0 \
   --out_csv out_6p6_r0.csv
+
+# Brouwer-Verified Log-Space Relative Newton decoding (R = 15; add --no_brouwer to keep raw neural count)
+python evaluate.py pipeline \
+  --ckpts release/ours_full_seed0.pt release/ours_full_seed1.pt release/ours_full_seed2.pt \
+  --eval_dir work/full/compositions/test_6p6 \
+  --refine_steps 15 \
+  --out_csv out_6p6_r15.csv
 ```
 
 ### Regenerate All PNAS Figures & LaTeX Tables
