@@ -716,11 +716,14 @@ def _assemble_capped(dag, branches, max_fps):
 class MlpRealPipeline:
     """Compositional MLP evaluated with real_grn.RealPipeline semantics (exact 1-gene SCCs + batched MLP)."""
 
-    def __init__(self, ckpts, device, refine_steps=0, max_calls=20000, verify_brouwer=True):
+    def __init__(self, ckpts, device, refine_steps=0, max_calls=20000, verify_brouwer=True,
+                 keep_converged=False, log_update=True):
         self.device = device
         self.refine_steps = int(refine_steps)
         self.max_calls = int(max_calls)
         self.verify_brouwer = bool(verify_brouwer)
+        self.keep_converged = bool(keep_converged)
+        self.log_update = bool(log_update)
         self.recorder = CountRecorder()
         self.model = Ensemble([load_scc_model(p, device) for p in ckpts], self.recorder).eval()
         self.calls = 0
@@ -737,7 +740,8 @@ class MlpRealPipeline:
                 for u in u_batch
             ]
         return infer_scc_batch(scc, u_batch, self.model, self.device, self.refine_steps,
-                               verify_brouwer=self.verify_brouwer)
+                               verify_brouwer=self.verify_brouwer, keep_converged=self.keep_converged,
+                               log_update=self.log_update)
 
     def predict(self, adj, P, K, T, nh, F):
         self.recorder.reset()
@@ -960,7 +964,8 @@ def run_eval_real(args):
             "sccs": meta["n_sccs"], "multi_sccs": meta["n_multi_sccs"], "max_scc": meta["max_scc"],
             "monotone": int(meta["monotone"]), "cases": s_all["cases"],
             "certified": float(np.mean([r["certified"] == 1 for r in rows])),
-            "count_exact": s_all["count_exact"], "fp_hd": s_all["fp_hd"], "stable_acc": s_all["stable_acc"],
+            "count_exact": s_all["count_exact"], "set_exact": s_all["set_exact"],
+            "fp_hd": s_all["fp_hd"], "stable_acc": s_all["stable_acc"],
             "stable_recall": shits / sgt if sgt else float("nan"),
             "stable_count_exact": s_all["stable_count_exact"], "fp_hd_random": s_all["fp_hd_random"],
             "count_exact_certified": s_cert.get("count_exact", ""), "fp_hd_certified": s_cert.get("fp_hd", ""),
@@ -1165,7 +1170,13 @@ def run_latency_pareto(args):
         ("ours_3s_r0", lambda c, i: p3_r0.predict(*c)),
         ("ours_3s_r15", lambda c, i: p3_r15.predict(*c)),
         ("log_newton_dag_16", lambda c, i: RandomLogNewtonDag(16, 15, mk_gen(1000 + i), device).predict(*c)),
+        ("log_newton_dag_16_s30", lambda c, i: RandomLogNewtonDag(16, 30, mk_gen(1000 + i), device).predict(*c)),
+        ("log_newton_dag_16_s60", lambda c, i: RandomLogNewtonDag(16, 60, mk_gen(1000 + i), device).predict(*c)),
+        ("log_newton_dag_16_s200", lambda c, i: RandomLogNewtonDag(16, 200, mk_gen(1000 + i), device).predict(*c)),
         ("log_newton_dag_64", lambda c, i: RandomLogNewtonDag(64, 15, mk_gen(2000 + i), device).predict(*c)),
+        ("log_newton_dag_64_s30", lambda c, i: RandomLogNewtonDag(64, 30, mk_gen(2000 + i), device).predict(*c)),
+        ("log_newton_dag_64_s60", lambda c, i: RandomLogNewtonDag(64, 60, mk_gen(2000 + i), device).predict(*c)),
+        ("log_newton_dag_64_s200", lambda c, i: RandomLogNewtonDag(64, 200, mk_gen(2000 + i), device).predict(*c)),
         ("log_newton_whole_16", lambda c, i: predict_random_log_newton_whole(*c, 16, 15, mk_gen(3000 + i), device)),
         ("ode_32ic", lambda c, i: ode_integrate_baseline(*c, mk_gen(4000 + i), device, n_ic=32, tau_max=50.0)),
         ("gpu_newton_dag_full", lambda c, i: _solve_dag_with_1g(*c, LABEL_CONFIG, mk_gen(5000 + i), device)),
@@ -1209,8 +1220,8 @@ def run_latency_pareto(args):
                 rec = {
                     "target": label, "case": i, "method": m, "ms": ms,
                     "n_gt": met["n_gt"], "n_pred": met["n_pred"],
-                    "count_exact": met["count_exact"], "fp_hits": met["fp_hits"],
-                    "stable_acc": met["stable_acc"],
+                    "count_exact": met["count_exact"], "set_exact": met["set_exact"],
+                    "fp_hits": met["fp_hits"], "stable_acc": met["stable_acc"],
                     "stable_gt": sc["stable_gt"], "stable_hits": sc["stable_hits"],
                 }
                 per_m[m].append(rec)
@@ -1233,11 +1244,13 @@ def run_latency_pareto(args):
                 "p25_ms": float(np.percentile(t, 25)),
                 "p75_ms": float(np.percentile(t, 75)),
                 "count_exact": float(np.mean([r["count_exact"] for r in rs])),
+                "set_exact": float(np.mean([r["set_exact"] for r in rs])),
                 "fp_hd": sum(r["fp_hits"] for r in rs) / max(ngt, 1),
                 "stable_acc": float(np.nanmean([r["stable_acc"] for r in rs])),
                 "stable_recall": sum(r["stable_hits"] for r in rs) / max(sgt, 1),
                 "n_k3": len(k3),
                 "k3_count_exact": float(np.mean([r["count_exact"] for r in k3])) if k3 else float("nan"),
+                "k3_set_exact": float(np.mean([r["set_exact"] for r in k3])) if k3 else float("nan"),
                 "k3_fp_hd": sum(r["fp_hits"] for r in k3) / max(ngt3, 1) if k3 else float("nan"),
                 "k3_stable_acc": float(np.nanmean([r["stable_acc"] for r in k3])) if k3 else float("nan"),
                 "k3_stable_recall": sum(r["stable_hits"] for r in k3) / max(sgt3, 1) if k3 else float("nan"),

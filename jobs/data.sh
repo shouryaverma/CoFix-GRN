@@ -60,13 +60,13 @@ run_task() {
       local name=$2 seed=$3 shape=${2#*_}
       [ -f "$comp/$name/.done" ] && return 0
       python compositions.py pair --corpus_cache "$cache" --out_dir "$comp/$name" --split test \
-          --na "${shape%p*}" --nb "${shape#*p}" --n_cases 500 --n_cross 2 --seed "$seed" --no_cuda \
+          --na "${shape%p*}" --nb "${shape#*p}" --n_cases 500 --n_cross 2 --seed "$seed" \
           > "$LOG/$name.log" 2>&1 && touch "$comp/$name/.done" ;;
     dag)
       local name=$2 seed=$3 sizes=${4//,/ } edges=${5//,/ }
       [ -f "$comp/$name/.done" ] && return 0
       python compositions.py dag --corpus_cache "$cache" --out_dir "$comp/$name" --split test \
-          --sizes $sizes --edges $edges --n_cases 500 --n_cross 2 --seed "$seed" --no_cuda \
+          --sizes $sizes --edges $edges --n_cases 500 --n_cross 2 --seed "$seed" \
           > "$LOG/$name.log" 2>&1 && touch "$comp/$name/.done" ;;
     gap)
       [ -f "$DATA/real_grn/gap_gene_model_b/meta.json" ] && return 0

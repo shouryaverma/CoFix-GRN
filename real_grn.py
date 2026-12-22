@@ -522,10 +522,13 @@ def run_build(args):
 class RealPipeline:
     """assemble.Pipeline with one-gene SCCs solved exactly, batched SCC contexts, and a call cap."""
 
-    def __init__(self, ckpts, device, refine_steps, max_calls, verify_brouwer=True):
+    def __init__(self, ckpts, device, refine_steps, max_calls, verify_brouwer=True,
+                 keep_converged=False, log_update=True):
         self.model, self.recorder = load_ensemble(ckpts, device)
         self.device, self.refine_steps, self.max_calls = device, refine_steps, max_calls
         self.verify_brouwer = verify_brouwer
+        self.keep_converged = keep_converged
+        self.log_update = log_update
         self.calls = 0
 
     def infer_batch(self, scc, u_batch):
@@ -536,7 +539,8 @@ class RealPipeline:
             return [one_gene_points(scc.P[0] * u[0], scc.K[0], scc.adj_intra[0, 0],
                                     scc.T[0, 0], scc.nh[0, 0], scc.F[0, 0]) for u in u_batch]
         return infer_scc_batch(scc, u_batch, self.model, self.device, self.refine_steps,
-                               verify_brouwer=self.verify_brouwer)
+                               verify_brouwer=self.verify_brouwer, keep_converged=self.keep_converged,
+                               log_update=self.log_update)
 
     def predict(self, adj, P, K, T, nh, F):
         self.recorder.reset()
@@ -609,7 +613,8 @@ def evaluate_network(d, pipe, args, gen, device):
                "sccs": meta["n_sccs"], "multi_sccs": meta["n_multi_sccs"], "max_scc": meta["max_scc"],
                "monotone": int(meta["monotone"]), "cases": s_all["cases"],
                "certified": float(np.mean([r["certified"] == 1 for r in rows])),
-               "count_exact": s_all["count_exact"], "fp_hd": s_all["fp_hd"], "stable_acc": s_all["stable_acc"],
+               "count_exact": s_all["count_exact"], "set_exact": s_all["set_exact"],
+               "fp_hd": s_all["fp_hd"], "stable_acc": s_all["stable_acc"],
                "stable_count_exact": s_all["stable_count_exact"], "fp_hd_random": s_all["fp_hd_random"],
                "count_exact_certified": s_cert.get("count_exact", ""), "fp_hd_certified": s_cert.get("fp_hd", ""),
                "mean_gt": float(np.mean([r["n_gt"] for r in rows])),
@@ -655,7 +660,8 @@ def pooled(groups, out_dir):
 def run_evaluate(args):
     device = pick_device(args.no_cuda)
     pipe = RealPipeline(args.ckpts, device, args.refine_steps, args.max_calls,
-                        verify_brouwer=not args.no_brouwer)
+                        verify_brouwer=not args.no_brouwer, keep_converged=args.keep_converged,
+                        log_update=not args.update_x)
     gen = seeded_generator(device, args.baseline_seed)
     args.out = Path(args.out_dir)
     args.out.mkdir(parents=True, exist_ok=True)
@@ -733,6 +739,8 @@ def main(argv=None):
     p.add_argument("--ckpts", nargs="+", required=True)
     p.add_argument("--refine_steps", type=int, required=True)
     p.add_argument("--no_brouwer", action="store_true")
+    p.add_argument("--keep_converged", action="store_true")
+    p.add_argument("--update_x", action="store_true")
     p.add_argument("--out_dir", required=True)
     p.add_argument("--networks", nargs="*", default=None, help="network names (default: all)")
     p.add_argument("--max_cases", type=int, default=None)

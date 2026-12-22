@@ -29,6 +29,7 @@ times the seeds are both Brouwer-consistent and agree on the count.
 import argparse
 import math
 import os
+import sys
 import time
 from collections import Counter
 from dataclasses import replace
@@ -159,6 +160,21 @@ def solve_case(adj, P, K, T, nh, F, seed, device, scfg=LABEL_CONFIG):
         bool(res["cons"][0]), res
 
 
+def solve_cases(systems, device, max_calls=5000):
+    """[(fp_state, fp_stab, certified)] by interval branch and prune per SCC along the condensation DAG."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "validation" / "scripts"))
+    import validate
+    out = []
+    for first in range(0, len(systems), validate.SOLVE_SETS):
+        chunk = systems[first:first + validate.SOLVE_SETS]
+        for system, table in zip(chunk, validate.solve_walk(chunk, None, device, max_calls)):
+            if table is None:
+                raise RuntimeError(f"a case needs more than {max_calls} SCC solves")
+            out.append(validate.assemble_case(system, table))
+        print(f"  solved {len(out)}/{len(systems)}", flush=True)
+    return out
+
+
 # ---------------------------------------------------------------------------
 # 2. Composition datasets
 # ---------------------------------------------------------------------------
@@ -175,12 +191,6 @@ def add_case(rows, system, fps, stab, cert, source):
     rows["source"].append(source)
     rows["fp_state"].append(fps)
     rows["fp_stab"].append(stab)
-
-
-def progress(rows, i, total):
-    if (i + 1) % 50 == 0:
-        print(f"  {i + 1}/{total}  fixed points {sum(rows['n_fp'])}  certified {np.mean(rows['n_cert']):.1%}",
-              flush=True)
 
 
 def save_cases(out_dir, rows, n_genes, meta):
@@ -212,14 +222,15 @@ def run_pair(args):
     pool_a = split_samples(a, na, args.split)
     pool_b = pool_a if nb == na else split_samples(a, nb, args.split)
     rng = np.random.default_rng(args.seed)
-    rows = new_rows()
-    for i in range(args.n_cases):
+    systems, sources = [], []
+    for _ in range(args.n_cases):
         si_a, si_b = draw_pair(pool_a, pool_b, nb == na, rng)
         cross = draw_cross_edges(na, nb, args.n_cross, rng)
-        system = compose(scc_params(a, si_a), scc_params(a, si_b), cross, rng)
-        fps, stab, cert, _ = solve_case(*system, args.seed * 1_000_003 + i, device)
-        add_case(rows, system, fps, stab, cert, (si_a, si_b))
-        progress(rows, i, args.n_cases)
+        systems.append(compose(scc_params(a, si_a), scc_params(a, si_b), cross, rng))
+        sources.append((si_a, si_b))
+    rows = new_rows()
+    for system, source, (fps, stab, cert) in zip(systems, sources, solve_cases(systems, device)):
+        add_case(rows, system, fps, np.asarray(stab, dtype=np.uint8), cert, source)
     save_cases(args.out_dir, rows, na + nb, {"generator": "compositions pair", **vars(args)})
 
 
@@ -263,13 +274,14 @@ def run_dag(args):
     a = open_root_cache(args.corpus_cache)
     pools = {size: split_samples(a, size, args.split) for size in dict.fromkeys(sizes)}
     rng = np.random.default_rng(args.seed)
-    rows = new_rows()
-    for i in range(args.n_cases):
+    systems, sources = [], []
+    for _ in range(args.n_cases):
         samples = draw_sccs(pools, sizes, rng)
-        system = compose_dag([scc_params(a, si) for si in samples], edges, args.n_cross, rng)
-        fps, stab, cert, _ = solve_case(*system, args.seed * 1_000_003 + i, device)
-        add_case(rows, system, fps, stab, cert, samples)
-        progress(rows, i, args.n_cases)
+        systems.append(compose_dag([scc_params(a, si) for si in samples], edges, args.n_cross, rng))
+        sources.append(samples)
+    rows = new_rows()
+    for system, source, (fps, stab, cert) in zip(systems, sources, solve_cases(systems, device)):
+        add_case(rows, system, fps, np.asarray(stab, dtype=np.uint8), cert, source)
     save_cases(args.out_dir, rows, sum(sizes), {"generator": "compositions dag", **vars(args)})
 
 

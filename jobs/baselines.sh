@@ -22,7 +22,8 @@ REAL=$REPO/work/real/networks
 RACIPE=$REPO/work/validation/racipe
 CACHE_A=$REPO/work/full/corpusA/cache
 OUT=$REPO/logs/eval
-EXT=$REPO/logs/eval_final/external
+EVAL=$REPO/logs/eval_final
+EXT=$EVAL/external
 LOG=$REPO/logs/baselines
 MLP=$REPO/work/train/mlp_seed0
 SHAPES="3p3 2p4 4p2 3p4 4p3 4p4 3p5 5p3 4p5 5p5 6p6"
@@ -66,7 +67,13 @@ mlp() {
     python baselines.py train_mlp --cache_dir "$CACHE_A" --out_dir "$MLP" > "$LOG/train_mlp.log" 2>&1
     touch "$MLP/.done"
   fi
-  learned mlp --ckpts "$MLP/best.pt"
+  mkdir -p "$EVAL/pairs_dags/compositional_mlp"
+  for s in $SETS; do
+    [ -f "$EVAL/pairs_dags/compositional_mlp/${s}_r0.json" ] && continue
+    python baselines.py pipeline --ckpts "$MLP/best.pt" --eval_dir "$COMP/$s" --refine_steps 0 \
+        --out_csv "$EVAL/pairs_dags/compositional_mlp/${s}_r0.csv" \
+        > "$EVAL/pairs_dags/compositional_mlp/${s}_r0.log" 2>&1
+  done
   if [ -d "$LARGE" ]; then
     mkdir -p "$EXT/unseen_scc/compositional_mlp"
     for s in $UNSEEN_SCC; do
@@ -91,9 +98,16 @@ mlp() {
   fi
 }
 
-stage "1/3 structural baselines & ablations -> $OUT/<run>/"
+stage "1/3 structural baselines & ablations -> $OUT/<run>/ and $EVAL/pairs_dags/"
 learned decode_all --ckpts "${CKPTS[@]}" --decode all > "$LOG/decode_all.out" 2>&1
 learned decode_threshold --ckpts "${CKPTS[@]}" --decode threshold > "$LOG/decode_threshold.out" 2>&1
+mkdir -p "$EVAL/pairs_dags/ours_no_count_head_ens"
+for s in $SETS; do
+  [ -f "$EVAL/pairs_dags/ours_no_count_head_ens/${s}_r0.json" ] && continue
+  python baselines.py pipeline --ckpts "${CKPTS[@]}" --decode threshold --eval_dir "$COMP/$s" --refine_steps 0 \
+      --out_csv "$EVAL/pairs_dags/ours_no_count_head_ens/${s}_r0.csv" \
+      > "$EVAL/pairs_dags/ours_no_count_head_ens/${s}_r0.log" 2>&1
+done
 mlp > "$LOG/mlp.out" 2>&1
 OMP_NUM_THREADS=4 numeric prior prior --cache_dir "$CACHE_A" > "$LOG/prior.out" 2>&1
 
@@ -104,32 +118,46 @@ for s in $SETS; do
   python baselines.py log_newton --scope whole --budget 16 --steps 15 --eval_dir "$COMP/$s" \
       --out_csv "$EXT/pairs_dags/log_newton_whole_16/${s}_r15.csv" > "$EXT/pairs_dags/log_newton_whole_16/${s}_r15.log" 2>&1
 done
-for B in 16 64; do
-  TAG="log_newton_dag_${B}"
-  mkdir -p "$EXT/pairs_dags/$TAG" "$EXT/unseen_scc/$TAG" "$EXT/real_grn" "$EXT/racipe"
-  for s in $SETS; do
-    [ -f "$EXT/pairs_dags/$TAG/${s}_r15.json" ] && continue
-    python baselines.py log_newton --scope dag --budget "$B" --steps 15 --eval_dir "$COMP/$s" \
-        --out_csv "$EXT/pairs_dags/$TAG/${s}_r15.csv" > "$EXT/pairs_dags/$TAG/${s}_r15.log" 2>&1
+if [ -d "$LARGE" ]; then
+  for s in $UNSEEN_SCC; do
+    [ -f "$EXT/unseen_scc/log_newton_whole_16/${s}_r15.json" ] && continue
+    python baselines.py log_newton --scope whole --budget 16 --steps 15 --eval_dir "$LARGE/$s" \
+        --out_csv "$EXT/unseen_scc/log_newton_whole_16/${s}_r15.csv" \
+        > "$EXT/unseen_scc/log_newton_whole_16/${s}_r15.log" 2>&1
   done
-  if [ -d "$LARGE" ]; then
-    for s in $UNSEEN_SCC; do
-      [ -f "$EXT/unseen_scc/$TAG/${s}_r15.json" ] && continue
-      python baselines.py log_newton --scope dag --budget "$B" --steps 15 --eval_dir "$LARGE/$s" \
-          --out_csv "$EXT/unseen_scc/$TAG/${s}_r15.csv" > "$EXT/unseen_scc/$TAG/${s}_r15.log" 2>&1
+fi
+for B in 16 64; do
+  for STEPS in 15 30 60 200; do
+    if [ "$STEPS" -eq 15 ]; then
+      TAG="log_newton_dag_${B}"
+    else
+      TAG="log_newton_dag_${B}_s${STEPS}"
+    fi
+    mkdir -p "$EXT/pairs_dags/$TAG" "$EXT/unseen_scc/$TAG" "$EXT/real_grn" "$EXT/racipe"
+    for s in $SETS; do
+      [ -f "$EXT/pairs_dags/$TAG/${s}_r${STEPS}.json" ] && continue
+      python baselines.py log_newton --scope dag --budget "$B" --steps "$STEPS" --eval_dir "$COMP/$s" \
+          --out_csv "$EXT/pairs_dags/$TAG/${s}_r${STEPS}.csv" > "$EXT/pairs_dags/$TAG/${s}_r${STEPS}.log" 2>&1
     done
-  fi
-  if [ -d "$REAL" ] && [ ! -f "$EXT/real_grn/${TAG}_r15/summary.json" ]; then
-    python baselines.py eval_real --method log_newton_dag --budget "$B" --steps 15 \
-        --data_dir "$REAL" --out_dir "$EXT/real_grn/${TAG}_r15" > "$EXT/real_grn/${TAG}_r15.log" 2>&1
-  fi
-  if [ -d "$RACIPE/all" ]; then
-    for sub in all matched; do
-      [ -f "$EXT/racipe/${TAG}_${sub}_r15/summary.json" ] && continue
-      python baselines.py eval_racipe --method log_newton_dag --budget "$B" --steps 15 \
-          --data_dir "$RACIPE/$sub" --out_dir "$EXT/racipe/${TAG}_${sub}_r15" > "$EXT/racipe/${TAG}_${sub}_r15.log" 2>&1
-    done
-  fi
+    if [ -d "$LARGE" ]; then
+      for s in $UNSEEN_SCC; do
+        [ -f "$EXT/unseen_scc/$TAG/${s}_r${STEPS}.json" ] && continue
+        python baselines.py log_newton --scope dag --budget "$B" --steps "$STEPS" --eval_dir "$LARGE/$s" \
+            --out_csv "$EXT/unseen_scc/$TAG/${s}_r${STEPS}.csv" > "$EXT/unseen_scc/$TAG/${s}_r${STEPS}.log" 2>&1
+      done
+    fi
+    if [ -d "$REAL" ] && [ ! -f "$EXT/real_grn/${TAG}_r${STEPS}/summary.json" ]; then
+      python baselines.py eval_real --method log_newton_dag --budget "$B" --steps "$STEPS" \
+          --data_dir "$REAL" --out_dir "$EXT/real_grn/${TAG}_r${STEPS}" > "$EXT/real_grn/${TAG}_r${STEPS}.log" 2>&1
+    fi
+    if [ -d "$RACIPE/all" ]; then
+      for sub in all matched; do
+        [ -f "$EXT/racipe/${TAG}_${sub}_r${STEPS}/summary.json" ] && continue
+        python baselines.py eval_racipe --method log_newton_dag --budget "$B" --steps "$STEPS" \
+            --data_dir "$RACIPE/$sub" --out_dir "$EXT/racipe/${TAG}_${sub}_r${STEPS}" > "$EXT/racipe/${TAG}_${sub}_r${STEPS}.log" 2>&1
+      done
+    fi
+  done
 done
 
 mkdir -p "$EXT/pairs_dags/ode_32ic" "$EXT/unseen_scc/ode_32ic"

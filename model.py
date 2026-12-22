@@ -106,7 +106,7 @@ def hill_jacobian(x, P, Kdeg, adj, T, nh, fold):
 
 
 @torch.no_grad()
-def newton_refine_with_resid(x, P, Kdeg, xmax, adj, T, nh, fold, node_mask, steps, tol=1e-12):
+def newton_refine_with_resid(x, P, Kdeg, xmax, adj, T, nh, fold, node_mask, steps, tol=1e-12, log_update=True):
     """Damped log-space relative Newton on [B, K, N] inside the invariant box, mirroring solver.newton_steps.
 
     Updates y = log x with rows scaled by s = |P R| + K x so repressed genes sitting decades below xmax
@@ -142,13 +142,17 @@ def newton_refine_with_resid(x, P, Kdeg, xmax, adj, T, nh, fold, node_mask, step
         if not bool(active.any()):
             break
         J = hill_jacobian(x, P, Kdeg, adj, T, nh, fold)
-        A = (J * x.unsqueeze(2) / s.unsqueeze(-1)) * pair + pad      # d f_i / d (log x_j) / s_i
+        if log_update:
+            J = J * x.unsqueeze(2)                                   # d f_i / d (log x_j)
+        A = (J / s.unsqueeze(-1)) * pair + pad
         dy, info = torch.linalg.solve_ex(A, (-fs).unsqueeze(-1))
         dy = torch.nan_to_num(dy.squeeze(-1), nan=0.0, posinf=0.0, neginf=0.0)
-        dy = dy.clamp(-2.0, 2.0) * (info == 0).unsqueeze(-1).to(x.dtype) * nm
+        limit = torch.full_like(x, 2.0) if log_update else 0.5 * hi.expand_as(x)
+        dy = torch.maximum(torch.minimum(dy, limit), -limit) * (info == 0).unsqueeze(-1).to(x.dtype) * nm
         bx, bfs, bs, br = x, fs, s, r
         for a in alphas:
-            xn = torch.minimum(torch.maximum(x * torch.exp(a * dy), lo), hi)
+            trial = x * torch.exp(a * dy) if log_update else x + a * dy
+            xn = torch.minimum(torch.maximum(trial, lo), hi)
             fn, sn, rn = evaluate(xn)
             better = rn < br
             m = better.unsqueeze(-1)

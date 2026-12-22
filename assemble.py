@@ -281,7 +281,8 @@ def _decode_pure_ml(x_row, xmax_row, stab_row, el_row, ep_row, k_head):
     return [(x_row[k].copy(), int(stab_row[k]), float(ep_row[k])) for k, _ in picked]
 
 
-def infer_scc_batch(scc, u_batch, model, device, refine_steps, verify_brouwer=True):
+def infer_scc_batch(scc, u_batch, model, device, refine_steps, verify_brouwer=True,
+                    keep_converged=False, log_update=True):
     """Batched inference for one SCC across B forcing contexts u_batch [B, n].
 
     When refine_steps == 0: pure neural inference (top k_head distinct slots, neural stability).
@@ -302,7 +303,8 @@ def infer_scc_batch(scc, u_batch, model, device, refine_steps, verify_brouwer=Tr
         rel_res = None
         if refine_steps > 0:
             x, rel_res = newton_refine_with_resid(
-                x, P, Kd, xmax, batch["adj"].double(), T, nh, F, batch["node_mask"], refine_steps
+                x, P, Kd, xmax, batch["adj"].double(), T, nh, F, batch["node_mask"], refine_steps,
+                log_update=log_update,
             )
         # Single GPU -> CPU transfer for the entire SCC batch
         x_all = x[:, :, :n].cpu().numpy()
@@ -315,10 +317,10 @@ def infer_scc_batch(scc, u_batch, model, device, refine_steps, verify_brouwer=Tr
         rel_all = rel_res.cpu().numpy() if rel_res is not None else None
 
     if refine_steps <= 0:
-        return [
+        return record_counts(model, out["count_logit"], [
             _decode_pure_ml(x_all[bi], xmax_all[bi], stab_all[bi], el_all[bi], ep_all[bi], int(k_heads_np[bi]))
             for bi in range(B)
-        ]
+        ])
 
     K_np = scc.K.astype(np.float64)
     adj_np = scc.adj_intra.astype(np.float64)
@@ -352,7 +354,7 @@ def infer_scc_batch(scc, u_batch, model, device, refine_steps, verify_brouwer=Tr
         n_conv = len(conv_uniq)
         brouwer_ok = (n_conv > 0) and (n_conv % 2 == 1) and bool((conv_bidx != 0).all()) and (int(conv_bidx.sum()) == 1)
 
-        if verify_brouwer and brouwer_ok:
+        if (keep_converged and n_conv > 0) or (verify_brouwer and brouwer_ok):
             results.append([(xb[k].copy(), stab_map[k], float(ep[k])) for k in conv_idx])
             continue
 
@@ -380,13 +382,14 @@ def infer_scc_batch(scc, u_batch, model, device, refine_steps, verify_brouwer=Tr
                 st = int(st_nn[k])
             pts.append((xb[k].copy(), st, float(ep[k])))
         results.append(pts)
-    return results
+    return record_counts(model, out["count_logit"], results)
 
 
-def infer_scc(scc, u, model, device, refine_steps, verify_brouwer=True):
+def infer_scc(scc, u, model, device, refine_steps, verify_brouwer=True, keep_converged=False, log_update=True):
     """Single-context SCC inference; thin wrapper around infer_scc_batch."""
     return infer_scc_batch(scc, np.asarray(u, dtype=np.float32)[None, :], model, device, refine_steps,
-                           verify_brouwer=verify_brouwer)[0]
+                           verify_brouwer=verify_brouwer, keep_converged=keep_converged,
+                           log_update=log_update)[0]
 
 
 def parent_contexts(parent_nodes):
@@ -450,11 +453,13 @@ def walk_dag_batched(dag, T, nh, F, infer_batch: Callable, dtype=np.float32):
     return branches
 
 
-def run_inference(dag, T, nh, F, model, device, refine_steps, verify_brouwer=True):
+def run_inference(dag, T, nh, F, model, device, refine_steps, verify_brouwer=True,
+                  keep_converged=False, log_update=True):
     return walk_dag_batched(
         dag, T, nh, F,
         lambda scc, u_batch: infer_scc_batch(scc, u_batch, model, device, refine_steps,
-                                             verify_brouwer=verify_brouwer),
+                                             verify_brouwer=verify_brouwer, keep_converged=keep_converged,
+                                             log_update=log_update),
     )
 
 
@@ -564,6 +569,23 @@ def odd_confidence(count_logit):
     return odd.max(dim=-1).values / odd.sum(dim=-1).clamp_min(1e-30)
 
 
+def count_confidence(count_logit, counts):
+    """Probability of the returned counts [B] among the odd counts of count_logit [B, C], 0 for an even count."""
+    p = torch.softmax(count_logit.float(), dim=-1)
+    odd = p[:, 1::2].sum(dim=-1).clamp_min(1e-30)
+    conf = p.gather(1, counts.clamp(0, p.shape[1] - 1).unsqueeze(1)).squeeze(1) / odd
+    return torch.where((counts % 2 == 1) & (counts < p.shape[1]), conf, torch.zeros_like(conf))
+
+
+def record_counts(model, count_logit, results):
+    """Replace the confidence of the last model call by that of the counts returned."""
+    recorder = getattr(model, "recorder", None)
+    if recorder is not None:
+        counts = torch.tensor([len(r) for r in results], device=count_logit.device)
+        recorder.values[-1] = count_confidence(count_logit, counts)
+    return results
+
+
 def mean_log_prob(logits):
     lp = torch.stack([torch.log_softmax(l.float(), dim=-1) for l in logits])
     return torch.logsumexp(lp, dim=0) - float(np.log(len(logits)))
@@ -642,11 +664,13 @@ def load_ensemble(ckpts, device):
 class Pipeline:
     """Unified SCCNet ensemble with refine_steps damped log-space Newton steps per SCC (0: pure ML)."""
 
-    def __init__(self, ckpts, device, refine_steps, verify_brouwer=True):
+    def __init__(self, ckpts, device, refine_steps, verify_brouwer=True, keep_converged=False, log_update=True):
         self.model, self.recorder = load_ensemble(ckpts, device)
         self.device = device
         self.refine_steps = refine_steps
         self.verify_brouwer = verify_brouwer
+        self.keep_converged = keep_converged
+        self.log_update = log_update
 
     def predict(self, adj, P, K, T, nh, F, confidence=True):
         """assemble_global_fps of the GRN plus the DAG, the branches, the number of SCC contexts
@@ -655,7 +679,8 @@ class Pipeline:
         with torch.no_grad():
             dag = decompose_grn(adj, P, K, T, nh, F)
             branches = run_inference(dag, T, nh, F, self.model, self.device, self.refine_steps,
-                                     verify_brouwer=self.verify_brouwer)
+                                     verify_brouwer=self.verify_brouwer, keep_converged=self.keep_converged,
+                                     log_update=self.log_update)
             out = assemble_global_fps(dag, branches)
         out.update(dag=dag, branches=branches, n_calls=self.recorder.count())
         if confidence:

@@ -139,7 +139,10 @@ if [ "$TRAIN_RANDOM" = "1" ]; then
         --epochs 60 --steps_per_epoch 2000 --batch_size 256 \
         --lr 3e-4 --weight_decay 0.05 --warmup_steps 1000 \
         --w_pos_max 4.0 --w_phys_rel 1.5 --w_phys_rel_max 0.5 --aux_loss_warmup_epochs 5 \
-        --infobatch False --max_val_samples 16500 --num_workers "$WORKERS" --seed "$SEED" --resume True \
+        --infobatch True --infobatch_ratio 0.5 --infobatch_delta 0.875 \
+        --calib_cache "$WORK/cache_random" \
+        --calib_epochs 5 --calib_lr 1.5e-5 --calib_steps 800 --calib_head_only False \
+        --max_val_samples 16500 --num_workers "$WORKERS" --seed "$SEED" --resume True \
         > "$LOG/train_random_seed${SEED}.log" 2>&1
     touch "$RND_DIR/.done"
   fi

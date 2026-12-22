@@ -71,6 +71,7 @@ def case_metrics(pred_fps, pred_stab, gt_fps, gt_stab, tol):
         "n_gt": n_gt,
         "n_pred": n_pred,
         "count_exact": int(n_pred == n_gt),
+        "set_exact": int(n_pred == n_gt == len(pairs)),
         "fp_hits": len(pairs),
         "fp_hd": len(pairs) / n_gt if n_gt else float("nan"),
         "stable_acc": agree / denom if denom else float("nan"),
@@ -104,6 +105,8 @@ def summarize(rows):
     out = {"cases": len(rows), "count_exact": mean("count_exact"),
            "fp_hd": sum(int(r["fp_hits"]) for r in rows) / n_gt if n_gt else float("nan"),
            "stable_acc": mean("stable_acc"), "stable_count_exact": mean("stable_count_exact")}
+    if "set_exact" in rows[0]:
+        out["set_exact"] = mean("set_exact")
     if "fp_hits_random" in rows[0]:
         out["fp_hd_random"] = sum(int(r["fp_hits_random"]) for r in rows) / n_gt if n_gt else float("nan")
     return out
@@ -171,7 +174,8 @@ def load_cases(args):
 
 def run_pipeline(args):
     device = pick_device(args.no_cuda)
-    pipe = Pipeline(args.ckpts, device, args.refine_steps, verify_brouwer=not args.no_brouwer)
+    pipe = Pipeline(args.ckpts, device, args.refine_steps, verify_brouwer=not args.no_brouwer,
+                    keep_converged=args.keep_converged, log_update=not args.update_x)
     ds, N = load_cases(args)
     gen = seeded_generator(device, args.baseline_seed)
     rows = []
@@ -183,7 +187,8 @@ def run_pipeline(args):
     write_rows(rows, ds, args)
 
 
-def predict_whole(model, adj, P, K, T, nh, F, refine_steps, device, verify_brouwer=True):
+def predict_whole(model, adj, P, K, T, nh, F, refine_steps, device, verify_brouwer=True,
+                  keep_converged=False, log_update=True):
     """(fps [k, n] float32, stab [k]) of the whole-network baseline: the whole GRN as one SCC."""
     n = int(np.asarray(P).shape[0])
     node = SccNode(scc_id=0, genes=list(range(n)), n=n, adj_intra=np.asarray(adj).copy(),
@@ -191,7 +196,7 @@ def predict_whole(model, adj, P, K, T, nh, F, refine_steps, device, verify_brouw
                    T=np.asarray(T).astype(np.float32), nh=np.asarray(nh).astype(np.float32),
                    F=np.asarray(F).astype(np.float32))
     kept = infer_scc(node, np.ones(n, dtype=np.float32), model, device, refine_steps,
-                     verify_brouwer=verify_brouwer)
+                     verify_brouwer=verify_brouwer, keep_converged=keep_converged, log_update=log_update)
     if not kept:
         return np.zeros((0, n), dtype=np.float32), np.zeros(0, dtype=np.int64)
     return np.stack([x for x, _, _ in kept]).astype(np.float32), np.array([s for _, s, _ in kept], dtype=np.int64)
@@ -205,7 +210,8 @@ def run_whole(args):
     rows = []
     for i in range(N):
         fps, stab = predict_whole(model, *(ds[k][i] for k in CASE_KEYS), args.refine_steps, device,
-                                  verify_brouwer=not args.no_brouwer)
+                                  verify_brouwer=not args.no_brouwer, keep_converged=args.keep_converged,
+                                  log_update=not args.update_x)
         rows.append(case_row(ds, i, fps, stab, args, gen, device))
     write_rows(rows, ds, args)
 
@@ -221,7 +227,8 @@ def _state_line(tag, j, x, s, genes, P, K):
 
 def run_gap_gene(args):
     device = pick_device(args.no_cuda)
-    pipe = Pipeline(args.ckpts, device, args.refine_steps, verify_brouwer=not args.no_brouwer)
+    pipe = Pipeline(args.ckpts, device, args.refine_steps, verify_brouwer=not args.no_brouwer,
+                    keep_converged=args.keep_converged, log_update=not args.update_x)
     gen = seeded_generator(device, args.baseline_seed)
     out = {"config": vars(args), "models": {}}
     for m in (("A", "B") if args.model == "both" else (args.model,)):
@@ -361,6 +368,10 @@ def main(argv=None):
         p.add_argument("--refine_steps", type=int, required=True, help="Newton steps per SCC (0: pure ML)")
         p.add_argument("--no_brouwer", action="store_true",
                        help="disable Brouwer-verified count selection when refine_steps > 0 (keep neural count head)")
+        p.add_argument("--keep_converged", action="store_true",
+                       help="keep all converged roots when refine_steps > 0 without the Brouwer index check")
+        p.add_argument("--update_x", action="store_true",
+                       help="update x instead of log x during Newton refinement")
         p.add_argument("--hd_tol", type=float, default=0.5, help="recovery tolerance in decades, every gene")
         p.add_argument("--baseline_seed", type=int, default=0)
         p.add_argument("--no_cuda", action="store_true")

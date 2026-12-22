@@ -27,10 +27,9 @@ ROOT_DIR = str(Path(__file__).resolve().parent.parent)
 if ROOT_DIR not in sys.path:
     sys.path.insert(0, ROOT_DIR)
 
-from compositions import compose, draw_cross_edges, scc_params, split_samples
-from data import EPS_BOX, SPLIT_TEST, ode_residual_numpy, open_root_cache, save_composition
+from compositions import compose, draw_cross_edges, scc_params, solve_cases, split_samples
+from data import CASE_KEYS, EPS_BOX, SPLIT_TEST, ode_residual_numpy, open_root_cache, save_composition
 from generate import HILL_WEIGHTS, quantize, sample_params
-from solver import LABEL_CONFIG, solve_draws
 import topology
 
 
@@ -67,32 +66,15 @@ def apply_realistic_forcing(par, rng, forced_frac=0.5, fanin2_frac=0.3):
     return quantize(out)
 
 
-def solve_batched(par, n_genes, seed, device, batch_size=64):
-    """Solve all B draws in par with LABEL_CONFIG on device, returning packed composition arrays."""
-    B = par["P"].shape[0]
-    gen = torch.Generator(device=device).manual_seed(seed)
-    n_fp_list, n_cert_list, fp_state_list, fp_stab_list = [], [], [], []
-    for s0 in range(0, B, batch_size):
-        s1 = min(s0 + batch_size, B)
-        sub = {k: v[s0:s1] for k, v in par.items()}
-        res = solve_draws(sub, LABEL_CONFIG, n_genes, gen, device)
-        counts = res["counts"]
-        cons = res["cons"]
-        st = res["state"]
-        sb = res["stab"]
-        off = 0
-        for j in range(s1 - s0):
-            k = int(counts[j])
-            n_fp_list.append(k)
-            n_cert_list.append(int(bool(cons[j])))
-            fp_state_list.append(st[off:off + k].astype(np.float64).reshape(k, n_genes))
-            fp_stab_list.append(sb[off:off + k].astype(np.uint8))
-            off += k
+def solve_batched(par, device):
+    """Every fixed point of all draws in par by compositions.solve_cases, in packed composition arrays."""
+    systems = [tuple(par[k][b] for k in CASE_KEYS) for b in range(par["P"].shape[0])]
+    fps, stab, cert = zip(*solve_cases(systems, device))
     return (
-        np.asarray(n_fp_list, dtype=np.int32),
-        np.asarray(n_cert_list, dtype=np.uint8),
-        np.concatenate(fp_state_list, axis=0) if fp_state_list else np.zeros((0, n_genes), dtype=np.float64),
-        np.concatenate(fp_stab_list, axis=0) if fp_stab_list else np.zeros(0, dtype=np.uint8),
+        np.asarray([f.shape[0] for f in fps], dtype=np.int32),
+        np.asarray(cert, dtype=np.uint8),
+        np.concatenate(fps, axis=0),
+        np.concatenate(stab).astype(np.uint8),
     )
 
 
@@ -155,8 +137,7 @@ def build_single_scc(topo, n, n_cases, out_dir, seed, device):
     picks = picks[perm]
     par = apply_realistic_forcing(par, rng, forced_frac=0.5, fanin2_frac=0.3)
 
-    bs = 64 if n <= 8 else 32
-    n_fp, n_cert, fp_state, fp_stab = solve_batched(par, n, seed * 1009 + n, device, batch_size=bs)
+    n_fp, n_cert, fp_state, fp_stab = solve_batched(par, device)
     verify_and_save(
         out_dir, par, n_fp, n_cert, fp_state, fp_stab, picks,
         meta={"generator": "build_unseen_scc_bench single_scc", "n": n, "n_cases": n_cases,
@@ -218,8 +199,7 @@ def build_large_pair(topo, corpus_a, na, nb, n_cases, out_dir, seed, device, n_c
         T_all[i], nh_all[i], F_all[i] = T_c, nh_c, F_c
 
     par = quantize({"adj": adj_all, "P": P_all, "K": K_all, "T": T_all, "nh": nh_all, "F": F_all})
-    bs = 32 if n_tot >= 11 else 64
-    n_fp, n_cert, fp_state, fp_stab = solve_batched(par, n_tot, seed * 1009 + na * 100 + nb, device, batch_size=bs)
+    n_fp, n_cert, fp_state, fp_stab = solve_batched(par, device)
     verify_and_save(
         out_dir, par, n_fp, n_cert, fp_state, fp_stab, sources,
         meta={"generator": "build_unseen_scc_bench pair", "na": na, "nb": nb, "n_cases": n_cases,

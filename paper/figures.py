@@ -129,26 +129,28 @@ ARM_PATHS_R0 = {
     "ours_no_count_head_ens": (EVAL_FINAL / "pairs_dags/ours_no_count_head_ens", None),
     "ours_uniform_n6_ens": (EVAL_FINAL / "pairs_dags/ours_uniform_n6_ens",
                             EVAL_FINAL / "unseen_scc/ours_uniform_n6_ens"),
+    "ours_random_n6_ens": (EVAL_FINAL / "pairs_dags/ours_random_n6_ens",
+                           EVAL_FINAL / "unseen_scc/ours_random_n6_ens"),
+    "ours_active_n6_ens": (EVAL_FINAL / "pairs_dags/ours_active_n6_ens",
+                           EVAL_FINAL / "unseen_scc/ours_active_n6_ens"),
     "ours_active_ib_n6_ens": (EVAL_FINAL / "pairs_dags/ours_active_ib_n6_ens",
                               EVAL_FINAL / "unseen_scc/ours_active_ib_n6_ens"),
+    "ours_random_n8_ens": (EVAL_FINAL / "pairs_dags/ours_random_n8_ens",
+                           EVAL_FINAL / "unseen_scc/ours_random_n8_ens"),
+    "ours_active_n8_ens": (EVAL_FINAL / "pairs_dags/ours_active_n8_ens",
+                           EVAL_FINAL / "unseen_scc/ours_active_n8_ens"),
+    "ours_active_ib_n8_ens": (EVAL_FINAL / "pairs_dags/ours_active_ib_n8_ens",
+                              EVAL_FINAL / "unseen_scc/ours_active_ib_n8_ens"),
     "ours_active_n8_calib_ens": (EVAL_FINAL / "pairs_dags/ours_active_n8_calib_ens",
                                  EVAL_FINAL / "unseen_scc/ours_active_n8_calib_ens"),
     "ours_full_ens": (EVAL_FINAL / "pairs_dags/ours_full_ens",
                       EVAL_FINAL / "unseen_scc/ours_full_ens"),
     "from_scratch_active_025x_ens": (EVAL_FINAL / "pairs_dags/from_scratch_active_025x_ens",
                                      EVAL_FINAL / "unseen_scc/from_scratch_active_025x_ens"),
+    "from_scratch_random_025x_ens": (EVAL_FINAL / "pairs_dags/from_scratch_random_025x_ens",
+                                     EVAL_FINAL / "unseen_scc/from_scratch_random_025x_ens"),
     "ours_uniform_n6_seed0": (EVAL_FINAL / "pairs_dags/ours_uniform_n6_seed0",
                               EVAL_FINAL / "unseen_scc/ours_uniform_n6_seed0"),
-    "ours_random_n6_seed0": (EVAL_FINAL / "pairs_dags/ours_random_n6_seed0", None),
-    "ours_active_n6_seed0": (EVAL_FINAL / "pairs_dags/ours_active_n6_seed0", None),
-    "ours_active_ib_n6_seed0": (EVAL_FINAL / "pairs_dags/ours_active_ib_n6_seed0",
-                                EVAL_FINAL / "unseen_scc/ours_active_ib_n6_seed0"),
-    "ours_random_n8_seed0": (EVAL_FINAL / "pairs_dags/ours_random_n8_seed0",
-                             EVAL_FINAL / "unseen_scc/ours_random_n8_seed0"),
-    "ours_active_ib_n8_seed0": (EVAL_FINAL / "pairs_dags/ours_active_ib_n8_seed0",
-                                EVAL_FINAL / "unseen_scc/ours_active_ib_n8_seed0"),
-    "mean_loss_n8_seed0": (EVAL_FINAL / "pairs_dags/mean_loss_n8_seed0",
-                           EVAL_FINAL / "unseen_scc/mean_loss_n8_seed0"),
     "ours_full_seed0": (EVAL_FINAL / "pairs_dags/ours_full_seed0",
                         EVAL_FINAL / "unseen_scc/ours_full_seed0"),
     "from_scratch_random_025x_seed0": (EVAL_FINAL / "pairs_dags/from_scratch_random_025x_seed0",
@@ -161,13 +163,21 @@ ARM_PATHS_R15 = {
     "whole_gnn": (R15_DIR / "pairs_dags/whole_gnn", R15_DIR / "unseen_scc/whole_gnn"),
     "log_newton_whole_16": (EXT_DIR / "pairs_dags/log_newton_whole_16", EXT_DIR / "unseen_scc/log_newton_whole_16"),
     "log_newton_dag_16": (EXT_DIR / "pairs_dags/log_newton_dag_16", EXT_DIR / "unseen_scc/log_newton_dag_16"),
+    "log_newton_dag_16_s30": (EXT_DIR / "pairs_dags/log_newton_dag_16_s30", EXT_DIR / "unseen_scc/log_newton_dag_16_s30"),
+    "log_newton_dag_16_s60": (EXT_DIR / "pairs_dags/log_newton_dag_16_s60", EXT_DIR / "unseen_scc/log_newton_dag_16_s60"),
+    "log_newton_dag_16_s200": (EXT_DIR / "pairs_dags/log_newton_dag_16_s200", EXT_DIR / "unseen_scc/log_newton_dag_16_s200"),
     "log_newton_dag_64": (EXT_DIR / "pairs_dags/log_newton_dag_64", EXT_DIR / "unseen_scc/log_newton_dag_64"),
+    "log_newton_dag_64_s30": (EXT_DIR / "pairs_dags/log_newton_dag_64_s30", EXT_DIR / "unseen_scc/log_newton_dag_64_s30"),
+    "log_newton_dag_64_s60": (EXT_DIR / "pairs_dags/log_newton_dag_64_s60", EXT_DIR / "unseen_scc/log_newton_dag_64_s60"),
+    "log_newton_dag_64_s200": (EXT_DIR / "pairs_dags/log_newton_dag_64_s200", EXT_DIR / "unseen_scc/log_newton_dag_64_s200"),
     "ours_uniform_n6_ens": (R15_DIR / "pairs_dags/ours_uniform_n6_ens",
                             R15_DIR / "unseen_scc/ours_uniform_n6_ens"),
     "ours_full_ens": (R15_DIR / "pairs_dags/ours_full_ens",
                       R15_DIR / "unseen_scc/ours_full_ens"),
     "from_scratch_active_025x_ens": (R15_DIR / "pairs_dags/from_scratch_active_025x_ens",
                                      R15_DIR / "unseen_scc/from_scratch_active_025x_ens"),
+    "from_scratch_random_025x_ens": (R15_DIR / "pairs_dags/from_scratch_random_025x_ens",
+                                     R15_DIR / "unseen_scc/from_scratch_random_025x_ens"),
     "ours_uniform_n6_seed0": (R15_DIR / "pairs_dags/ours_uniform_n6_seed0",
                               R15_DIR / "unseen_scc/ours_uniform_n6_seed0"),
     "ours_full_seed0": (R15_DIR / "pairs_dags/ours_full_seed0",
@@ -239,7 +249,7 @@ def load_synth_arrays(arm_id, gkey, R, k3_only=False):
     ck = (arm_id, gkey, R, k3_only)
     if ck not in _ARR_CACHE:
         kind, sets = GROUPS[gkey]
-        pmap = ARM_PATHS_R15 if R == 15 else ARM_PATHS_R0
+        pmap = ARM_PATHS_R15 if R > 0 else ARM_PATHS_R0
         assert arm_id in pmap, f"{arm_id} not available at R={R}"
         dpath = pmap[arm_id][0 if kind == "pairs_dags" else 1]
         assert dpath is not None, f"{arm_id} has no {kind} logs at R={R}"
@@ -257,7 +267,7 @@ def eval_single(arm_id, gkey, R, k3_only=False):
         arr = load_synth_arrays(arm_id, gkey, R, k3_only=k3_only)
         pts, reps = analysis.bootstrap([arr], N_BOOT, np.random.default_rng(BOOT_SEED))
         out = {"n": int(arr["n_gt"].size), "majority": float(pts[0]["majority"])}
-        for mk, _ in METRICS:
+        for mk in ("count", "set_exact", "fp_hd", "stab_acc"):
             lo, hi = np.percentile(reps[0][mk], [2.5, 97.5])
             out[mk] = (float(pts[0][mk]), float(lo), float(hi))
         _SINGLE_CACHE[ck] = out
@@ -272,7 +282,7 @@ def eval_paired(arm_a, R_a, arm_b, R_b, gkey, k3_only=False):
         assert np.array_equal(da["n_gt"], db["n_gt"]), f"GT mismatch {arm_a} vs {arm_b} on {gkey}"
         pts, reps = analysis.bootstrap([da, db], N_BOOT, np.random.default_rng(BOOT_SEED))
         out = {}
-        for mk, _ in METRICS:
+        for mk in ("count", "set_exact", "fp_hd", "stab_acc"):
             d = reps[0][mk] - reps[1][mk]
             lo, hi = np.percentile(d, [2.5, 97.5])
             out[mk] = (float(pts[0][mk] - pts[1][mk]), float(lo), float(hi))
@@ -281,14 +291,14 @@ def eval_paired(arm_a, R_a, arm_b, R_b, gkey, k3_only=False):
 
 
 def _real_dir(arm_tag, R):
-    if arm_tag in ("compositional_mlp", "ode_32ic", "log_newton_dag_16", "log_newton_dag_64"):
+    if arm_tag in ("compositional_mlp", "ode_32ic") or arm_tag.startswith("log_newton_dag_"):
         return EXT_DIR / f"real_grn/{arm_tag}_r{R}"
-    base = R15_DIR if R == 15 else EVAL_FINAL
+    base = R15_DIR if R > 0 else EVAL_FINAL
     return base / f"bio_ops/real_grn/{arm_tag}_r{R}"
 
 
 def load_real_arrays(arm_tag, R, names):
-    cols = ("n_gt", "count_exact", "fp_hits", "fp_hits_random", "stable_acc", "stable_count_exact", "certified")
+    cols = analysis.BOOT_FIELDS
     d = _real_dir(arm_tag, R)
     out = {k: [] for k in cols}
     for nm in names:
@@ -300,19 +310,20 @@ def load_real_arrays(arm_tag, R, names):
 
 
 def boot_real(da, db=None):
+    mks = ("count", "set_exact", "fp_hd", "stab_acc")
     if db is None:
         pts, reps = analysis.bootstrap([da], N_BOOT, np.random.default_rng(BOOT_SEED))
-        return {mk: (float(pts[0][mk]), *map(float, np.percentile(reps[0][mk], [2.5, 97.5]))) for mk, _ in METRICS}
+        return {mk: (float(pts[0][mk]), *map(float, np.percentile(reps[0][mk], [2.5, 97.5]))) for mk in mks}
     assert np.array_equal(da["n_gt"], db["n_gt"])
     pts, reps = analysis.bootstrap([da, db], N_BOOT, np.random.default_rng(BOOT_SEED))
     return {mk: (float(pts[0][mk] - pts[1][mk]), *map(float, np.percentile(reps[0][mk] - reps[1][mk], [2.5, 97.5])))
-            for mk, _ in METRICS}
+            for mk in mks}
 
 
 def _racipe_dir(arm_tag, subset, R):
-    if arm_tag in ("compositional_mlp", "ode_32ic", "log_newton_dag_16", "log_newton_dag_64"):
+    if arm_tag in ("compositional_mlp", "ode_32ic") or arm_tag.startswith("log_newton_dag_"):
         return EXT_DIR / f"racipe/{arm_tag}_{subset}_r{R}"
-    base = R15_DIR if R == 15 else EVAL_FINAL
+    base = R15_DIR if R > 0 else EVAL_FINAL
     return base / f"bio_ops/racipe/{arm_tag}_{subset}_r{R}"
 
 
@@ -336,6 +347,7 @@ def _racipe_stats(d, idx):
     pats = np.maximum(d["patterns"][idx].sum(1), 1.0)
     return {
         "count": d["count_exact"][idx].mean(1),
+        "set_exact": d["set_exact"][idx].mean(1),
         "recall": d["fp_hits"][idx].sum(1) / ngt,
         "precision": d["fp_hits"][idx].sum(1) / npred,
         "stable_recall": d["stable_hits"][idx].sum(1) / sgt,
@@ -457,8 +469,9 @@ def plot_fig2():
             for gi, (gk, _) in enumerate(sum_grps):
                 mv = eval_single("ours_full_ens", gk, 0)["majority"]
                 ax.plot([gi - 0.43, gi + 0.43], [mv, mv], color=INK2, lw=0.85, ls=":", zorder=5)
-            ax.text(-0.11, eval_single("ours_full_ens", "unseen", 0)["majority"] + 0.028,
-                    "Always-1 (0.48)", fontsize=4.2, color=INK2, style="italic", ha="center",
+            mv_u = eval_single("ours_full_ens", "unseen", 0)["majority"]
+            ax.text(-0.11, mv_u + 0.028,
+                    f"Always-1 ({mv_u:.2f})", fontsize=4.2, color=INK2, style="italic", ha="center",
                     bbox=dict(boxstyle="round,pad=0.10", fc="white", ec="none", alpha=0.92), zorder=7)
 
         for mi, (aid, R, _, col, _, _) in enumerate(methods):
@@ -668,7 +681,7 @@ def plot_fig3():
             panel_label(ax, "b", x=-0.24, y=1.15)
             v_o = eval_single("ours_full_ens", "scc_9_10", 15, k3_only=True)["count"][0]
             v_16 = eval_single("log_newton_dag_16", "scc_9_10", 15, k3_only=True)["count"][0]
-            ax.annotate(f"{v_o/max(v_16,1e-4):.0f}× vs 16s\n(0.68 vs 0.04)",
+            ax.annotate(f"{v_o/max(v_16,1e-4):.0f}× vs 16s\n({v_o:.2f} vs {v_16:.2f})",
                         xy=(1 + star_off, v_o), xytext=(1.10, 0.92), ha="center",
                         fontsize=4.4, fontweight="bold", color=C_OURS_R15,
                         bbox=dict(boxstyle="round,pad=0.14", fc="#E8F7F2", ec=C_OURS_R15, lw=0.4),
@@ -742,15 +755,15 @@ def plot_fig4():
     ax_a2.legend(handles=leg_a, loc="upper center", bbox_to_anchor=(0.50, 1.01), ncol=1,
                  fontsize=4.15, handlelength=0.9, handletextpad=0.35, labelspacing=0.22)
 
-    # --- Panel (b): Power-SBAL Active vs. Matched-Budget Uniform Random ---
+    # --- Panel (b): Power-SBAL Active vs. Matched-Budget Uniform Random (3-seed ensembles) ---
     ax_b = fig.add_subplot(gs[0, 1])
     b_rows = [
-        ("n≤6: Unseen Pairs", "ours_active_n6_seed0", "ours_random_n6_seed0", "unseen"),
-        ("n≤6: Multi-SCC DAGs", "ours_active_n6_seed0", "ours_random_n6_seed0", "dags"),
-        ("n≤8: Pairs (7,8)", "ours_active_ib_n8_seed0", "ours_random_n8_seed0", "pairs_7_8"),
-        ("n≤8: SCC 9–10*", "ours_active_ib_n8_seed0", "ours_random_n8_seed0", "scc_9_10"),
-        ("0.25×: Unseen Pairs", "from_scratch_active_025x_seed0", "from_scratch_random_025x_seed0", "unseen"),
-        ("0.25×: SCC 9–10*", "from_scratch_active_025x_seed0", "from_scratch_random_025x_seed0", "scc_9_10"),
+        ("n≤6: Unseen Pairs", "ours_active_n6_ens", "ours_random_n6_ens", "unseen"),
+        ("n≤6: Multi-SCC DAGs", "ours_active_n6_ens", "ours_random_n6_ens", "dags"),
+        ("n≤8: Pairs (7,8)", "ours_active_n8_ens", "ours_random_n8_ens", "pairs_7_8"),
+        ("n≤8: SCC 9–10*", "ours_active_n8_ens", "ours_random_n8_ens", "scc_9_10"),
+        ("0.25×: Unseen Pairs", "from_scratch_active_025x_ens", "from_scratch_random_025x_ens", "unseen"),
+        ("0.25×: SCC 9–10*", "from_scratch_active_025x_ens", "from_scratch_random_025x_ens", "scc_9_10"),
     ]
     yb = np.arange(len(b_rows))
     ax_b.axvline(0.0, color=INK2, lw=0.75, ls="--", zorder=1)
@@ -759,7 +772,7 @@ def plot_fig4():
     ax_b.grid(axis="x", color=GRID, lw=0.5, zorder=0)
     mk_styles = [
         ("count", "Count", C_ACT6, "o", -0.20),
-        ("fp_hd", "FP-HD", C_FULL, "s", 0.0),
+        ("fp_hd", "PosRec", C_FULL, "s", 0.0),
         ("stab_acc", "Stability", C_ACT8, "^", 0.20),
     ]
     for mk, mlbl, col, mkr, dy in mk_styles:
@@ -779,7 +792,7 @@ def plot_fig4():
     ax_b.set_title("Active Sampling (Power-SBAL) vs. Matched Random", fontweight="bold", pad=4)
     ax_b.legend(loc="upper left", fontsize=4.75, handlelength=1.0)
     k3_n6 = yld["n6_active_400k"]["by_n"]["6"]["frac_k_ge_3"] / yld["n6_random_400k"]["by_n"]["6"]["frac_k_ge_3"]
-    k3_n8 = yld["n8_active_round1"]["by_n"]["8"]["frac_k_ge_3"] / yld["n8_random_matched"]["by_n"]["8"]["frac_k_ge_3"]
+    k3_n8 = yld["n8_active_matched"]["by_n"]["8"]["frac_k_ge_3"] / yld["n8_random_matched"]["by_n"]["8"]["frac_k_ge_3"]
     k3_fs = yld["from_scratch_active_025x"]["by_n"]["8"]["frac_k_ge_3"] / yld["from_scratch_random_025x"]["by_n"]["8"]["frac_k_ge_3"]
     ax_b.text(0.98, 0.97, f"k≥3 yield: {k3_n6:.1f}× (n=6), {k3_n8:.1f}× (n=8), {k3_fs:.1f}× (0.25×)",
               transform=ax_b.transAxes, ha="right", va="top", fontsize=4.4,
@@ -787,20 +800,18 @@ def plot_fig4():
               bbox=dict(boxstyle="round,pad=0.18", fc="#E8F7F2", ec=C_FULL, lw=0.4))
     panel_label(ax_b, "b", x=-0.22, y=1.14)
 
-    # --- Panel (c): InfoBatch Dynamic Pruning Compute Savings vs. Lossless Accuracy ---
-    gs_c = gs[1, 0].subgridspec(1, 2, width_ratios=[1.08, 1.0], wspace=0.26)
+    # --- Panel (c): InfoBatch Dynamic Pruning Compute Savings vs. Lossless Accuracy (3-seed ensembles) ---
+    gs_c = gs[1, 0].subgridspec(1, 2, width_ratios=[0.96, 1.12], wspace=0.28)
     ax_c1 = fig.add_subplot(gs_c[0, 0])
     ax_c2 = fig.add_subplot(gs_c[0, 1])
 
-    fs_mean_steps = np.mean([tim[f"from_scratch_active_025x_seed{s}"]["total_steps"] for s in (0, 1, 2)])
-    fs_mean_s = np.mean([tim[f"from_scratch_active_025x_seed{s}"]["elapsed_s"] for s in (0, 1, 2)])
+    st_a6, t_a6 = timing_stats(tim, [f"ours_active_n6_seed{s}" for s in (0, 1, 2)])
+    st_ib6, t_ib6 = timing_stats(tim, [f"ours_active_ib_n6_seed{s}" for s in (0, 1, 2)])
+    st_a8, t_a8 = timing_stats(tim, [f"ours_active_n8_seed{s}" for s in (0, 1, 2)])
+    st_ib8, t_ib8 = timing_stats(tim, [f"ours_active_ib_n8_seed{s}" for s in (0, 1, 2)])
     regimes = [
-        ("FT\n(n≤6)", tim["root_ft_active_infobatch_n6_seed0"]["total_steps"] / tim["root_ft_active_n6_seed0"]["total_steps"],
-         tim["root_ft_active_infobatch_n6_seed0"]["elapsed_s"] / tim["root_ft_active_n6_seed0"]["elapsed_s"]),
-        ("FT\n(n≤8)", tim["root_ft_active_infobatch_n8_seed0"]["total_steps"] / tim["root_ft_random_n8_seed0"]["total_steps"],
-         tim["root_ft_active_infobatch_n8_seed0"]["elapsed_s"] / tim["root_ft_random_n8_seed0"]["elapsed_s"]),
-        ("0.25×\n(3-seed)", fs_mean_steps / tim["from_scratch_random_025x_seed0"]["total_steps"],
-         fs_mean_s / tim["from_scratch_random_025x_seed0"]["elapsed_s"]),
+        ("FT\n(n≤6, 3s)", st_ib6 / st_a6, t_ib6 / t_a6),
+        ("FT\n(n≤8, 3s)", st_ib8 / st_a8, t_ib8 / t_a8),
     ]
     xr = np.arange(len(regimes))
     ax_c1.axhline(100.0, color=C_WHOLE, lw=0.75, ls="--", zorder=1)
@@ -822,10 +833,10 @@ def plot_fig4():
     panel_label(ax_c1, "c", x=-0.34, y=1.14)
 
     c2_rows = [
-        ("Train\n(6g)", "ours_active_ib_n6_seed0", "ours_active_n6_seed0", "train"),
-        ("6+6\n(12g)", "ours_active_ib_n6_seed0", "ours_active_n6_seed0", "6p6"),
-        ("Unseen\nPairs", "ours_active_ib_n6_seed0", "ours_active_n6_seed0", "unseen"),
-        ("Multi-SCC\nDAGs", "ours_active_ib_n6_seed0", "ours_active_n6_seed0", "dags"),
+        ("n≤6:\nUnseen", "ours_active_ib_n6_ens", "ours_active_n6_ens", "unseen"),
+        ("n≤6:\nDAGs", "ours_active_ib_n6_ens", "ours_active_n6_ens", "dags"),
+        ("n≤8:\nPairs 7–8", "ours_active_ib_n8_ens", "ours_active_n8_ens", "pairs_7_8"),
+        ("n≤8:\nSCC 9–10*", "ours_active_ib_n8_ens", "ours_active_n8_ens", "scc_9_10"),
     ]
     yc2 = np.arange(len(c2_rows))
     ax_c2.axvline(0.0, color=INK2, lw=0.75, ls="--", zorder=1)
@@ -847,7 +858,7 @@ def plot_fig4():
     ax_c2.set_title("Lossless Pruning (R = 0)", fontweight="bold", pad=4)
 
     # --- Panel (d): Physics Loss (+L_inf & Rel-ODE) & Zero-Retraining Brouwer Decoding ---
-    gs_d = gs[1, 1].subgridspec(1, 2, width_ratios=[1.0, 1.15], wspace=0.28)
+    gs_d = gs[1, 1].subgridspec(1, 2, width_ratios=[1.0, 1.22], wspace=0.28)
     ax_d1 = fig.add_subplot(gs_d[0, 0])
     ax_d2 = fig.add_subplot(gs_d[0, 1])
 
@@ -856,10 +867,10 @@ def plot_fig4():
     ax_d1.axvline(0.0, color=INK2, lw=0.75, ls="--", zorder=1)
     ax_d1.axhspan(2.55, 4.45, color=SHADE, zorder=0)
     ax_d1.grid(axis="x", color=GRID, lw=0.5, zorder=0)
-    for mk, mlbl, col, mkr, dy in (("fp_hd", "FP-HD", C_FULL, "s", -0.18), ("stab_acc", "Stab", C_ACT8, "^", 0.18)):
+    for mk, mlbl, col, mkr, dy in (("fp_hd", "PosRec", C_FULL, "s", -0.18), ("stab_acc", "Stab", C_ACT8, "^", 0.18)):
         ds_v, elo, ehi = [], [], []
         for gk, _ in d1_grps:
-            d, lo, hi = eval_paired("ours_full_seed0", 0, "mean_loss_n8_seed0", 0, gk)[mk]
+            d, lo, hi = eval_paired("ours_full_ens", 0, "ours_active_n8_calib_ens", 0, gk)[mk]
             ds_v.append(100.0 * d)
             elo.append(max(0.0, 100.0 * (d - lo)))
             ehi.append(max(0.0, 100.0 * (hi - d)))
@@ -874,31 +885,32 @@ def plot_fig4():
     ax_d1.legend(loc="lower left", fontsize=4.5, handlelength=0.9)
     panel_label(ax_d1, "d", x=-0.38, y=1.14)
 
-    # Zero-retraining decoding ladder (identical Ours Full 3-seed weights)
+    # Zero-retraining 5-rung decoding ladder (identical Ours Full 3-seed weights)
     dec_stages = [
         ("pure_ml_r0", "Pure ML (R=0)", C_OURS_R0),
-        ("linear_newton_r15", "Linear Newton", C_MLP),
-        ("log_newton_exact_stab_r15", "Log-Newton+λ(J)", C_ACT8),
+        ("update_x_r15", "Linear Newton", C_MLP),
+        ("log_newton_exact_stab_r15", "Log-Newt+λ(J)", C_RAND),
+        ("log_newton_keep_converged_r15", "All Conv (no idx)", C_ACT8),
         ("brouwer_verified_r15", "+Brouwer (Ours)", C_OURS_R15),
     ]
-    dec_sets = [("test_6p6", "6+6\nFP-HD"), ("test_scc10", "SCC 10*\nFP-HD"), ("racipe_shin", "RACIPE\nShin Rec")]
+    dec_sets = [("test_6p6", "6+6\nPosRec"), ("test_scc10", "SCC 10*\nPosRec"), ("racipe_shin", "RACIPE\nShin Rec")]
     xd2 = np.arange(len(dec_sets))
-    bw_d = 0.19
+    bw_d = 0.155
     ax_d2.grid(axis="y", color=GRID, lw=0.5, zorder=0)
     ax_d2.set_axisbelow(True)
     for si, (dk, dlbl, col) in enumerate(dec_stages):
-        offs = (si - 1.5) * bw_d
+        offs = (si - 2.0) * bw_d
         vals = [dec[sk][dk]["fp_hd"] for sk, _ in dec_sets]
         ax_d2.bar(xd2 + offs, vals, width=bw_d, color=col, edgecolor="white", lw=0.3, label=dlbl, zorder=3)
     ax_d2.set_xticks(xd2)
     ax_d2.set_xticklabels([lb for _, lb in dec_sets], fontsize=4.65)
-    ax_d2.set_ylim(0.35, 1.05)
-    ax_d2.set_ylabel("FP-HD / Recall")
+    ax_d2.set_ylim(0.35, 1.09)
+    ax_d2.set_ylabel("Position Recall")
     ax_d2.set_title("Zero-Retrain Decoding (R=15)", fontweight="bold", pad=4)
-    ax_d2.legend(loc="upper center", ncol=2, fontsize=3.95, handlelength=0.85, columnspacing=0.45)
+    ax_d2.legend(loc="upper center", ncol=2, fontsize=3.75, handlelength=0.8, columnspacing=0.4)
 
     fig.text(0.50, 0.008,
-             "All internal method progressions & component ablations with 95% paired bootstrap CIs (10,000 resamples). Panel (a): 3-seed cumulative progression; Panels (b)–(c) & (d-left): matched-budget single-seed; Panel (d-right): zero-retraining decoding on identical Ours (Full) weights.",
+             "All internal method progressions & component ablations compare 3-seed ensembles with 95% paired bootstrap CIs (10,000 resamples). Panel (d-right): 5-rung zero-retraining decoding ladder on identical Ours (Full, 3-seed) weights.",
              ha="center", va="bottom", fontsize=4.65, color=INK2)
     save_fig(fig, FIG_DIR / "fig4_method_ablations")
 
@@ -970,7 +982,11 @@ def plot_fig5():
             ax.set_ylabel("84 Real GRNs (4,200 draws)", fontweight="bold")
             panel_label(ax, "a", x=-0.24, y=1.14)
         if c_idx == 1:
-            ax.text(2.45, 1.07, "Gap-Gene B: 1.000 exact\nModel A: 0.67 cnt / 0.73 HD",
+            gap_r15 = json.loads((R15_DIR / "bio_ops/gap_gene/ours_full_r15.json").read_text())["models"]
+            gb_cnt = gap_r15["B"]["summary"]["count_exact"]
+            ga_cnt = gap_r15["A"]["summary"]["count_exact"]
+            ga_hd = gap_r15["A"]["summary"]["fp_hd"]
+            ax.text(2.45, 1.07, f"Gap-Gene B: {gb_cnt:.3f} exact\nModel A: {ga_cnt:.2f} cnt / {ga_hd:.2f} pos",
                     ha="center", va="top", fontsize=4.35, color=C_OURS_R15, fontweight="bold",
                     bbox=dict(boxstyle="round,pad=0.16", fc="#E8F7F2", ec=C_OURS_R15, lw=0.4))
         if c_idx == 2:
@@ -1045,14 +1061,26 @@ def plot_fig5():
 # ---------------------------------------------------------------------------
 # SI Figure S1: Full 3-Seed 0.25x From-Scratch Ensemble Data Efficiency
 # ---------------------------------------------------------------------------
+def timing_stats(tim, keys):
+    steps = float(np.mean([tim[k]["total_steps"] for k in keys]))
+    walls = [tim[k].get("elapsed_s") for k in keys]
+    wall = None if any(w is None for w in walls) else float(np.mean(walls))
+    return steps, wall
+
+
 def load_from_scratch_budget():
     g_sp = np.load(REPO / "work/full/corpusA/cache/g_split.npy")
     s_g = np.load(REPO / "work/full/corpusA/cache/s_graph.npy")
     n_a = int((g_sp[s_g] == 1).sum())
     yld = json.loads((EVAL_FINAL / "metadata/active_yield_stats.json").read_text())
     tim = json.loads((EVAL_FINAL / "metadata/training_timings.json").read_text())
+    unif_steps = [tim[f"ours_uniform_n6_seed{s}"]["total_steps"] for s in (0, 1, 2)]
     fs_steps = [tim[f"from_scratch_active_025x_seed{s}"]["total_steps"] for s in (0, 1, 2)]
     fs_wall = [tim[f"from_scratch_active_025x_seed{s}"]["elapsed_s"] for s in (0, 1, 2)]
+    rnd_steps = [tim[f"from_scratch_random_025x_seed{s}"]["total_steps"] for s in (0, 1, 2)]
+    rnd_wall = [tim[f"from_scratch_random_025x_seed{s}"]["elapsed_s"] for s in (0, 1, 2)]
+    ft_steps = [tim[f"unified_seed{s}"]["total_steps"] for s in (0, 1, 2)]
+    ft_wall = [tim[f"unified_seed{s}"]["elapsed_s"] for s in (0, 1, 2)]
     return {
         "n_a": n_a,
         "n_act": yld["from_scratch_active_025x"]["n_train"],
@@ -1060,15 +1088,19 @@ def load_from_scratch_budget():
         "n_ft": n_a + yld["n8_active_round1"]["n_train"] + yld["n8_active_round2"]["n_train"],
         "act_meta": yld["from_scratch_active_025x"],
         "rnd_meta": yld["from_scratch_random_025x"],
+        "unif_steps_mean": float(np.mean(unif_steps)),
         "act_steps_all": fs_steps,
         "act_steps_mean": float(np.mean(fs_steps)),
         "act_train_s_all": fs_wall,
         "act_train_s_mean": float(np.mean(fs_wall)),
-        "rnd_steps": tim["from_scratch_random_025x_seed0"]["total_steps"],
-        "rnd_train_s": tim["from_scratch_random_025x_seed0"]["elapsed_s"],
+        "rnd_steps_all": rnd_steps,
+        "rnd_steps_mean": float(np.mean(rnd_steps)),
+        "rnd_train_s_all": rnd_wall,
+        "rnd_train_s_mean": float(np.mean(rnd_wall)),
         "scorer_steps": tim["from_scratch_scorer_round0"]["total_steps"] + tim["from_scratch_scorer_round1"]["total_steps"],
-        "ft_steps": 120000 + tim["unified_seed0"]["total_steps"],
-        "ft_train_s": tim["unified_seed0"]["elapsed_s"],
+        "ft_steps_mean": float(np.mean(ft_steps)),
+        "ft_total_steps_mean": float(np.mean(unif_steps) + np.mean(ft_steps)),
+        "ft_train_s_mean": float(np.mean(ft_wall)),
     }
 
 
@@ -1094,7 +1126,7 @@ def plot_figS1():
 
     # Row 1: Budget & Yield
     ax_a1, ax_a2, ax_a3 = fig.add_subplot(gs[0, 0]), fig.add_subplot(gs[0, 1]), fig.add_subplot(gs[0, 2])
-    y_lbls = ["Ours (Uniform\n1.0×, n≤6, 3s)", "From-Scratch\n0.25× Random\n(seed 0)", "From-Scratch\n0.25× Active+IB\n(3-seed ens)"]
+    y_lbls = ["Ours (Uniform\n1.0×, n≤6, 3s)", "From-Scratch\n0.25× Random+IB\n(3-seed ens)", "From-Scratch\n0.25× Active+IB\n(3-seed ens)"]
     yp = np.arange(3)
     cols = [C_UNIF, C_RAND, C_FS]
 
@@ -1115,23 +1147,22 @@ def plot_figS1():
                    color=(C_FS if i == 2 else INK))
     panel_label(ax_a1, "a", x=-0.32, y=1.18)
 
-    st_v = [120.0, bud["rnd_steps"] / 1e3, bud["act_steps_mean"] / 1e3]
+    st_v = [bud["unif_steps_mean"] / 1e3, bud["rnd_steps_mean"] / 1e3, bud["act_steps_mean"] / 1e3]
     sc_k = bud["scorer_steps"] / 1e3
     ax_a2.barh(yp, st_v, height=0.56, color=cols, edgecolor="white", lw=0.4)
     ax_a2.barh([2], [sc_k], left=[st_v[2]], height=0.56, color="#A8DDB5", edgecolor=C_FS, lw=0.5, hatch="////")
     ax_a2.set_yticks(yp)
     ax_a2.set_yticklabels(["", "", ""])
     ax_a2.invert_yaxis()
-    ax_a2.set_xlim(0, 238)
+    ax_a2.set_xlim(0, max(238.0, (st_v[2] + sc_k) * 1.9))
     ax_a2.set_xlabel("Optimizer steps / seed (×10³)")
     ax_a2.set_title("Compute Budget (Seeds 0–2)", fontweight="bold", pad=4)
     ax_a2.grid(axis="x", color=GRID, lw=0.5)
     ax_a2.set_axisbelow(True)
-    pct_s = 100.0 * (1.0 - bud["act_steps_mean"] / bud["rnd_steps"])
     notes = [
-        "120k (Standard)",
-        f"120k ({bud['rnd_train_s']/60:.0f}m)",
-        f"{st_v[2]:.1f}k/seed (−{pct_s:.0f}%)\nmean {bud['act_train_s_mean']/60:.0f}m +30k sc.",
+        f"{st_v[0]:.0f}k/seed (Standard)",
+        f"{st_v[1]:.1f}k/seed ({bud['rnd_train_s_mean']/60:.0f}m)",
+        f"{st_v[2]:.1f}k/seed (+{sc_k:.0f}k sc.)\nmean {bud['act_train_s_mean']/60:.0f}m",
     ]
     for i, nt in enumerate(notes):
         xt = (st_v[i] + sc_k + 4.0) if i == 2 else (st_v[i] + 4.0)
@@ -1155,12 +1186,12 @@ def plot_figS1():
         ax_a3.text(i + 0.18, av + 1.0, f"{av/rv:.1f}×", ha="center", va="bottom",
                    fontsize=4.7, fontweight="bold", color=C_FS)
 
-    # Rows 2 & 3: Synthetic Generalization (R=0, R=15) — Full 3-Seed 0.25x Ensemble
+    # Rows 2 & 3: Synthetic Generalization (R=0, R=15) — Full 3-Seed 0.25x Ensembles
     s_grps = [("train", "Train\n(6g)"), ("6p6", "6+6\n(12g)"), ("unseen", "Unseen\nPairs"),
               ("dags", "Multi-SCC\nDAGs"), ("pairs_7_8", "Pairs\n(n=7,8)"), ("scc_9_10", "SCC\n9–10*")]
     bar_arms = [
         ("ours_uniform_n6_ens", C_UNIF),
-        ("from_scratch_random_025x_seed0", C_RAND),
+        ("from_scratch_random_025x_ens", C_RAND),
         ("from_scratch_active_025x_ens", C_FS),
     ]
     xg = np.arange(len(s_grps))
@@ -1185,7 +1216,7 @@ def plot_figS1():
                     markerfacecolor="white", markeredgecolor=C_ACT8, markeredgewidth=0.85, zorder=5)
             for gi, (gk, _) in enumerate(s_grps):
                 sg = _fs_sig(rep["paired_synthetic"][rk][gk]["ens025_vs_uniform1x_ens"],
-                             rep["paired_synthetic"][rk][gk]["ens025_vs_random025_s0"], mk)
+                             rep["paired_synthetic"][rk][gk]["ens025_vs_random025_ens"], mk)
                 if sg:
                     ty = max(rep["synthetic"][rk][gk]["from_scratch_active_025x_ens"][mk]["hi"], ref_v[gi])
                     ax.text(gi + bw, min(ty + 0.018, 1.02), sg, ha="center", va="bottom",
@@ -1207,9 +1238,9 @@ def plot_figS1():
     # Row 4: Zero-Shot Biological Transfer (R=0 bars + R=15 open circles)
     bio_p = [
         ("real_grn", "real_scc_2_6", "84 Real GRNs: SCC 2–6 (57)",
-         [("count", "Count\nExact"), ("fp_hd", "Position\nFP-HD"), ("stab_acc", "Stability\nAcc")], False),
+         [("count", "Count\nExact"), ("fp_hd", "Position\nRecall"), ("stab_acc", "Stability\nAcc")], False),
         ("real_grn", "real_scc_7_10", "84 Real GRNs: SCC 7–10 (27)",
-         [("count", "Count\nExact"), ("fp_hd", "Position\nFP-HD"), ("stab_acc", "Stability\nAcc")], True),
+         [("count", "Count\nExact"), ("fp_hd", "Position\nRecall"), ("stab_acc", "Stability\nAcc")], True),
         ("racipe", "pooled_all", "RACIPE Cell-Fate (4,000 models)",
          [("count", "Count\nExact"), ("recall", "FP\nRecall"), ("stable_recall", "Stable\nRecall")], False),
     ]
@@ -1234,7 +1265,7 @@ def plot_figS1():
                 markerfacecolor="white", markeredgecolor=C_ACT8, markeredgewidth=0.9, zorder=6)
         for mi, (mk, _) in enumerate(mlist):
             sg = _fs_sig(rep["paired_" + src]["0"][gkey]["ens025_vs_uniform1x_ens"],
-                         rep["paired_" + src]["0"][gkey]["ens025_vs_random025_s0"], mk)
+                         rep["paired_" + src]["0"][gkey]["ens025_vs_random025_ens"], mk)
             ty = max(rep[src]["15"][gkey]["from_scratch_active_025x_ens"][mk]["val"],
                      rep[src]["0"][gkey]["from_scratch_active_025x_ens"][mk]["hi"], ref_v[mi])
             if sg:
@@ -1251,7 +1282,7 @@ def plot_figS1():
 
     handles = [
         Patch(facecolor=C_UNIF, edgecolor="white", label="Ours (Uniform 1.0× Data, n≤6, 3-seed)"),
-        Patch(facecolor=C_RAND, edgecolor="white", label="From-Scratch 0.25× Random (n≤8, seed 0)"),
+        Patch(facecolor=C_RAND, edgecolor="white", label="From-Scratch 0.25× Random+IB (n≤8, 3-seed)"),
         Patch(facecolor=C_FS, edgecolor="white", label="Ours (From-Scratch 0.25× Active+IB, 3-seed)"),
         Line2D([0], [0], marker="D", color="none", markerfacecolor="white",
                markeredgecolor=C_ACT8, markeredgewidth=0.9, markersize=3.8, label="Ours (Full, 1.18×, 3-seed Ref.)"),
@@ -1260,7 +1291,7 @@ def plot_figS1():
     ]
     fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.51, 0.992), ncol=3, fontsize=5.0)
     fig.text(0.50, 0.008,
-             "3-seed 0.25× From-Scratch ensemble (seeds 0, 1, 2; strictly random init, 568,490 systems, 87.6k steps/seed). * p < 0.05 vs. Ours (Uniform 1.0×, 3-seed); † p < 0.05 vs. 0.25× Random (seed 0).",
+             f"3-seed 0.25× From-Scratch ensemble (seeds 0–2; {bud['n_act']:,} systems, {bud['act_steps_mean']/1e3:.1f}k steps/seed + {sc_k:.0f}k scorer steps). * p < 0.05 vs. Uniform 1.0× (3-seed); † p < 0.05 vs. 0.25× Random+IB (3-seed).",
              ha="center", va="bottom", fontsize=4.75, color=INK2)
     save_fig(fig, FIG_DIR / "figS1_from_scratch_efficiency")
 
@@ -1424,8 +1455,13 @@ def plot_figS3():
         ax.grid(color=GRID, lw=0.5, which="major")
         ax.set_axisbelow(True)
 
-        # Compute & draw exact Pareto frontier (minimize median_ms, maximize yk)
-        pts = [(st[m]["median_ms"], st[m][yk], m) for m, *_ in pareto_methods]
+        # Compute & draw exact Pareto frontier across primary + step-sweep arms
+        sweep_chains = (
+            (["log_newton_dag_16", "log_newton_dag_16_s30", "log_newton_dag_16_s60", "log_newton_dag_16_s200"], C_RN_D16, "D"),
+            (["log_newton_dag_64", "log_newton_dag_64_s30", "log_newton_dag_64_s60", "log_newton_dag_64_s200"], C_RN_D64, "^"),
+        )
+        all_keys = [m for m, *_ in pareto_methods] + [k for ch, _, _ in sweep_chains for k in ch[1:] if k in st]
+        pts = [(st[m]["median_ms"], st[m][yk], m) for m in all_keys]
         pts.sort(key=lambda t: t[0])
         front_x, front_y = [], []
         best_y = -1.0
@@ -1436,6 +1472,14 @@ def plot_figS3():
                 best_y = py
         ax.plot(front_x, front_y, color=C_OURS_R15, lw=1.1, ls="--", alpha=0.65, zorder=2)
 
+        for ch, col, mkr in sweep_chains:
+            present = [k for k in ch if k in st]
+            if len(present) > 1:
+                ax.plot([st[k]["median_ms"] for k in present], [st[k][yk] for k in present],
+                        color=col, lw=0.75, ls=":", alpha=0.8, zorder=3)
+                ax.scatter([st[k]["median_ms"] for k in present[1:]], [st[k][yk] for k in present[1:]],
+                           facecolor="white", edgecolor=col, marker=mkr, s=20, linewidth=0.75, zorder=4)
+
         for mk, lbl, col, mkr, sz, is_ours in pareto_methods:
             x = st[mk]["median_ms"]
             y = st[mk][yk]
@@ -1443,27 +1487,31 @@ def plot_figS3():
             ew = 0.55 if is_ours else 0.35
             ax.scatter([x], [y], color=col, marker=mkr, s=sz, edgecolor=ec, linewidth=ew, zorder=5 if is_ours else 4)
 
-        # Clean selective callout annotations without clutter
+        o1 = st["ours_1s_r15"]
+        fg = st["gpu_newton_dag_full"]
+        spd = fg["median_ms"] / max(o1["median_ms"], 1e-9)
         if tkey == "test_6p6":
-            ax.annotate("Ours 1s R=15\n(18.7ms, 0.87)", xy=(st["ours_1s_r15"]["median_ms"], st["ours_1s_r15"][yk]),
-                        xytext=(15.5, 0.96), ha="center", fontsize=4.3, fontweight="bold", color=C_OURS_R15,
+            ax.annotate(f"Ours 1s R=15\n({o1['median_ms']:.1f}ms, {o1[yk]:.2f})",
+                        xy=(o1["median_ms"], o1[yk]), xytext=(15.5, 0.96),
+                        ha="center", fontsize=4.3, fontweight="bold", color=C_OURS_R15,
                         arrowprops=dict(arrowstyle="->", color=C_OURS_R15, lw=0.6))
-            ax.text(0.97, 0.06, f"HomotopyCont.jl:\n{hc_6p6_s/1000:.0f}ks CPU\n(~10⁷× slower)",
+            ax.text(0.97, 0.06, f"HomotopyCont.jl:\n{hc_6p6_s/1000:.0f}ks CPU\n(~{hc_6p6_s/(o1['median_ms']*1e-3):.0e}× slower)",
                     transform=ax.transAxes, ha="right", va="bottom", fontsize=4.2, color=INK2,
                     bbox=dict(boxstyle="round,pad=0.18", fc="#F5F5F7", ec=RULE, lw=0.45))
         elif tkey == "test_dag_diamond3333":
-            ax.annotate("Ours 1s R=15\n(34.5ms, 0.83)\n3.5× vs Full DAG",
-                        xy=(st["ours_1s_r15"]["median_ms"], st["ours_1s_r15"][yk]),
-                        xytext=(24.0, 0.94), ha="center", fontsize=4.2, fontweight="bold", color=C_OURS_R15,
+            ax.annotate(f"Ours 1s R=15\n({o1['median_ms']:.1f}ms, {o1[yk]:.2f})\n{spd:.1f}× vs Full DAG",
+                        xy=(o1["median_ms"], o1[yk]), xytext=(24.0, 0.94),
+                        ha="center", fontsize=4.2, fontweight="bold", color=C_OURS_R15,
                         arrowprops=dict(arrowstyle="->", color=C_OURS_R15, lw=0.6))
         else:
-            ax.annotate("Ours 1s R=15\n(33.2ms, 0.42)\n9.7× vs Full DAG",
-                        xy=(st["ours_1s_r15"]["median_ms"], st["ours_1s_r15"][yk]),
-                        xytext=(24.0, 0.54), ha="center", fontsize=4.2, fontweight="bold", color=C_OURS_R15,
+            ax.annotate(f"Ours 1s R=15\n({o1['median_ms']:.1f}ms, {o1[yk]:.2f})\n{spd:.1f}× vs Full DAG",
+                        xy=(o1["median_ms"], o1[yk]), xytext=(24.0, 0.54),
+                        ha="center", fontsize=4.2, fontweight="bold", color=C_OURS_R15,
                         arrowprops=dict(arrowstyle="->", color=C_OURS_R15, lw=0.6))
 
+        xmax = max(900.0, 1.45 * max(st[m]["median_ms"] for m in all_keys))
         ax.set_xscale("log")
-        ax.set_xlim(5.0, 900.0)
+        ax.set_xlim(5.0, xmax)
         ax.set_ylim(-0.04, 1.07 if tkey != "racipe_shin" else 0.72)
         ax.set_xlabel("Median GPU latency (ms / case, log)")
         ax.set_title(title, fontweight="bold", pad=4)
@@ -1651,6 +1699,8 @@ def plot_figS4():
 # ---------------------------------------------------------------------------
 def build_all_tables():
     tim = json.loads((EVAL_FINAL / "metadata/training_timings.json").read_text())
+    yld = json.loads((EVAL_FINAL / "metadata/active_yield_stats.json").read_text())
+    bud = load_from_scratch_budget()
 
     # 1. Table 1: External Baselines vs. Ours (Standard Pairs/DAGs + Unseen SCC Sizes)
     t1_arms = [
@@ -1668,6 +1718,7 @@ def build_all_tables():
     ]
     g_a = [("train", "Train"), ("4p4", "4+4"), ("5p5", "5+5"), ("6p6", "6+6"), ("unseen", "Unseen Pairs"), ("dags", "Multi-SCC DAGs")]
     g_b = [("scc_7_8", "SCC 7--8"), ("pairs_7_8", "Pairs ($n{=}7,8$)"), ("scc_9_10", "SCC 9--10$^*$"), ("9p3", "9+3$^*$")]
+    t1_mks = ("count", "set_exact", "fp_hd", "stab_acc")
 
     rows1 = []
     for aid, R, _, disp in t1_arms:
@@ -1675,8 +1726,8 @@ def build_all_tables():
             st = eval_single(aid, gk, R)
             st3 = eval_single(aid, gk, R, k3_only=True)
             row = {"method": disp, "R": R, "benchmark": gl.replace("$^*$", "*").replace("$n{=}7,8$", "n=7,8").replace("--", "-"),
-                   "N": st["n"], "N_k3": st3["n"]}
-            for mk, _ in METRICS:
+                   "N": st["n"], "N_k3": st3["n"], "majority": f"{st['majority']:.4f}"}
+            for mk in t1_mks:
                 v, lo, hi = st[mk]
                 row[mk], row[f"{mk}_lo"], row[f"{mk}_hi"] = f"{v:.4f}", f"{lo:.4f}", f"{hi:.4f}"
                 row[f"{mk}_k3"] = f"{st3[mk][0]:.4f}"
@@ -1689,7 +1740,7 @@ def build_all_tables():
     def fmt_t1(aid, R, gk, bests, ref_arm=("log_newton_dag_16", 15)):
         st = eval_single(aid, gk, R)
         parts = []
-        for mk, _ in METRICS:
+        for mk in t1_mks:
             v = st[mk][0]
             s = f"{v:.3f}"
             if s == f"{bests[(gk, mk)]:.3f}":
@@ -1700,13 +1751,15 @@ def build_all_tables():
             parts.append(s)
         return "/".join(parts)
 
-    best_a = {(gk, mk): max(eval_single(a, gk, R)[mk][0] for a, R, _, _ in t1_arms) for gk, _ in g_a for mk, _ in METRICS}
-    best_b = {(gk, mk): max(eval_single(a, gk, R)[mk][0] for a, R, _, _ in t1_arms) for gk, _ in g_b for mk, _ in METRICS}
+    best_a = {(gk, mk): max(eval_single(a, gk, R)[mk][0] for a, R, _, _ in t1_arms) for gk, _ in g_a for mk in t1_mks}
+    best_b = {(gk, mk): max(eval_single(a, gk, R)[mk][0] for a, R, _, _ in t1_arms) for gk, _ in g_b for mk in t1_mks}
+    maj_u = eval_single("ours_full_ens", "unseen", 0)["majority"]
+    maj_d = eval_single("ours_full_ens", "dags", 0)["majority"]
 
     tex1 = [
-        "% Auto-generated by paper/figures.py. External baselines vs. Ours (Count / FP-HD / Stability).",
-        "\\begin{table*}[t]", "\\centering", "\\scriptsize", "\\setlength{\\tabcolsep}{3.0pt}",
-        "\\caption{External baselines vs.\\ CoFix-GRN (Ours) on standard SCC pairs and multi-SCC DAGs (Panel~A) and large/strictly unseen SCC sizes (Panel~B). Entries report Count Exact / Position FP-HD / Stability Accuracy. Every numerical baseline uses identical \\texttt{make\\_seeds}, float64 damped log-space relative Newton ($R=15$), and exact Jacobian eigenvalues. Sizes marked $^*$ ($n=9,10$) never appear in training. Bold: best per column; $^*$: 95\\% paired CI $>0$ vs.\\ matched-budget Rnd Log-Newton DAG (16-seed, $R=15$). Always-1 Prior count exact: 0.476 on Unseen Pairs, 0.394 on DAGs.}",
+        "% Auto-generated by paper/figures.py. External baselines vs. Ours (Count / Set / PosRec / Stability).",
+        "\\begin{table*}[t]", "\\centering", "\\scriptsize", "\\setlength{\\tabcolsep}{2.4pt}",
+        f"\\caption{{External baselines vs.\\ CoFix-GRN (Ours) on standard SCC pairs and multi-SCC DAGs (Panel~A) and large/strictly unseen SCC sizes (Panel~B). Entries report Count Exact / Set Exact / Position Recall (0.5 decades) / Stability Accuracy (and Count / Set / Position Recall for $k\\ge 3$). Every numerical baseline uses identical \\texttt{{make\\_seeds}}, float64 damped log-space relative Newton ($R=15$), and exact Jacobian eigenvalues. Sizes marked $^*$ ($n=9,10$) never appear in training. Bold: best per column; $^*$: 95\\% paired CI $>0$ vs.\\ matched-budget Rnd Log-Newton DAG (16-seed, $R=15$). Always-1 Prior count exact: {maj_u:.3f} on Unseen Pairs, {maj_d:.3f} on DAGs.}}",
         "\\label{tab:main_benchmarks}",
         "\\begin{tabular}{@{}lcccccc@{}}", "\\toprule",
         "\\multicolumn{7}{l}{\\textbf{Panel A: Standard Synthetic Pairs \\& Multi-SCC DAGs}} \\\\", "\\midrule",
@@ -1718,7 +1771,7 @@ def build_all_tables():
         tex1.append(f"{ltx} & " + " & ".join(fmt_t1(aid, R, gk, best_a) for gk, _ in g_a) + " \\\\")
     tex1 += [
         "\\midrule",
-        "\\multicolumn{7}{l}{\\textbf{Panel B: Large ($n=7,8$) \\& Strictly Unseen ($n=9^*,10^*$) SCC Benchmarks (with $k\\ge 3$ Multistable Count)}} \\\\", "\\midrule",
+        "\\multicolumn{7}{l}{\\textbf{Panel B: Large ($n=7,8$) \\& Strictly Unseen ($n=9^*,10^*$) SCC Benchmarks (with $k\\ge 3$ Multistable)}} \\\\", "\\midrule",
         "Method & SCC 7--8 & Pairs ($n{=}7,8$) & SCC 9--10$^*$ & 9+3$^*$ & SCC 9--10$^*$ ($k{\\ge}3$) & 9+3$^*$ ($k{\\ge}3$) \\\\", "\\midrule",
     ]
     for idx, (aid, R, ltx, _) in enumerate(t1_arms):
@@ -1727,7 +1780,10 @@ def build_all_tables():
         c_main = [fmt_t1(aid, R, gk, best_b) for gk, _ in g_b]
         k3_910 = eval_single(aid, "scc_9_10", R, k3_only=True)
         k3_9p3 = eval_single(aid, "9p3", R, k3_only=True)
-        c_k3 = [f"{k3_910['count'][0]:.3f}/{k3_910['fp_hd'][0]:.3f}", f"{k3_9p3['count'][0]:.3f}/{k3_9p3['fp_hd'][0]:.3f}"]
+        c_k3 = [
+            f"{k3_910['count'][0]:.3f}/{k3_910['set_exact'][0]:.3f}/{k3_910['fp_hd'][0]:.3f}",
+            f"{k3_9p3['count'][0]:.3f}/{k3_9p3['set_exact'][0]:.3f}/{k3_9p3['fp_hd'][0]:.3f}",
+        ]
         tex1.append(f"{ltx} & " + " & ".join(c_main + c_k3) + " \\\\")
     tex1 += ["\\bottomrule", "\\end{tabular}", "\\end{table*}"]
     (RES_DIR / "table1_main_benchmarks.tex").write_text("\n".join(tex1) + "\n")
@@ -1752,6 +1808,13 @@ def build_all_tables():
         ("scc_7_10", "GRN SCC 7-10 (27)", [r["name"] for r in rrows if 7 <= int(r["max_scc"]) <= 10]),
         ("scc_9_10", "GRN SCC 9-10* (15)", [r["name"] for r in rrows if int(r["max_scc"]) in (9, 10)]),
     ]
+    rac_bench_specs = (
+        ("all", ["krumsiek2011", "shin2025"], "RACIPE Pooled All (4,000)"),
+        ("all", ["krumsiek2011"], "RACIPE Krumsiek All (2,000)"),
+        ("all", ["shin2025"], "RACIPE Shin All (2,000)"),
+        ("matched", ["krumsiek2011"], "RACIPE Krumsiek Matched"),
+        ("matched", ["shin2025"], "RACIPE Shin Matched"),
+    )
     rows2 = []
     for atag, R, _, disp in bio_arms:
         for gk, gl, nms in r_grps:
@@ -1761,23 +1824,18 @@ def build_all_tables():
             pd = boot_real(da, dref) if atag in ("ours_full", "from_scratch_active_025x_ens") else None
             rows2.append({
                 "suite": "Real GRNs", "benchmark": gl, "R": R, "method": disp,
-                "metric1": f"{st['count'][0]:.4f}", "metric2": f"{st['fp_hd'][0]:.4f}", "metric3": f"{st['stab_acc'][0]:.4f}",
+                "metric1": f"{st['count'][0]:.4f}", "set_exact": f"{st['set_exact'][0]:.4f}",
+                "metric2": f"{st['fp_hd'][0]:.4f}", "metric3": f"{st['stab_acc'][0]:.4f}",
                 "sig_vs_d16": "".join(str(int(pd[k][1] > 0)) for k in ("count", "fp_hd", "stab_acc")) if pd else "000",
             })
-        for sub, nets, gl in (
-            ("all", ["krumsiek2011", "shin2025"], "RACIPE Pooled All (4,000)"),
-            ("all", ["krumsiek2011"], "RACIPE Krumsiek All (2,000)"),
-            ("all", ["shin2025"], "RACIPE Shin All (2,000)"),
-            ("matched", ["krumsiek2011"], "RACIPE Krumsiek Matched"),
-            ("matched", ["shin2025"], "RACIPE Shin Matched"),
-        ):
+        for sub, nets, gl in rac_bench_specs:
             da = load_racipe_arrays(atag, sub, R, nets)
             dref = load_racipe_arrays("log_newton_dag_16", sub, 15, nets)
             st = boot_racipe(da, dref)
             rows2.append({
                 "suite": "RACIPE", "benchmark": gl, "R": R, "method": disp,
-                "metric1": f"{st['count']['val']:.4f}", "metric2": f"{st['recall']['val']:.4f}",
-                "metric3": f"{st['stable_recall']['val']:.4f}",
+                "metric1": f"{st['count']['val']:.4f}", "set_exact": f"{st['set_exact']['val']:.4f}",
+                "metric2": f"{st['recall']['val']:.4f}", "metric3": f"{st['stable_recall']['val']:.4f}",
                 "sig_vs_d16": "".join(str(int(st[k]["ci_lo"] > 0)) for k in ("count", "recall", "stable_recall"))
                 if atag in ("ours_full", "from_scratch_active_025x_ens") else "000",
             })
@@ -1785,6 +1843,49 @@ def build_all_tables():
         w = csv.DictWriter(fh, fieldnames=list(rows2[0].keys()))
         w.writeheader()
         w.writerows(rows2)
+
+    # Step-sweep CSV for Random Log-Newton DAG (16 and 64 seeds at 15, 30, 60, 200 steps)
+    rows_sw = []
+    for B in (16, 64):
+        for steps in (15, 30, 60, 200):
+            arm = f"log_newton_dag_{B}" if steps == 15 else f"log_newton_dag_{B}_s{steps}"
+            for gk, gl in g_a + g_b:
+                st = eval_single(arm, gk, steps)
+                st3 = eval_single(arm, gk, steps, k3_only=True)
+                rows_sw.append({
+                    "domain": "Synthetic", "budget": B, "steps": steps,
+                    "benchmark": gl.replace("$^*$", "*").replace("$n{=}7,8$", "n=7,8").replace("--", "-"),
+                    "N": st["n"], "N_k3": st3["n"],
+                    "count": f"{st['count'][0]:.4f}", "set_exact": f"{st['set_exact'][0]:.4f}",
+                    "pos_recall": f"{st['fp_hd'][0]:.4f}", "stab": f"{st['stab_acc'][0]:.4f}",
+                    "count_k3": f"{st3['count'][0]:.4f}", "set_exact_k3": f"{st3['set_exact'][0]:.4f}",
+                    "pos_recall_k3": f"{st3['fp_hd'][0]:.4f}", "stab_k3": f"{st3['stab_acc'][0]:.4f}",
+                })
+            for _, gl, nms in r_grps:
+                da = load_real_arrays(arm, steps, nms)
+                st = boot_real(da)
+                rows_sw.append({
+                    "domain": "Real GRNs", "budget": B, "steps": steps, "benchmark": gl,
+                    "N": int(da["n_gt"].size), "N_k3": "",
+                    "count": f"{st['count'][0]:.4f}", "set_exact": f"{st['set_exact'][0]:.4f}",
+                    "pos_recall": f"{st['fp_hd'][0]:.4f}", "stab": f"{st['stab_acc'][0]:.4f}",
+                    "count_k3": "", "set_exact_k3": "", "pos_recall_k3": "", "stab_k3": "",
+                })
+            for sub, nets, gl in rac_bench_specs:
+                da = load_racipe_arrays(arm, sub, steps, nets)
+                st = boot_racipe(da)
+                rows_sw.append({
+                    "domain": "RACIPE", "budget": B, "steps": steps, "benchmark": gl,
+                    "N": int(da["n_gt"].size), "N_k3": "",
+                    "count": f"{st['count']['val']:.4f}", "set_exact": f"{st['set_exact']['val']:.4f}",
+                    "pos_recall": f"{st['recall']['val']:.4f}", "stab": f"{st['stable_recall']['val']:.4f}",
+                    "count_k3": "", "set_exact_k3": "", "pos_recall_k3": "", "stab_k3": "",
+                })
+    with open(RES_DIR / "step_sweep.csv", "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(rows_sw[0].keys()))
+        w.writeheader()
+        w.writerows(rows_sw)
+    print(f"wrote {RES_DIR / 'step_sweep.csv'}", flush=True)
 
     idx2 = {(r["benchmark"], r["R"], r["method"]): r for r in rows2}
     col_specs = [
@@ -1800,7 +1901,7 @@ def build_all_tables():
     tex2 = [
         "% Auto-generated by paper/figures.py. Zero-shot biological transfer (External baselines vs. Ours).",
         "\\begin{table*}[t]", "\\centering", "\\scriptsize", "\\setlength{\\tabcolsep}{2.8pt}",
-        "\\caption{Zero-shot transfer to 84 published biological GRNs (4,200 draws; Count / FP-HD / Stability) and 4,000 certified RACIPE cell-fate circuits (Count / Total FP Recall / Stable Attractor Recall). Zero biological networks appear in training. Bold: best per column; $^*$: 95\\% paired CI $>0$ vs.\\ matched-budget Rnd Log-Newton DAG (16-seed, $R=15$).}",
+        "\\caption{Zero-shot transfer to 84 published biological GRNs (4,200 draws; Count / Position Recall / Stability) and 4,000 certified RACIPE cell-fate circuits (Count / Total FP Recall / Stable Attractor Recall). Zero biological networks appear in training. Bold: best per column; $^*$: 95\\% paired CI $>0$ vs.\\ matched-budget Rnd Log-Newton DAG (16-seed, $R=15$).}",
         "\\label{tab:bio_transfer}",
         "\\begin{tabular}{@{}lccccccc@{}}", "\\toprule",
         "Method & " + " & ".join(h for _, h in col_specs) + " \\\\", "\\midrule",
@@ -1826,74 +1927,106 @@ def build_all_tables():
     (RES_DIR / "table2_biological_transfer.tex").write_text("\n".join(tex2) + "\n")
     print(f"wrote {RES_DIR / 'table2_biological_transfer.csv'} and .tex", flush=True)
 
-    # 3. Table S1: Isolated Component & Zero-Retraining Decoding Ablations
-    fs_steps_mean = int(round(np.mean([tim[f"from_scratch_active_025x_seed{s}"]["total_steps"] for s in (0, 1, 2)])))
-    fs_time_mean = np.mean([tim[f"from_scratch_active_025x_seed{s}"]["elapsed_s"] for s in (0, 1, 2)]) / 60.0
+    # 3. Table S1: Isolated Component & Zero-Retraining Decoding Ablations (3-seed ensembles)
+    def fmt_st(val):
+        return f"{int(round(val)):,}"
+
+    def fmt_wall(val):
+        return "—" if val is None else f"{val/60.0:.1f}m"
+
+    st_unif, t_unif = timing_stats(tim, [f"ours_uniform_n6_seed{s}" for s in (0, 1, 2)])
+    st_r6, t_r6 = timing_stats(tim, [f"ours_random_n6_seed{s}" for s in (0, 1, 2)])
+    st_a6, t_a6 = timing_stats(tim, [f"ours_active_n6_seed{s}" for s in (0, 1, 2)])
+    st_ib6, t_ib6 = timing_stats(tim, [f"ours_active_ib_n6_seed{s}" for s in (0, 1, 2)])
+    st_r8, t_r8 = timing_stats(tim, [f"ours_random_n8_seed{s}" for s in (0, 1, 2)])
+    st_a8, t_a8 = timing_stats(tim, [f"ours_active_n8_seed{s}" for s in (0, 1, 2)])
+    st_ib8, t_ib8 = timing_stats(tim, [f"ours_active_ib_n8_seed{s}" for s in (0, 1, 2)])
+    st_cal8, t_cal8 = timing_stats(tim, [f"ours_active_n8_calib_seed{s}" for s in (0, 1, 2)])
+    st_full, t_full = timing_stats(tim, [f"unified_seed{s}" for s in (0, 1, 2)])
+    st_fsr, t_fsr = timing_stats(tim, [f"from_scratch_random_025x_seed{s}" for s in (0, 1, 2)])
+    st_fsa, t_fsa = timing_stats(tim, [f"from_scratch_active_025x_seed{s}" for s in (0, 1, 2)])
+    pct_ib6 = 100.0 * (st_ib6 - st_a6) / st_a6
+    pct_ib8 = 100.0 * (st_ib8 - st_a8) / st_a8
+    b_a = f"{bud['n_a']/1e6:.2f}M"
+    b_r6 = f"+{yld['n6_random_400k']['n_train']//1000}k"
+    b_a6 = f"+{yld['n6_active_400k']['n_train']//1000}k"
+    b_r8 = f"+{yld['n8_random_matched']['n_train']//1000}k"
+    b_a8 = f"+{yld['n8_active_matched']['n_train']//1000}k"
+    b_fsr = f"{bud['n_rnd']//1000}k"
+    b_fsa = f"{bud['n_act']//1000}k"
+    sc_steps = int(bud["scorer_steps"])
+
     abl_sections = [
         ("Ablation 1: Step-by-Step Internal Progression (3-Seed Ensembles, R=0)", [
-            ("ours_no_count_head_ens", "Ours w/o Count Head (threshold decoding, 3-seed)", "2.31M", "120,000", "—"),
-            ("ours_uniform_n6_ens", "Ours (Uniform, n<=6, 3-seed)", "2.31M", "120,000", "—"),
-            ("ours_active_ib_n6_ens", "Ours (+ Active & InfoBatch, n<=6, 3-seed)", "+400k", "28,562", "19.0m"),
-            ("ours_active_n8_calib_ens", "Ours (+ Active n<=8 & Calib, 3-seed)", "+410k", "38,510", "28.8m"),
-            ("ours_full_ens", "Ours (Full: + L_inf & Rel-ODE, 3-seed)", "+410k", "38,708", "31.1m"),
+            ("ours_no_count_head_ens", "Ours w/o Count Head (threshold decoding, 3-seed)", b_a, fmt_st(st_unif), "0", fmt_wall(t_unif)),
+            ("ours_uniform_n6_ens", "Ours (Uniform, n<=6, 3-seed)", b_a, fmt_st(st_unif), "0", fmt_wall(t_unif)),
+            ("ours_active_ib_n6_ens", "Ours (+ Active & InfoBatch, n<=6, 3-seed)", b_a6, fmt_st(st_ib6), "0", fmt_wall(t_ib6)),
+            ("ours_active_n8_calib_ens", "Ours (+ Active n<=8 & Calib, 3-seed)", b_a8, fmt_st(st_cal8), "0", fmt_wall(t_cal8)),
+            ("ours_full_ens", "Ours (Full: + L_inf & Rel-ODE, 3-seed)", b_a8, fmt_st(st_full), "0", fmt_wall(t_full)),
         ]),
-        ("Ablation 2: Uniform Random vs. Power-SBAL Active (Matched Budget, seed=0)", [
-            ("ours_random_n6_seed0", "SCCNet FT + Random (400k, n<=6, Standard)", "+400k", f"{tim['root_ft_random_n6_seed0']['total_steps']:,}", f"{tim['root_ft_random_n6_seed0']['elapsed_s']/60:.1f}m"),
-            ("ours_active_n6_seed0", "SCCNet FT + Active (400k, n<=6, Standard)", "+400k", f"{tim['root_ft_active_n6_seed0']['total_steps']:,}", f"{tim['root_ft_active_n6_seed0']['elapsed_s']/60:.1f}m"),
-            ("ours_random_n8_seed0", "SCCNet FT + Random (420k, n<=8, Standard)", "+420k", f"{tim['root_ft_random_n8_seed0']['total_steps']:,}", f"{tim['root_ft_random_n8_seed0']['elapsed_s']/60:.1f}m"),
-            ("ours_active_ib_n8_seed0", "SCCNet FT + Active + InfoBatch (420k, n<=8)", "+420k", f"{tim['root_ft_active_infobatch_n8_seed0']['total_steps']:,}", f"{tim['root_ft_active_infobatch_n8_seed0']['elapsed_s']/60:.1f}m"),
+        ("Ablation 2: Uniform Random vs. Power-SBAL Active (Matched Budget, 3-seed)", [
+            ("ours_random_n6_ens", "SCCNet FT + Random (n<=6, Standard, 3-seed)", b_r6, fmt_st(st_r6), "0", fmt_wall(t_r6)),
+            ("ours_active_n6_ens", "SCCNet FT + Active (n<=6, Standard, 3-seed)", b_a6, fmt_st(st_a6), "0", fmt_wall(t_a6)),
+            ("ours_random_n8_ens", "SCCNet FT + Random (n<=8, Standard, 3-seed)", b_r8, fmt_st(st_r8), "0", fmt_wall(t_r8)),
+            ("ours_active_n8_ens", "SCCNet FT + Active (n<=8, Standard, 3-seed)", b_a8, fmt_st(st_a8), "0", fmt_wall(t_a8)),
+            ("from_scratch_random_025x_ens", "From-Scratch 0.25x Random+IB (n<=8, 3-seed)", b_fsr, fmt_st(st_fsr), "0", fmt_wall(t_fsr)),
+            ("from_scratch_active_025x_ens", "From-Scratch 0.25x Active+IB (n<=8, 3-seed)", b_fsa, fmt_st(st_fsa), f"{sc_steps:,}", fmt_wall(t_fsa)),
         ]),
-        ("Ablation 3: Standard Sampler vs. Dynamic Pruning (InfoBatch)", [
-            ("ours_active_n6_seed0", "SCCNet FT + Active (n<=6, Standard, seed=0)", "+400k", f"{tim['root_ft_active_n6_seed0']['total_steps']:,}", f"{tim['root_ft_active_n6_seed0']['elapsed_s']/60:.1f}m"),
-            ("ours_active_ib_n6_seed0", "SCCNet FT + Active (n<=6, InfoBatch, -20.6% steps)", "+400k", f"{tim['root_ft_active_infobatch_n6_seed0']['total_steps']:,}", f"{tim['root_ft_active_infobatch_n6_seed0']['elapsed_s']/60:.1f}m"),
-            ("from_scratch_random_025x_seed0", "From-Scratch 0.25x Random (Standard, seed=0)", "572k", f"{tim['from_scratch_random_025x_seed0']['total_steps']:,}", f"{tim['from_scratch_random_025x_seed0']['elapsed_s']/60:.1f}m"),
-            ("from_scratch_active_025x_ens", "From-Scratch 0.25x Active (InfoBatch, 3-seed mean, -27.0%)", "568k", f"{fs_steps_mean:,}", f"{fs_time_mean:.1f}m"),
+        ("Ablation 3: Standard Sampler vs. Dynamic Pruning (InfoBatch, 3-seed)", [
+            ("ours_active_n6_ens", "SCCNet FT + Active (n<=6, Standard, 3-seed)", b_a6, fmt_st(st_a6), "0", fmt_wall(t_a6)),
+            ("ours_active_ib_n6_ens", f"SCCNet FT + Active (n<=6, InfoBatch, {pct_ib6:+.1f}% steps, 3-seed)", b_a6, fmt_st(st_ib6), "0", fmt_wall(t_ib6)),
+            ("ours_active_n8_ens", "SCCNet FT + Active (n<=8, Standard, 3-seed)", b_a8, fmt_st(st_a8), "0", fmt_wall(t_a8)),
+            ("ours_active_ib_n8_ens", f"SCCNet FT + Active (n<=8, InfoBatch, {pct_ib8:+.1f}% steps, 3-seed)", b_a8, fmt_st(st_ib8), "0", fmt_wall(t_ib8)),
         ]),
-        ("Ablation 4: Standard Mean Loss vs. Worst-Gene (L_inf) & Relative-ODE Loss (Matched Data, seed=0)", [
-            ("mean_loss_n8_seed0", "Mean Loss (2-Rd Active n<=8 + InfoBatch + Calib)", "+410k", f"{tim['mean_loss_n8_seed0']['total_steps']:,}", f"{tim['mean_loss_n8_seed0']['elapsed_s']/60:.1f}m"),
-            ("ours_full_seed0", "+ Worst-Gene (L_inf) & Relative-ODE Loss", "+410k", f"{tim['unified_seed0']['total_steps']:,}", f"{tim['unified_seed0']['elapsed_s']/60:.1f}m"),
+        ("Ablation 4: Standard Mean Loss vs. Worst-Gene (L_inf) & Relative-ODE Loss (Matched Data, 3-seed)", [
+            ("ours_active_n8_calib_ens", "Mean Loss (2-Rd Active n<=8 + InfoBatch + Calib, 3-seed)", b_a8, fmt_st(st_cal8), "0", fmt_wall(t_cal8)),
+            ("ours_full_ens", "+ Worst-Gene (L_inf) & Relative-ODE Loss (3-seed)", b_a8, fmt_st(st_full), "0", fmt_wall(t_full)),
         ]),
     ]
     rows_s1 = []
     tex_s1 = [
         "% Auto-generated by paper/figures.py. Isolated component & zero-retraining decoding ablations.",
         "\\begin{table*}[t]", "\\centering", "\\scriptsize", "\\setlength{\\tabcolsep}{3.0pt}",
-        "\\caption{Isolated ablations separating internal method progression, Power-SBAL active generation, InfoBatch dynamic pruning, and Worst-Gene ($L_\\infty$) + Relative-ODE supervision ($R=0$, Panel~A), plus zero-retraining inference decoding ($R=0 \\to R=15$, Panel~B, Ours Full 3-seed). Entries: Count / FP-HD(Recall) / Stability(Stable Recall).}",
+        "\\caption{Isolated ablations separating internal method progression, Power-SBAL active generation, InfoBatch dynamic pruning, and Worst-Gene ($L_\\infty$) + Relative-ODE supervision ($R=0$, Panel~A, all 3-seed ensembles), plus zero-retraining inference decoding ($R=0 \\to R=15$, Panel~B, Ours Full 3-seed). Entries: Count / Position Recall / Stability (or Stable Recall).}",
         "\\label{tab:isolated_ablations}",
         "\\begin{tabular}{@{}lrrccccc@{}}", "\\toprule",
-        "\\multicolumn{8}{l}{\\textbf{Panel A: Internal Progression, Data Selection, Pruning \\& Loss Ablations ($R=0$)}} \\\\", "\\midrule",
-        "Configuration & Steps & GPU Time & Train & 6+6 & Unseen Pairs & Multi-SCC DAGs & SCC $9\\text{--}10^*$ \\\\", "\\midrule",
+        "\\multicolumn{8}{l}{\\textbf{Panel A: Internal Progression, Data Selection, Pruning \\& Loss Ablations ($R=0$, 3-Seed)}} \\\\", "\\midrule",
+        "Configuration & Steps/seed & GPU Time & Train & 6+6 & Unseen Pairs & Multi-SCC DAGs & SCC $9\\text{--}10^*$ \\\\", "\\midrule",
     ]
     for si, (sec, entries) in enumerate(abl_sections):
         if si > 0:
             tex_s1.append("\\midrule")
         sec_tex = sec.replace("&", "\\&").replace("L_inf", "$L_\\infty$")
         tex_s1.append(f"\\multicolumn{{8}}{{l}}{{\\textbf{{{sec_tex}}}}} \\\\")
-        for aid, disp, bud_s, steps_s, wall_s in entries:
+        for aid, disp, bud_s, steps_s, sc_s, wall_s in entries:
             cells = []
-            rec = {"section": sec, "method": disp, "budget": bud_s, "steps": steps_s, "gpu_time": wall_s}
+            rec = {"section": sec, "method": disp, "budget": bud_s, "steps": steps_s,
+                   "scorer_steps": sc_s, "gpu_time": wall_s}
             for gk in ("train", "6p6", "unseen", "dags", "scc_9_10"):
                 if gk == "scc_9_10" and ARM_PATHS_R0[aid][1] is None:
                     cells.append("—")
                     rec[gk] = ""
+                    rec[f"{gk}_set"] = ""
                 else:
                     st = eval_single(aid, gk, 0)
                     s = f"{st['count'][0]:.3f}/{st['fp_hd'][0]:.3f}/{st['stab_acc'][0]:.3f}"
                     cells.append(s)
                     rec[gk] = s
+                    rec[f"{gk}_set"] = f"{st['set_exact'][0]:.3f}"
             rows_s1.append(rec)
-            ltx = (disp.replace("&", "\\&")
+            ltx = (disp.replace("&", "\\&").replace("%", "\\%")
                        .replace("n<=6", "$n\\le 6$").replace("n<=8", "$n\\le 8$")
                        .replace("0.25x", "$0.25\\times$")
-                       .replace("-20.6%", "$-20.6\\%$").replace("-27.0%", "$-27.0\\%$")
                        .replace("L_inf", "$L_\\infty$"))
-            tex_s1.append(f"{ltx} & {steps_s} & {wall_s} & " + " & ".join(cells) + " \\\\")
+            steps_tex = f"{steps_s} (+{sc_steps//1000}k)" if sc_s != "0" else steps_s
+            tex_s1.append(f"{ltx} & {steps_tex} & {wall_s} & " + " & ".join(cells) + " \\\\")
 
     dec = json.loads((R15_DIR / "decoding_ablation/decoding_ablation_summary.json").read_text())
     dec_rows = [
         ("pure_ml_r0", "Pure ML ($R=0$, neural slots, stability \\& count)", "0", "—"),
-        ("linear_newton_r15", "Linear Newton ($R=15$, neural stability \\& count)", "15", "—"),
+        ("update_x_r15", "Linear Newton ($R=15$, neural count, exact $\\lambda(J)$)", "15", "—"),
         ("log_newton_exact_stab_r15", "Log-Space Relative Newton + Exact $\\lambda(J)$ (neural count)", "15", "—"),
+        ("log_newton_keep_converged_r15", "All converged roots, no index check ($R=15$)", "15", "—"),
         ("brouwer_verified_r15", "+ Brouwer-Verified Slot Decoding (Ours $R=15$)", "15", "—"),
     ]
     tex_s1 += [
@@ -1901,6 +2034,7 @@ def build_all_tables():
         "\\multicolumn{8}{l}{\\textbf{Panel B: Zero-Retraining Decoding Ablation (Identical Weights: Ours Full, 3-Seed)}} \\\\", "\\midrule",
         "Decoder Variant & $R$ & Retrain & 6+6 (500) & SCC $10^*$ (500) & Krumsiek (2k) & Shin (2k) & Krum./Shin Prec. \\\\", "\\midrule",
     ]
+    rows_dec = []
     for dk, dltx, r_s, rt_s in dec_rows:
         m6, m10, mk, ms = dec["test_6p6"][dk], dec["test_scc10"][dk], dec["racipe_krumsiek"][dk], dec["racipe_shin"][dk]
         p6 = f"{m6['count_exact']:.3f}/{m6['fp_hd']:.3f}/{m6['stable_acc']:.3f}"
@@ -1910,33 +2044,38 @@ def build_all_tables():
         pp = f"{mk['precision']:.3f}/{ms['precision']:.3f}"
         s6, s10, sk, ss, sp = (f"\\textbf{{{x}}}" for x in (p6, p10, pk, ps, pp)) if dk == "brouwer_verified_r15" else (p6, p10, pk, ps, pp)
         tex_s1.append(f"{dltx} & {r_s} & {rt_s} & {s6} & {s10} & {sk} & {ss} & {sp} \\\\")
-        rows_s1.append({
-            "section": "Ablation 5: Zero-Retraining Decoding (Ours Full, 3-seed)",
-            "method": dk, "budget": f"R={r_s}", "steps": "0", "gpu_time": "—",
-            "train": f"6+6:{p6}", "6p6": p10, "unseen": pk, "dags": ps, "scc_9_10": pp,
+        rows_dec.append({
+            "method": dk, "R": r_s, "6p6": p6, "scc10": p10,
+            "krumsiek2011": pk, "shin2025": ps, "precision": pp,
+            "6p6_set": f"{m6['set_exact']:.3f}", "scc10_set": f"{m10['set_exact']:.3f}",
+            "krumsiek2011_set": f"{mk['set_exact']:.3f}", "shin2025_set": f"{ms['set_exact']:.3f}",
         })
     tex_s1 += ["\\bottomrule", "\\end{tabular}", "\\end{table*}"]
     with open(RES_DIR / "tableS1_isolated_ablations.csv", "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(rows_s1[0].keys()))
         w.writeheader()
         w.writerows(rows_s1)
+    with open(RES_DIR / "tableS1_decoding_ablations.csv", "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(rows_dec[0].keys()))
+        w.writeheader()
+        w.writerows(rows_dec)
     (RES_DIR / "tableS1_isolated_ablations.tex").write_text("\n".join(tex_s1) + "\n")
-    print(f"wrote {RES_DIR / 'tableS1_isolated_ablations.csv'} and .tex", flush=True)
+    print(f"wrote {RES_DIR / 'tableS1_isolated_ablations.csv'}, tableS1_decoding_ablations.csv and .tex", flush=True)
 
     # 4. Table S2: Full 3-Seed 0.25x From-Scratch Data Efficiency
     rep_fs = json.loads((R15_DIR / "from_scratch_3seed_bootstrap.json").read_text())
-    bud = load_from_scratch_budget()
+    sc_k_int = sc_steps // 1000
     fs_arms = [
         ("ours_uniform_n6_ens", "Ours (Uniform 1.0x Data, n<=6, 3-seed)", "Ours (Uniform $1.0\\times$, $n\\le 6$, 3-seed)",
-         bud["n_a"], "120,000", "—"),
-        ("from_scratch_random_025x_seed0", "From-Scratch 0.25x Random (n<=8, seed 0)", "From-Scratch $0.25\\times$ Random ($n\\le 8$, s0)",
-         bud["n_rnd"], f"{bud['rnd_steps']:,}", f"{bud['rnd_train_s']/60:.1f}m"),
+         bud["n_a"], f"{int(round(bud['unif_steps_mean'])):,}/s", "—"),
+        ("from_scratch_random_025x_ens", "From-Scratch 0.25x Random+IB (n<=8, 3-seed)", "From-Scratch $0.25\\times$ Random+IB ($n\\le 8$, 3-seed)",
+         bud["n_rnd"], f"{int(round(bud['rnd_steps_mean'])):,}/s", f"{bud['rnd_train_s_mean']/60:.1f}m/s"),
         ("from_scratch_active_025x_seed0", "From-Scratch 0.25x Active+IB (n<=8, seed 0)", "From-Scratch $0.25\\times$ Active+IB ($n\\le 8$, s0)",
-         bud["n_act"], f"{bud['act_steps_all'][0]:,} (+30k)", f"{bud['act_train_s_all'][0]/60:.1f}m"),
+         bud["n_act"], f"{bud['act_steps_all'][0]:,} (+{sc_k_int}k)", f"{bud['act_train_s_all'][0]/60:.1f}m"),
         ("from_scratch_active_025x_ens", "Ours (From-Scratch 0.25x Active+IB, 3-seed)", "\\textbf{Ours (From-Scratch $0.25\\times$, 3-seed)}",
-         bud["n_act"], f"{int(round(bud['act_steps_mean'])):,}/s", f"{bud['act_train_s_mean']/60:.1f}m/s"),
+         bud["n_act"], f"{int(round(bud['act_steps_mean'])):,}/s (+{sc_k_int}k)", f"{bud['act_train_s_mean']/60:.1f}m/s"),
         ("ours_full_ens", "Ours (Full, 1.18x Data, 3-seed Ref.)", "Ours (Full, $1.18\\times$ Data, 3-seed Ref.)",
-         bud["n_ft"], f"{bud['ft_steps']:,}", f"{bud['ft_train_s']/60:.1f}m FT"),
+         bud["n_ft"], f"{int(round(bud['ft_total_steps_mean'])):,}/s", f"{bud['ft_train_s_mean']/60:.1f}m FT"),
     ]
     rows_s2 = []
     for R in (0, 15):
@@ -1952,7 +2091,8 @@ def build_all_tables():
                     rows_s2.append({
                         "domain": dom, "benchmark": gk, "R": R, "method": disp,
                         "train_systems": n_sys, "steps": steps, "gpu_time": wall,
-                        "m1": f"{m[mks[0]]['val']:.4f}", "m2": f"{m[mks[1]]['val']:.4f}", "m3": f"{m[mks[2]]['val']:.4f}",
+                        "m1": f"{m[mks[0]]['val']:.4f}", "set_exact": f"{m['set_exact']['val']:.4f}",
+                        "m2": f"{m[mks[1]]['val']:.4f}", "m3": f"{m[mks[2]]['val']:.4f}",
                     })
     with open(RES_DIR / "tableS2_from_scratch_efficiency.csv", "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(rows_s2[0].keys()))
@@ -1971,20 +2111,21 @@ def build_all_tables():
                 s = f"\\textbf{{{s}}}"
             if aid == "from_scratch_active_025x_ens":
                 sg = _fs_sig(rep_fs[psrc][rk][gk]["ens025_vs_uniform1x_ens"],
-                             rep_fs[psrc][rk][gk]["ens025_vs_random025_s0"], mk)
+                             rep_fs[psrc][rk][gk]["ens025_vs_random025_ens"], mk)
                 if sg:
                     sg_tex = sg.replace("†", "\\dagger")
                     s = f"{s}$^{{{sg_tex}}}$"
             parts.append(s)
         return "/".join(parts)
 
+    st_lo, st_hi = min(bud["act_steps_all"]), max(bud["act_steps_all"])
     tex_s2 = [
         "% Auto-generated by paper/figures.py. Full 3-seed 0.25x from-scratch efficiency study.",
         "\\begin{table*}[t]", "\\centering", "\\scriptsize", "\\setlength{\\tabcolsep}{2.6pt}",
-        "\\caption{Full 3-seed from-scratch $4\\times$ data-efficiency study (seeds~0, 1, 2). Strictly random initialization on $568{,}490$ systems ($0.246\\times$ Corpus~A, $4.07\\times$ fewer solved systems) with $87{,}592\\text{--}87{,}659$ final optimizer steps/seed ($-27.0\\%$ vs.\\ matched Random). $R=15$ applies identical Brouwer-Verified Log-Space Newton decoding to every arm. $^*$: 95\\% CI $>0$ vs.\\ Ours (Uniform $1.0\\times$, 3-seed); $^\\dagger$: 95\\% CI $>0$ vs.\\ $0.25\\times$ Random (seed~0).}",
+        f"\\caption{{Full 3-seed from-scratch data-efficiency study (seeds~0, 1, 2). Strictly random initialization on ${bud['n_act']:,}$ systems (${bud['n_act']/bud['n_a']:.3f}\\times$ Corpus~A, ${bud['n_a']/bud['n_act']:.2f}\\times$ fewer solved systems) with ${st_lo:,}\\text{{--}}{st_hi:,}$ optimizer steps/seed plus ${sc_steps:,}$ shared active-scorer steps (matched 3-seed Random+IB uses InfoBatch and calibration tail: ${int(round(bud['rnd_steps_mean'])):,}$ steps/seed). $R=15$ applies identical Brouwer-Verified Log-Space Newton decoding to every arm. $^*$: 95\\% CI $>0$ vs.\\ Ours (Uniform $1.0\\times$, 3-seed); $^\\dagger$: 95\\% CI $>0$ vs.\\ $0.25\\times$ Random+IB (3-seed).}}",
         "\\label{tab:from_scratch}",
         "\\begin{tabular}{@{}lrrcccccc@{}}", "\\toprule",
-        "\\multicolumn{9}{l}{\\textbf{Panel A: Synthetic Benchmarks} (Count / FP-HD / Stability, $R=0$ and $R=15$)} \\\\", "\\midrule",
+        "\\multicolumn{9}{l}{\\textbf{Panel A: Synthetic Benchmarks} (Count / Position Recall / Stability, $R=0$ and $R=15$)} \\\\", "\\midrule",
         "Method & Systems & Steps & Train & 6+6 & Unseen & DAGs & Pairs ($n{=}7,8$) & SCC $9\\text{--}10^*$ \\\\", "\\midrule",
     ]
     for R in (0, 15):
@@ -2000,7 +2141,7 @@ def build_all_tables():
             tex_s2.append("\\midrule")
     tex_s2 += [
         "\\midrule",
-        "\\multicolumn{9}{l}{\\textbf{Panel B: Zero-Shot Biological Transfer} (Real GRNs: Count/FP-HD/Stab; RACIPE: Count/Recall/Stable Recall, $R=0$ \\& $R=15$)} \\\\", "\\midrule",
+        "\\multicolumn{9}{l}{\\textbf{Panel B: Zero-Shot Biological Transfer} (Real GRNs: Count/PosRec/Stab; RACIPE: Count/Recall/Stable Recall, $R=0$ \\& $R=15$)} \\\\", "\\midrule",
         "Method & Systems & GPU Time & GRN All & GRN $2\\text{--}6$ & GRN $7\\text{--}10$ & GRN $9\\text{--}10^*$ & RACIPE Pooled & RACIPE Shin \\\\", "\\midrule",
     ]
     for R in (0, 15):
@@ -2028,9 +2169,15 @@ def build_all_tables():
         ("ours_1s_r15", "Ours (1-seed, R=15)", "Ours (1-seed, $R{=}15$)"),
         ("ours_3s_r0", "Ours (3-seed, R=0)", "Ours (3-seed, $R{=}0$)"),
         ("ours_3s_r15", "Ours (3-seed, R=15)", "Ours (3-seed, $R{=}15$)"),
-        ("log_newton_whole_16", "Rnd Log-Newton Whole (16s)", "Rnd Log-Newton Whole (16s)"),
-        ("log_newton_dag_16", "Rnd Log-Newton DAG (16s)", "Rnd Log-Newton DAG (16s)"),
-        ("log_newton_dag_64", "Rnd Log-Newton DAG (64s)", "Rnd Log-Newton DAG (64s)"),
+        ("log_newton_whole_16", "Rnd Log-Newton Whole (16s)", "Rnd Log-Newton Whole (16s, 15st)"),
+        ("log_newton_dag_16", "Rnd Log-Newton DAG (16s)", "Rnd Log-Newton DAG (16s, 15st)"),
+        ("log_newton_dag_16_s30", "Rnd Log-Newton DAG (16s, 30st)", "Rnd Log-Newton DAG (16s, 30st)"),
+        ("log_newton_dag_16_s60", "Rnd Log-Newton DAG (16s, 60st)", "Rnd Log-Newton DAG (16s, 60st)"),
+        ("log_newton_dag_16_s200", "Rnd Log-Newton DAG (16s, 200st)", "Rnd Log-Newton DAG (16s, 200st)"),
+        ("log_newton_dag_64", "Rnd Log-Newton DAG (64s)", "Rnd Log-Newton DAG (64s, 15st)"),
+        ("log_newton_dag_64_s30", "Rnd Log-Newton DAG (64s, 30st)", "Rnd Log-Newton DAG (64s, 30st)"),
+        ("log_newton_dag_64_s60", "Rnd Log-Newton DAG (64s, 60st)", "Rnd Log-Newton DAG (64s, 60st)"),
+        ("log_newton_dag_64_s200", "Rnd Log-Newton DAG (64s, 200st)", "Rnd Log-Newton DAG (64s, 200st)"),
         ("ode_32ic", "ODE Integration (32-IC)", "ODE Integration (32-IC)"),
         ("gpu_newton_dag_full", "GPU Newton (DAG Full)", "GPU Newton (DAG Full)"),
     ]
@@ -2045,9 +2192,11 @@ def build_all_tables():
             rows_s3.append({
                 "benchmark": tlbl, "method": disp,
                 "median_ms": f"{s['median_ms']:.2f}", "mean_ms": f"{s['mean_ms']:.2f}",
-                "count_exact": f"{s['count_exact']:.3f}", "fp_hd": f"{s['fp_hd']:.3f}",
+                "count_exact": f"{s['count_exact']:.3f}", "set_exact": f"{s['set_exact']:.3f}",
+                "fp_hd": f"{s['fp_hd']:.3f}",
                 "stable_acc": f"{s['stable_acc']:.3f}", "stable_recall": f"{s['stable_recall']:.3f}",
-                "k3_count_exact": f"{s['k3_count_exact']:.3f}", "k3_fp_hd": f"{s['k3_fp_hd']:.3f}",
+                "k3_count_exact": f"{s['k3_count_exact']:.3f}", "k3_set_exact": f"{s['k3_set_exact']:.3f}",
+                "k3_fp_hd": f"{s['k3_fp_hd']:.3f}",
             })
     with open(RES_DIR / "tableS3_latency_deferral.csv", "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(rows_s3[0].keys()))
@@ -2057,7 +2206,7 @@ def build_all_tables():
     tex_s3 = [
         "% Auto-generated by paper/figures.py. Interleaved GPU Pareto latency and Learn-then-Test selective deferral.",
         "\\begin{table*}[t]", "\\centering", "\\scriptsize", "\\setlength{\\tabcolsep}{3.0pt}",
-        "\\caption{Interleaved single-case GPU latency (median~ms / Count Exact) on an idle RTX~4090 across 100 cases/shape (Panel~A) and Learn-then-Test selective deferral at $\\delta=0.10$ (Panel~B, including 3-seed $0.25\\times$ From-Scratch).}",
+        "\\caption{Interleaved single-case GPU latency (median~ms / Count Exact) on an idle RTX~4090 across 100 cases/shape (Panel~A, including 15--200-step Random Log-Newton DAG sweep) and Learn-then-Test selective deferral at $\\delta=0.10$ (Panel~B).}",
         "\\label{tab:latency_deferral}",
         "\\begin{tabular}{@{}lcccccc@{}}", "\\toprule",
         "\\multicolumn{7}{l}{\\textbf{Panel A: Interleaved Single-Case GPU Latency (ms) / Count Exact (100 Cases per Shape)}} \\\\", "\\midrule",
@@ -2076,6 +2225,7 @@ def build_all_tables():
     for rk in ("0", "15"):
         for ak, ltx in (
             ("ours_uniform_n6", "Ours (Uniform $1.0\\times$, $n\\le 6$)"),
+            ("from_scratch_random_025x_ens", "From-Scratch $0.25\\times$ Random+IB"),
             ("from_scratch_active_025x_ens", "Ours (From-Scratch $0.25\\times$)"),
             ("ours_full", "Ours (Full: + $L_\\infty$ \\& Rel-ODE)"),
         ):

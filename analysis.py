@@ -50,7 +50,8 @@ UNSEEN_SHAPES = ("3p4", "4p3", "4p4", "3p5", "5p3", "4p5", "5p5", "6p6")
 # ---------------------------------------------------------------------------
 # 1. Bootstrap
 # ---------------------------------------------------------------------------
-BOOT_FIELDS = ("n_gt", "count_exact", "fp_hits", "fp_hits_random", "stable_acc", "stable_count_exact", "certified")
+BOOT_FIELDS = ("n_gt", "count_exact", "set_exact", "fp_hits", "fp_hits_random",
+               "stable_acc", "stable_count_exact", "certified")
 
 
 def load_boot_rows(path):
@@ -67,7 +68,8 @@ def load_group(log_root, run, sets, R):
 def boot_stats(d, idx):
     """Metrics of every resample; idx [B, n] holds the cases of one resample per row."""
     ngt = np.maximum(d["n_gt"][idx].sum(1), 1.0)
-    return {"count": d["count_exact"][idx].mean(1), "majority": (d["n_gt"][idx] == 1).mean(1),
+    return {"count": d["count_exact"][idx].mean(1), "set_exact": d["set_exact"][idx].mean(1),
+            "majority": (d["n_gt"][idx] == 1).mean(1),
             "fp_hd": d["fp_hits"][idx].sum(1) / ngt, "random": d["fp_hits_random"][idx].sum(1) / ngt,
             "stab_acc": np.nanmean(d["stable_acc"][idx], axis=1), "stab_cnt": d["stable_count_exact"][idx].mean(1)}
 

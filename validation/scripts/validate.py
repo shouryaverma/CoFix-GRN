@@ -471,7 +471,8 @@ def score_sccs(case, table, pipe, tol):
         if scc.n > 1:
             with torch.no_grad():
                 pred = infer_scc(scc, u, pipe.model, pipe.device, pipe.refine_steps,
-                                 verify_brouwer=pipe.verify_brouwer)
+                                 verify_brouwer=pipe.verify_brouwer, keep_converged=pipe.keep_converged,
+                                 log_update=pipe.log_update)
             row = fp_metrics([p[0] for p in pred], [p[1] for p in pred], [t[0] for t in truth],
                              [t[1] for t in truth], tol, scc.n)
             row.update(scc_size=scc.n, forced=int(bool(scc.parents)))
@@ -486,11 +487,13 @@ _WORKER_PIPE = None
 _WORKER_CFG = None
 
 
-def _init_score_worker(ckpts, refine_steps, max_calls, tol, verify_brouwer=True):
+def _init_score_worker(ckpts, refine_steps, max_calls, tol, verify_brouwer=True,
+                       keep_converged=False, log_update=True):
     global _WORKER_PIPE, _WORKER_CFG
     torch.set_num_threads(1)
     dev = torch.device("cpu")
-    _WORKER_PIPE = real_grn.RealPipeline(ckpts, dev, refine_steps, max_calls, verify_brouwer=verify_brouwer)
+    _WORKER_PIPE = real_grn.RealPipeline(ckpts, dev, refine_steps, max_calls, verify_brouwer=verify_brouwer,
+                                         keep_converged=keep_converged, log_update=log_update)
     _WORKER_CFG = (tol, refine_steps, dev)
 
 
@@ -555,7 +558,9 @@ def score_network(d, pipe, args, gen, device):
         rows, scc_rows = [], []
         with ctx.Pool(workers, initializer=_init_score_worker,
                       initargs=(args.ckpts, args.refine_steps, args.max_calls, args.tol,
-                                not getattr(args, "no_brouwer", False))) as pool:
+                                not getattr(args, "no_brouwer", False),
+                                getattr(args, "keep_converged", False),
+                                not getattr(args, "update_x", False))) as pool:
             for r_chunk, s_chunk in pool.imap(_score_chunk, tasks):
                 rows.extend(r_chunk)
                 scc_rows.extend(s_chunk)
@@ -650,7 +655,8 @@ def write_csv(path, rows):
 def run_score(args):
     device = torch_device(args.no_cuda)
     pipe = None if getattr(args, "workers", 1) > 1 else real_grn.RealPipeline(
-        args.ckpts, device, args.refine_steps, args.max_calls, verify_brouwer=not args.no_brouwer)
+        args.ckpts, device, args.refine_steps, args.max_calls, verify_brouwer=not args.no_brouwer,
+        keep_converged=args.keep_converged, log_update=not args.update_x)
     gen = seeded_generator(device, args.seed)
     args.out_dir.mkdir(parents=True, exist_ok=True)
     dirs = sorted(p.parent for p in args.data_dir.glob("*/meta.json"))
@@ -704,6 +710,8 @@ def main():
     p.add_argument("--ckpts", nargs="+", required=True)
     p.add_argument("--refine_steps", type=int, required=True)
     p.add_argument("--no_brouwer", action="store_true")
+    p.add_argument("--keep_converged", action="store_true")
+    p.add_argument("--update_x", action="store_true")
     p.add_argument("--out_dir", type=Path, required=True)
     p.add_argument("--tol", type=float, default=0.5, help="matching tolerance in decades")
     p.add_argument("--max_calls", type=int, default=20000, help="SCC calls per prediction")
