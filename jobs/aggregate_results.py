@@ -131,6 +131,10 @@ def collect_timings(eval_root):
                 if kind == "active" and not (run_dir / "elapsed_s.txt").exists() and key in tim:
                     rec["elapsed_s"] = tim[key]["elapsed_s"]
                 tim[key] = rec
+    for s in (0, 1, 2):
+        rec = parse_timing(REPO / f"work/train/ours_full_seed{s}")
+        if rec is not None and f"unified_seed{s}" not in tim:
+            tim[f"unified_seed{s}"] = rec
     write_json(out_path, tim)
     return tim
 
