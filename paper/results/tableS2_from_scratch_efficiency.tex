@@ -3,49 +3,49 @@
 \centering
 \scriptsize
 \setlength{\tabcolsep}{2.6pt}
-\caption{Full 3-seed from-scratch $4\times$ data-efficiency study (seeds~0, 1, 2). Strictly random initialization on $568{,}490$ systems ($0.246\times$ Corpus~A, $4.07\times$ fewer solved systems) with $87{,}592\text{--}87{,}659$ final optimizer steps/seed ($-27.0\%$ vs.\ matched Random). $R=15$ applies identical Brouwer-Verified Log-Space Newton decoding to every arm. $^*$: 95\% CI $>0$ vs.\ Ours (Uniform $1.0\times$, 3-seed); $^\dagger$: 95\% CI $>0$ vs.\ $0.25\times$ Random (seed~0).}
+\caption{Full 3-seed from-scratch data-efficiency study (seeds~0, 1, 2). Strictly random initialization on $568,490$ systems ($0.246\times$ Corpus~A, $4.07\times$ fewer solved systems) with $87,592\text{--}87,659$ optimizer steps/seed plus $30,000$ shared active-scorer steps (matched 3-seed Random+IB uses InfoBatch and calibration tail: $84,461$ steps/seed). $R=15$ applies identical Brouwer-Verified Log-Space Newton decoding to every arm. $^*$: 95\% CI $>0$ vs.\ Ours (Uniform $1.0\times$, 3-seed); $^\dagger$: 95\% CI $>0$ vs.\ $0.25\times$ Random+IB (3-seed).}
 \label{tab:from_scratch}
 \begin{tabular}{@{}lrrcccccc@{}}
 \toprule
-\multicolumn{9}{l}{\textbf{Panel A: Synthetic Benchmarks} (Count / FP-HD / Stability, $R=0$ and $R=15$)} \\
+\multicolumn{9}{l}{\textbf{Panel A: Synthetic Benchmarks} (Count / Position Recall / Stability, $R=0$ and $R=15$)} \\
 \midrule
 Method & Systems & Steps & Train & 6+6 & Unseen & DAGs & Pairs ($n{=}7,8$) & SCC $9\text{--}10^*$ \\
 \midrule
 \multicolumn{9}{l}{\textit{$R = 0$ (Pure ML)}} \\
-Ours (Uniform $1.0\times$, $n\le 6$, 3-seed) & 2,310,945 & 120,000 & 0.845/0.839/0.872 & 0.702/0.498/0.645 & 0.775/0.667/0.773 & \textbf{0.743}/0.728/0.804 & 0.716/0.517/0.632 & 0.551/0.510/0.480 \\
-From-Scratch $0.25\times$ Random ($n\le 8$, s0) & 572,381 & 120,000 & 0.831/0.842/0.871 & 0.694/0.579/0.713 & 0.761/0.704/0.793 & 0.721/0.740/0.806 & 0.713/0.606/0.700 & 0.778/\textbf{0.600}/0.708 \\
-From-Scratch $0.25\times$ Active+IB ($n\le 8$, s0) & 568,490 & 87,659 (+30k) & 0.846/0.857/\textbf{0.880} & \textbf{0.720}/0.599/0.715 & 0.768/0.717/0.801 & 0.728/0.752/0.810 & 0.725/\textbf{0.623}/0.710 & 0.815/0.585/0.731 \\
-\textbf{Ours (From-Scratch $0.25\times$, 3-seed)} & 568,490 & 87,634/s & \textbf{0.849}$^{\dagger}$/\textbf{0.858}$^{*\dagger}$/\textbf{0.880} & 0.714/\textbf{0.608}$^{*\dagger}$/\textbf{0.729}$^{*}$ & \textbf{0.776}$^{\dagger}$/\textbf{0.724}$^{*\dagger}$/\textbf{0.807}$^{*\dagger}$ & 0.740$^{\dagger}$/\textbf{0.759}$^{*\dagger}$/\textbf{0.816}$^{*\dagger}$ & \textbf{0.734}$^{*\dagger}$/\textbf{0.623}$^{*\dagger}$/\textbf{0.713}$^{*\dagger}$ & \textbf{0.833}$^{*\dagger}$/0.585$^{*}$/\textbf{0.740}$^{*\dagger}$ \\
+Ours (Uniform $1.0\times$, $n\le 6$, 3-seed) & 2,310,945 & 120,000/s & \textbf{0.856}/0.834/0.875 & 0.718/0.476/0.648 & 0.781/0.655/0.775 & \textbf{0.768}/0.706/0.813 & 0.718/0.489/0.633 & 0.542/0.489/0.479 \\
+From-Scratch $0.25\times$ Random+IB ($n\le 8$, 3-seed) & 572,381 & 84,461/s & 0.839/0.836/0.866 & \textbf{0.730}/0.557/0.723 & 0.780/0.689/0.797 & 0.752/0.710/0.813 & 0.728/0.569/0.700 & 0.807/\textbf{0.563}/\textbf{0.737} \\
+From-Scratch $0.25\times$ Active+IB ($n\le 8$, s0) & 568,490 & 87,659 (+30k) & 0.853/0.851/\textbf{0.881} & 0.726/0.571/0.716 & 0.774/0.704/0.802 & 0.754/0.732/0.820 & 0.737/\textbf{0.592}/0.711 & 0.795/0.560/0.725 \\
+\textbf{Ours (From-Scratch $0.25\times$, 3-seed)} & 568,490 & 87,634/s (+30k) & 0.855/\textbf{0.853}$^{*\dagger}$/\textbf{0.881}$^{\dagger}$ & 0.726/\textbf{0.580}$^{*}$/\textbf{0.731}$^{*}$ & \textbf{0.785}/\textbf{0.710}$^{*\dagger}$/\textbf{0.809}$^{*\dagger}$ & 0.764/\textbf{0.737}$^{*\dagger}$/\textbf{0.825}$^{*\dagger}$ & \textbf{0.742}$^{*\dagger}$/0.591$^{*\dagger}$/\textbf{0.713}$^{*\dagger}$ & \textbf{0.810}$^{*}$/0.561$^{*}$/0.734$^{*}$ \\
 \cmidrule(lr){1-9}
-Ours (Full, $1.18\times$ Data, 3-seed Ref.) & 2,720,394 & 158,702 & 0.855/0.861/0.884 & 0.698/0.591/0.717 & 0.786/0.718/0.808 & 0.756/0.767/0.828 & 0.738/0.614/0.712 & 0.854/0.585/0.744 \\
+Ours (Full, $1.18\times$ Data, 3-seed Ref.) & 2,721,108 & 158,708/s & 0.859/0.855/0.886 & 0.712/0.565/0.720 & 0.792/0.706/0.810 & 0.783/0.745/0.838 & 0.742/0.581/0.712 & 0.831/0.561/0.739 \\
 \midrule
 \multicolumn{9}{l}{\textit{$R = 15$ (Brouwer-Verified Log-Newton)}} \\
-Ours (Uniform $1.0\times$, $n\le 6$, 3-seed) & 2,310,945 & 120,000 & \textbf{0.949}/\textbf{0.956}/\textbf{0.975} & \textbf{0.822}/\textbf{0.794}/\textbf{0.902} & \textbf{0.891}/\textbf{0.877}/\textbf{0.944} & \textbf{0.883}/\textbf{0.912}/\textbf{0.951} & 0.815/0.818/\textbf{0.891} & 0.875/\textbf{0.788}/\textbf{0.903} \\
-From-Scratch $0.25\times$ Random ($n\le 8$, s0) & 572,381 & 120,000 & 0.933/0.926/0.963 & 0.798/0.758/0.879 & 0.874/0.849/0.928 & 0.859/0.873/0.935 & 0.810/0.802/0.887 & 0.868/0.778/0.894 \\
-From-Scratch $0.25\times$ Active+IB ($n\le 8$, s0) & 568,490 & 87,659 (+30k) & 0.942/0.939/0.968 & 0.806/0.782/0.890 & 0.880/0.856/0.934 & 0.861/0.891/0.940 & \textbf{0.819}/0.811/0.889 & 0.870/0.774/0.894 \\
-\textbf{Ours (From-Scratch $0.25\times$, 3-seed)} & 568,490 & 87,634/s & 0.943/0.948$^{\dagger}$/0.972$^{\dagger}$ & 0.806/0.793$^{\dagger}$/0.894$^{\dagger}$ & 0.884$^{\dagger}$/0.869$^{\dagger}$/0.936$^{\dagger}$ & 0.871$^{\dagger}$/0.898$^{\dagger}$/0.944$^{\dagger}$ & \textbf{0.819}/\textbf{0.820}$^{\dagger}$/0.890 & \textbf{0.879}/0.776/0.898 \\
+Ours (Uniform $1.0\times$, $n\le 6$, 3-seed) & 2,310,945 & 120,000/s & \textbf{0.967}/\textbf{0.955}/\textbf{0.982} & \textbf{0.842}/0.770/\textbf{0.910} & \textbf{0.906}/\textbf{0.867}/\textbf{0.950} & \textbf{0.933}/\textbf{0.899}/\textbf{0.968} & \textbf{0.842}/\textbf{0.795}/\textbf{0.903} & 0.854/\textbf{0.761}/\textbf{0.896} \\
+From-Scratch $0.25\times$ Random+IB ($n\le 8$, 3-seed) & 572,381 & 84,461/s & 0.944/0.929/0.970 & 0.820/0.744/0.892 & 0.888/0.844/0.937 & 0.906/0.856/0.952 & 0.825/0.775/0.890 & 0.857/0.741/0.892 \\
+From-Scratch $0.25\times$ Active+IB ($n\le 8$, s0) & 568,490 & 87,659 (+30k) & 0.951/0.936/0.972 & 0.816/0.755/0.894 & 0.890/0.845/0.938 & 0.914/0.878/0.957 & 0.836/0.782/0.895 & 0.857/0.749/0.889 \\
+\textbf{Ours (From-Scratch $0.25\times$, 3-seed)} & 568,490 & 87,634/s (+30k) & 0.955$^{\dagger}$/0.946$^{\dagger}$/0.978$^{\dagger}$ & 0.828/\textbf{0.772}$^{\dagger}$/0.903 & 0.898$^{\dagger}$/0.860$^{\dagger}$/0.942$^{\dagger}$ & 0.921$^{\dagger}$/0.881$^{\dagger}$/0.960$^{\dagger}$ & \textbf{0.842}$^{\dagger}$/0.794$^{\dagger}$/0.898$^{\dagger}$ & \textbf{0.860}/0.753/0.893 \\
 \cmidrule(lr){1-9}
-Ours (Full, $1.18\times$ Data, 3-seed Ref.) & 2,720,394 & 158,702 & 0.953/0.952/0.974 & 0.814/0.793/0.899 & 0.889/0.877/0.942 & 0.882/0.919/0.951 & 0.831/0.834/0.901 & 0.886/0.787/0.908 \\
+Ours (Full, $1.18\times$ Data, 3-seed Ref.) & 2,721,108 & 158,708/s & 0.963/0.950/0.980 & 0.832/0.769/0.906 & 0.904/0.867/0.948 & 0.936/0.903/0.968 & 0.845/0.808/0.909 & 0.867/0.760/0.902 \\
 \midrule
-\multicolumn{9}{l}{\textbf{Panel B: Zero-Shot Biological Transfer} (Real GRNs: Count/FP-HD/Stab; RACIPE: Count/Recall/Stable Recall, $R=0$ \& $R=15$)} \\
+\multicolumn{9}{l}{\textbf{Panel B: Zero-Shot Biological Transfer} (Real GRNs: Count/PosRec/Stab; RACIPE: Count/Recall/Stable Recall, $R=0$ \& $R=15$)} \\
 \midrule
 Method & Systems & GPU Time & GRN All & GRN $2\text{--}6$ & GRN $7\text{--}10$ & GRN $9\text{--}10^*$ & RACIPE Pooled & RACIPE Shin \\
 \midrule
 \multicolumn{9}{l}{\textit{$R = 0$ (Pure ML)}} \\
-Ours (Uniform $1.0\times$, $n\le 6$, 3-seed) & 2,310,945 & — & 0.788/0.614/0.775 & 0.924/0.878/0.939 & 0.501/0.373/0.430 & 0.407/0.334/0.334 & 0.328/0.337/0.482 & 0.308/0.365/0.571 \\
-From-Scratch $0.25\times$ Random ($n\le 8$, s0) & 572,381 & 88.0m & 0.833/0.663/0.840 & 0.924/0.880/0.944 & 0.641/0.463/0.620 & 0.672/0.402/0.613 & 0.332/0.417/0.624 & 0.298/0.442/0.708 \\
+Ours (Uniform $1.0\times$, $n\le 6$, 3-seed) & 2,310,945 & — & 0.788/0.614/0.775 & 0.924/0.878/0.939 & 0.501/0.373/0.430 & 0.407/0.334/0.334 & 0.327/0.337/0.482 & 0.307/0.365/0.571 \\
+From-Scratch $0.25\times$ Random+IB ($n\le 8$, 3-seed) & 572,381 & 67.6m/s & 0.850/0.667/0.848 & 0.927/0.902/0.948 & 0.687/0.452/0.638 & 0.743/0.373/0.642 & 0.345/0.421/0.632 & 0.309/0.445/0.714 \\
 From-Scratch $0.25\times$ Active+IB ($n\le 8$, s0) & 568,490 & 65.4m & 0.850/0.672/0.849 & 0.923/0.889/0.945 & 0.695/0.472/0.646 & 0.744/\textbf{0.422}/0.642 & 0.351/0.466/0.665 & 0.317/0.494/0.748 \\
-\textbf{Ours (From-Scratch $0.25\times$, 3-seed)} & 568,490 & 49.9m/s & \textbf{0.857}$^{*\dagger}$/\textbf{0.682}$^{*\dagger}$/\textbf{0.855}$^{*\dagger}$ & \textbf{0.932}/\textbf{0.909}$^{*\dagger}$/\textbf{0.951}$^{*\dagger}$ & \textbf{0.700}$^{*\dagger}$/\textbf{0.475}$^{*}$/\textbf{0.653}$^{*\dagger}$ & \textbf{0.756}$^{*\dagger}$/0.408$^{*}$/\textbf{0.653}$^{*\dagger}$ & \textbf{0.359}$^{*\dagger}$/\textbf{0.471}$^{*\dagger}$/\textbf{0.672}$^{*\dagger}$ & \textbf{0.328}$^{*\dagger}$/\textbf{0.501}$^{*\dagger}$/\textbf{0.757}$^{*\dagger}$ \\
+\textbf{Ours (From-Scratch $0.25\times$, 3-seed)} & 568,490 & 49.9m/s & \textbf{0.857}$^{*}$/\textbf{0.682}$^{*\dagger}$/\textbf{0.855}$^{*\dagger}$ & \textbf{0.932}/\textbf{0.909}$^{*}$/\textbf{0.951}$^{*}$ & \textbf{0.700}$^{*}$/\textbf{0.475}$^{*\dagger}$/\textbf{0.653}$^{*\dagger}$ & \textbf{0.756}$^{*}$/0.408$^{*\dagger}$/\textbf{0.653}$^{*}$ & \textbf{0.359}$^{*\dagger}$/\textbf{0.471}$^{*\dagger}$/\textbf{0.672}$^{*\dagger}$ & \textbf{0.328}$^{*\dagger}$/\textbf{0.501}$^{*\dagger}$/\textbf{0.757}$^{*\dagger}$ \\
 \cmidrule(lr){1-9}
-Ours (Full, $1.18\times$ Data, 3-seed Ref.) & 2,720,394 & 31.8m FT & 0.867/0.687/0.856 & 0.938/0.896/0.953 & 0.717/0.496/0.652 & 0.768/0.394/0.647 & 0.374/0.462/0.661 & 0.342/0.492/0.752 \\
+Ours (Full, $1.18\times$ Data, 3-seed Ref.) & 2,721,108 & 31.1m FT & 0.867/0.687/0.856 & 0.938/0.896/0.953 & 0.717/0.496/0.652 & 0.768/0.394/0.647 & 0.374/0.462/0.661 & 0.342/0.492/0.752 \\
 \midrule
 \multicolumn{9}{l}{\textit{$R = 15$ (Brouwer-Verified Log-Newton)}} \\
 Ours (Uniform $1.0\times$, $n\le 6$, 3-seed) & 2,310,945 & — & \textbf{0.911}/\textbf{0.803}/\textbf{0.943} & \textbf{0.976}/\textbf{0.966}/\textbf{0.988} & \textbf{0.775}/\textbf{0.654}/\textbf{0.850} & \textbf{0.827}/\textbf{0.601}/0.865 & 0.439/0.619/0.800 & 0.412/0.629/0.834 \\
-From-Scratch $0.25\times$ Random ($n\le 8$, s0) & 572,381 & 88.0m & 0.906/0.795/0.939 & 0.975/\textbf{0.966}/0.987 & 0.761/0.637/0.839 & 0.812/0.598/0.852 & 0.431/0.590/0.791 & 0.408/0.598/0.825 \\
+From-Scratch $0.25\times$ Random+IB ($n\le 8$, 3-seed) & 572,381 & 67.6m/s & 0.906/0.791/0.940 & 0.973/0.961/0.986 & 0.767/0.634/0.844 & 0.817/0.589/0.859 & 0.439/0.600/0.800 & 0.408/0.609/0.838 \\
 From-Scratch $0.25\times$ Active+IB ($n\le 8$, s0) & 568,490 & 65.4m & 0.908/0.797/0.940 & \textbf{0.976}/0.962/0.987 & 0.764/0.646/0.841 & 0.815/0.584/0.856 & 0.450/0.620/\textbf{0.820} & 0.424/0.629/\textbf{0.855} \\
-\textbf{Ours (From-Scratch $0.25\times$, 3-seed)} & 568,490 & 49.9m/s & 0.908/0.794/\textbf{0.943}$^{\dagger}$ & 0.974/0.962/0.987 & 0.767/0.639/0.849$^{\dagger}$ & 0.821/0.560/\textbf{0.868}$^{\dagger}$ & \textbf{0.453}$^{*\dagger}$/\textbf{0.623}$^{\dagger}$/0.818$^{*\dagger}$ & \textbf{0.429}$^{*\dagger}$/\textbf{0.632}$^{\dagger}$/0.851$^{*\dagger}$ \\
+\textbf{Ours (From-Scratch $0.25\times$, 3-seed)} & 568,490 & 49.9m/s & 0.908/0.794/\textbf{0.943}$^{\dagger}$ & 0.974/0.962/0.987 & 0.767/0.639/0.849 & 0.821/0.560/\textbf{0.868} & \textbf{0.453}$^{*\dagger}$/\textbf{0.623}$^{\dagger}$/0.818$^{*\dagger}$ & \textbf{0.429}$^{*\dagger}$/\textbf{0.632}$^{\dagger}$/0.851$^{*\dagger}$ \\
 \cmidrule(lr){1-9}
-Ours (Full, $1.18\times$ Data, 3-seed Ref.) & 2,720,394 & 31.8m FT & 0.916/0.809/0.946 & 0.979/0.965/0.989 & 0.784/0.665/0.856 & 0.832/0.600/0.870 & 0.476/0.643/0.833 & 0.448/0.651/0.867 \\
+Ours (Full, $1.18\times$ Data, 3-seed Ref.) & 2,721,108 & 31.1m FT & 0.916/0.809/0.946 & 0.979/0.965/0.989 & 0.784/0.665/0.856 & 0.832/0.600/0.870 & 0.476/0.643/0.833 & 0.448/0.651/0.867 \\
 \bottomrule
 \end{tabular}
 \end{table*}

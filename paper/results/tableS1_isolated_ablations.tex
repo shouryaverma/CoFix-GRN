@@ -3,45 +3,48 @@
 \centering
 \scriptsize
 \setlength{\tabcolsep}{3.0pt}
-\caption{Isolated ablations separating internal method progression, Power-SBAL active generation, InfoBatch dynamic pruning, and Worst-Gene ($L_\infty$) + Relative-ODE supervision ($R=0$, Panel~A), plus zero-retraining inference decoding ($R=0 \to R=15$, Panel~B, Ours Full 3-seed). Entries: Count / FP-HD(Recall) / Stability(Stable Recall).}
+\caption{Isolated ablations separating internal method progression, Power-SBAL active generation, InfoBatch dynamic pruning, and Worst-Gene ($L_\infty$) + Relative-ODE supervision ($R=0$, Panel~A, all 3-seed ensembles), plus zero-retraining inference decoding ($R=0 \to R=15$, Panel~B, Ours Full 3-seed). Entries: Count / Position Recall / Stability (or Stable Recall).}
 \label{tab:isolated_ablations}
 \begin{tabular}{@{}lrrccccc@{}}
 \toprule
-\multicolumn{8}{l}{\textbf{Panel A: Internal Progression, Data Selection, Pruning \& Loss Ablations ($R=0$)}} \\
+\multicolumn{8}{l}{\textbf{Panel A: Internal Progression, Data Selection, Pruning \& Loss Ablations ($R=0$, 3-Seed)}} \\
 \midrule
-Configuration & Steps & GPU Time & Train & 6+6 & Unseen Pairs & Multi-SCC DAGs & SCC $9\text{--}10^*$ \\
+Configuration & Steps/seed & GPU Time & Train & 6+6 & Unseen Pairs & Multi-SCC DAGs & SCC $9\text{--}10^*$ \\
 \midrule
 \multicolumn{8}{l}{\textbf{Ablation 1: Step-by-Step Internal Progression (3-Seed Ensembles, R=0)}} \\
-Ours w/o Count Head (threshold decoding, 3-seed) & 120,000 & — & 0.813/0.822/0.868 & 0.636/0.474/0.635 & 0.722/0.646/0.770 & 0.701/0.707/0.799 & — \\
-Ours (Uniform, $n\le 6$, 3-seed) & 120,000 & — & 0.845/0.839/0.872 & 0.702/0.498/0.645 & 0.775/0.667/0.773 & 0.743/0.728/0.804 & 0.551/0.510/0.480 \\
-Ours (+ Active \& InfoBatch, $n\le 6$, 3-seed) & 28,562 & 19.0m & 0.850/0.848/0.877 & 0.698/0.530/0.672 & 0.781/0.685/0.786 & 0.752/0.746/0.816 & 0.554/0.514/0.450 \\
-Ours (+ Active $n\le 8$ \& Calib, 3-seed) & 38,510 & 28.8m & 0.851/0.850/0.878 & 0.702/0.553/0.694 & 0.780/0.695/0.794 & 0.751/0.755/0.820 & 0.838/0.530/0.696 \\
-Ours (Full: + $L_\infty$ \& Rel-ODE, 3-seed) & 38,708 & 31.1m & 0.855/0.861/0.884 & 0.698/0.591/0.717 & 0.786/0.718/0.808 & 0.756/0.767/0.828 & 0.854/0.585/0.744 \\
+Ours w/o Count Head (threshold decoding, 3-seed) & 120,000 & — & 0.811/0.816/0.869 & 0.644/0.452/0.636 & 0.726/0.634/0.771 & 0.719/0.683/0.806 & — \\
+Ours (Uniform, $n\le 6$, 3-seed) & 120,000 & — & 0.856/0.834/0.875 & 0.718/0.476/0.648 & 0.781/0.655/0.775 & 0.768/0.706/0.813 & 0.542/0.489/0.479 \\
+Ours (+ Active \& InfoBatch, $n\le 6$, 3-seed) & 32,842 & 31.9m & 0.862/0.847/0.882 & 0.718/0.502/0.660 & 0.784/0.674/0.783 & 0.780/0.733/0.825 & 0.538/0.496/0.454 \\
+Ours (+ Active $n\le 8$ \& Calib, 3-seed) & 36,275 & 35.5m & 0.854/0.840/0.878 & 0.698/0.504/0.670 & 0.785/0.672/0.786 & 0.777/0.716/0.819 & 0.823/0.497/0.684 \\
+Ours (Full: + $L_\infty$ \& Rel-ODE, 3-seed) & 38,708 & 31.1m & 0.859/0.855/0.886 & 0.712/0.565/0.720 & 0.792/0.706/0.810 & 0.783/0.745/0.838 & 0.831/0.561/0.739 \\
 \midrule
-\multicolumn{8}{l}{\textbf{Ablation 2: Uniform Random vs. Power-SBAL Active (Matched Budget, seed=0)}} \\
-SCCNet FT + Random (400k, $n\le 6$, Standard) & 36,000 & 23.1m & 0.829/0.826/0.862 & 0.704/0.504/0.646 & 0.776/0.674/0.772 & 0.735/0.730/0.804 & — \\
-SCCNet FT + Active (400k, $n\le 6$, Standard) & 36,000 & 23.4m & 0.843/0.841/0.867 & 0.692/0.508/0.659 & 0.774/0.672/0.776 & 0.744/0.748/0.810 & — \\
-SCCNet FT + Random (420k, $n\le 8$, Standard) & 42,000 & 31.9m & 0.834/0.832/0.864 & 0.688/0.508/0.656 & 0.770/0.673/0.774 & 0.725/0.729/0.796 & 0.831/0.509/0.669 \\
-SCCNet FT + Active + InfoBatch (420k, $n\le 8$) & 31,858 & 24.4m & 0.840/0.839/0.864 & 0.688/0.505/0.646 & 0.768/0.667/0.770 & 0.726/0.733/0.793 & 0.840/0.501/0.667 \\
+\multicolumn{8}{l}{\textbf{Ablation 2: Uniform Random vs. Power-SBAL Active (Matched Budget, 3-seed)}} \\
+SCCNet FT + Random ($n\le 6$, Standard, 3-seed) & 41,600 & 39.2m & 0.861/0.840/0.880 & 0.714/0.498/0.668 & 0.789/0.668/0.783 & 0.781/0.724/0.826 & 0.376/0.509/0.340 \\
+SCCNet FT + Active ($n\le 6$, Standard, 3-seed) & 41,600 & 41.2m & 0.855/0.842/0.879 & 0.716/0.502/0.666 & 0.787/0.676/0.787 & 0.780/0.725/0.827 & 0.569/0.487/0.474 \\
+SCCNet FT + Random ($n\le 8$, Standard, 3-seed) & 41,600 & 40.1m & 0.862/0.842/0.884 & 0.716/0.499/0.669 & 0.788/0.669/0.784 & 0.778/0.718/0.824 & 0.822/0.491/0.681 \\
+SCCNet FT + Active ($n\le 8$, Standard, 3-seed) & 41,600 & 40.2m & 0.850/0.830/0.873 & 0.710/0.504/0.669 & 0.788/0.671/0.784 & 0.774/0.727/0.823 & 0.825/0.501/0.691 \\
+From-Scratch $0.25\times$ Random+IB ($n\le 8$, 3-seed) & 84,461 & 67.6m & 0.839/0.836/0.866 & 0.730/0.557/0.723 & 0.780/0.689/0.797 & 0.752/0.710/0.813 & 0.807/0.563/0.737 \\
+From-Scratch $0.25\times$ Active+IB ($n\le 8$, 3-seed) & 87,634 (+30k) & 49.9m & 0.855/0.853/0.881 & 0.726/0.580/0.731 & 0.785/0.710/0.809 & 0.764/0.737/0.825 & 0.810/0.561/0.734 \\
 \midrule
-\multicolumn{8}{l}{\textbf{Ablation 3: Standard Sampler vs. Dynamic Pruning (InfoBatch)}} \\
-SCCNet FT + Active ($n\le 6$, Standard, seed=0) & 36,000 & 23.4m & 0.843/0.841/0.867 & 0.692/0.508/0.659 & 0.774/0.672/0.776 & 0.744/0.748/0.810 & — \\
-SCCNet FT + Active ($n\le 6$, InfoBatch, $-20.6\%$ steps) & 28,568 & 18.9m & 0.840/0.846/0.869 & 0.684/0.506/0.656 & 0.771/0.675/0.779 & 0.743/0.731/0.806 & 0.446/0.493/0.350 \\
-From-Scratch $0.25\times$ Random (Standard, seed=0) & 120,000 & 88.0m & 0.831/0.842/0.871 & 0.694/0.579/0.713 & 0.761/0.704/0.793 & 0.721/0.740/0.806 & 0.778/0.600/0.708 \\
-From-Scratch $0.25\times$ Active (InfoBatch, 3-seed mean, $-27.0\%$) & 87,634 & 49.9m & 0.849/0.858/0.880 & 0.714/0.608/0.729 & 0.776/0.724/0.807 & 0.740/0.759/0.816 & 0.833/0.585/0.740 \\
+\multicolumn{8}{l}{\textbf{Ablation 3: Standard Sampler vs. Dynamic Pruning (InfoBatch, 3-seed)}} \\
+SCCNet FT + Active ($n\le 6$, Standard, 3-seed) & 41,600 & 41.2m & 0.855/0.842/0.879 & 0.716/0.502/0.666 & 0.787/0.676/0.787 & 0.780/0.725/0.827 & 0.569/0.487/0.474 \\
+SCCNet FT + Active ($n\le 6$, InfoBatch, -21.1\% steps, 3-seed) & 32,842 & 31.9m & 0.862/0.847/0.882 & 0.718/0.502/0.660 & 0.784/0.674/0.783 & 0.780/0.733/0.825 & 0.538/0.496/0.454 \\
+SCCNet FT + Active ($n\le 8$, Standard, 3-seed) & 41,600 & 40.2m & 0.850/0.830/0.873 & 0.710/0.504/0.669 & 0.788/0.671/0.784 & 0.774/0.727/0.823 & 0.825/0.501/0.691 \\
+SCCNet FT + Active ($n\le 8$, InfoBatch, -20.5\% steps, 3-seed) & 33,075 & 28.1m & 0.854/0.840/0.878 & 0.698/0.504/0.670 & 0.785/0.672/0.786 & 0.777/0.716/0.819 & 0.823/0.497/0.684 \\
 \midrule
-\multicolumn{8}{l}{\textbf{Ablation 4: Standard Mean Loss vs. Worst-Gene ($L_\infty$) \& Relative-ODE Loss (Matched Data, seed=0)}} \\
-Mean Loss (2-Rd Active $n\le 8$ + InfoBatch + Calib) & 38,513 & 25.7m & 0.841/0.832/0.868 & 0.692/0.537/0.687 & 0.773/0.693/0.791 & 0.739/0.745/0.809 & 0.830/0.517/0.678 \\
-+ Worst-Gene ($L_\infty$) \& Relative-ODE Loss & 38,702 & 31.8m & 0.848/0.849/0.875 & 0.696/0.570/0.699 & 0.776/0.706/0.801 & 0.743/0.762/0.821 & 0.843/0.579/0.730 \\
+\multicolumn{8}{l}{\textbf{Ablation 4: Standard Mean Loss vs. Worst-Gene ($L_\infty$) \& Relative-ODE Loss (Matched Data, 3-seed)}} \\
+Mean Loss (2-Rd Active $n\le 8$ + InfoBatch + Calib, 3-seed) & 36,275 & 35.5m & 0.854/0.840/0.878 & 0.698/0.504/0.670 & 0.785/0.672/0.786 & 0.777/0.716/0.819 & 0.823/0.497/0.684 \\
++ Worst-Gene ($L_\infty$) \& Relative-ODE Loss (3-seed) & 38,708 & 31.1m & 0.859/0.855/0.886 & 0.712/0.565/0.720 & 0.792/0.706/0.810 & 0.783/0.745/0.838 & 0.831/0.561/0.739 \\
 \midrule
 \multicolumn{8}{l}{\textbf{Panel B: Zero-Retraining Decoding Ablation (Identical Weights: Ours Full, 3-Seed)}} \\
 \midrule
 Decoder Variant & $R$ & Retrain & 6+6 (500) & SCC $10^*$ (500) & Krumsiek (2k) & Shin (2k) & Krum./Shin Prec. \\
 \midrule
-Pure ML ($R=0$, neural slots, stability \& count) & 0 & — & 0.698/0.591/0.717 & 0.854/0.550/0.728 & 0.406/0.287/0.411 & 0.342/0.492/0.752 & 0.391/0.679 \\
-Linear Newton ($R=15$, neural stability \& count) & 15 & — & 0.690/0.624/0.726 & 0.854/0.619/0.760 & 0.402/0.468/0.594 & 0.349/0.572/0.800 & 0.674/0.800 \\
-Log-Space Relative Newton + Exact $\lambda(J)$ (neural count) & 15 & — & 0.700/0.731/0.829 & 0.854/0.746/0.878 & 0.429/0.569/0.722 & 0.349/0.612/0.834 & 0.785/0.850 \\
-+ Brouwer-Verified Slot Decoding (Ours $R=15$) & 15 & — & \textbf{0.814/0.793/0.899} & \textbf{0.888/0.776/0.904} & \textbf{0.505/0.595/0.740} & \textbf{0.448/0.651/0.867} & \textbf{0.870/0.921} \\
+Pure ML ($R=0$, neural slots, stability \& count) & 0 & — & 0.712/0.565/0.720 & 0.818/0.520/0.718 & 0.406/0.288/0.411 & 0.342/0.492/0.752 & 0.392/0.679 \\
+Linear Newton ($R=15$, neural count, exact $\lambda(J)$) & 15 & — & 0.712/0.703/0.832 & 0.818/0.694/0.856 & 0.427/0.553/0.701 & 0.350/0.603/0.828 & 0.763/0.838 \\
+Log-Space Relative Newton + Exact $\lambda(J)$ (neural count) & 15 & — & 0.710/0.706/0.835 & 0.818/0.711/0.866 & 0.429/0.569/0.722 & 0.349/0.612/0.834 & 0.785/0.850 \\
+All converged roots, no index check ($R=15$) & 15 & — & 0.800/0.802/0.923 & 0.820/0.773/0.910 & 0.404/0.624/0.754 & 0.364/0.671/0.877 & 0.995/1.000 \\
++ Brouwer-Verified Slot Decoding (Ours $R=15$) & 15 & — & \textbf{0.832/0.769/0.906} & \textbf{0.858/0.744/0.895} & \textbf{0.505/0.595/0.740} & \textbf{0.448/0.651/0.867} & \textbf{0.870/0.921} \\
 \bottomrule
 \end{tabular}
 \end{table*}

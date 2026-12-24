@@ -3,18 +3,18 @@
 \centering
 \scriptsize
 \setlength{\tabcolsep}{2.8pt}
-\caption{Zero-shot transfer to 84 published biological GRNs (4,200 draws; Count / FP-HD / Stability) and 4,000 certified RACIPE cell-fate circuits (Count / Total FP Recall / Stable Attractor Recall). Zero biological networks appear in training. Bold: best per column; $^*$: 95\% paired CI $>0$ vs.\ matched-budget Rnd Log-Newton DAG (16-seed, $R=15$).}
+\caption{Zero-shot transfer to 84 published biological GRNs (4,200 draws; Count / Position Recall / Stability) and 4,000 certified RACIPE cell-fate circuits (Count / Total FP Recall / Stable Attractor Recall). Zero biological networks appear in training. Bold: best per column; $^*$: 95\% paired CI $>0$ vs.\ matched-budget Rnd Log-Newton DAG (16-seed, $R=15$).}
 \label{tab:bio_transfer}
 \begin{tabular}{@{}lccccccc@{}}
 \toprule
 Method & All 84 GRNs & GRN 2--6 & GRN 7--10 & GRN 9--10$^*$ & RACIPE 4k & Krum. Match & Shin Match \\
 \midrule
 Compositional MLP ($R{=}0$) & 0.614/0.104/0.253 & 0.695/0.217/0.373 & 0.442/0.001/0.000 & 0.521/0.000/0.000 & 0.127/0.000/0.000 & 0.264/0.000/0.000 & 0.013/0.000/0.000 \\
-ODE Time-Integration (32-IC) & 0.418/0.252/0.625 & 0.500/0.335/0.707 & 0.245/0.176/0.453 & 0.236/0.239/0.397 & 0.072/0.171/0.788 & 0.251/0.319/\textbf{0.889} & 0.493/0.366/0.985 \\
+ODE Time-Integration (32-IC) & 0.419/0.251/0.626 & 0.501/0.335/0.707 & 0.246/0.175/0.456 & 0.237/0.238/0.399 & 0.072/0.171/0.788 & 0.251/0.319/\textbf{0.889} & 0.493/0.366/0.985 \\
 Rnd Log-Newton DAG (16-seed, $R{=}15$) & 0.655/0.532/0.790 & 0.789/0.781/0.914 & 0.372/0.305/0.527 & 0.427/0.301/0.553 & 0.075/0.335/0.613 & 0.187/0.204/0.377 & 0.547/0.565/0.859 \\
 Rnd Log-Newton DAG (64-seed, $R{=}15$) & 0.799/0.727/0.899 & 0.923/0.947/0.978 & 0.537/0.525/0.734 & 0.599/0.460/0.747 & 0.181/0.590/\textbf{0.872} & 0.375/0.452/0.814 & 0.760/0.661/\textbf{0.993} \\
 \cmidrule(lr){1-8}
-Ours (Full, Pure ML, $R{=}0$, 3-seed) & 0.867$^*$/0.687$^*$/0.856$^*$ & 0.938$^*$/0.896$^*$/0.953$^*$ & 0.717$^*$/0.496$^*$/0.652$^*$ & 0.768$^*$/0.394$^*$/0.647$^*$ & 0.374$^*$/0.462$^*$/0.661$^*$ & 0.555$^*$/0.346$^*$/0.612$^*$ & 0.773$^*$/0.576/0.918$^*$ \\
+Ours (Full, Pure ML, $R{=}0$, 3-seed) & 0.867$^*$/0.687$^*$/0.856$^*$ & 0.938$^*$/0.896$^*$/0.953$^*$ & 0.717$^*$/0.496$^*$/0.652$^*$ & 0.768$^*$/0.394$^*$/0.647$^*$ & 0.374$^*$/0.462$^*$/0.661$^*$ & 0.555$^*$/0.348$^*$/0.612$^*$ & 0.773$^*$/0.576/0.918$^*$ \\
 Ours (From-Scratch $0.25\times$, $R{=}0$, 3-seed) & 0.857$^*$/0.682$^*$/0.855$^*$ & 0.932$^*$/0.909$^*$/0.951$^*$ & 0.700$^*$/0.475$^*$/0.653$^*$ & 0.756$^*$/0.408$^*$/0.653$^*$ & 0.359$^*$/0.471$^*$/0.672$^*$ & 0.538$^*$/0.343$^*$/0.632$^*$ & 0.760$^*$/0.603/0.911 \\
 Ours (From-Scratch $0.25\times$, $R{=}15$, 3-seed) & 0.908$^*$/0.794$^*$/0.943$^*$ & 0.974$^*$/0.962$^*$/0.987$^*$ & 0.767$^*$/0.639$^*$/0.849$^*$ & 0.821$^*$/0.559$^*$/0.868$^*$ & 0.453$^*$/0.623$^*$/0.818$^*$ & 0.639$^*$/0.623$^*$/0.860$^*$ & \textbf{0.893}$^*$/0.730$^*$/0.978$^*$ \\
 \textbf{Ours (Full, Brouwer-Verified, $R{=}15$, 3-seed)} & \textbf{0.916}$^*$/\textbf{0.809}$^*$/\textbf{0.946}$^*$ & \textbf{0.979}$^*$/\textbf{0.965}$^*$/\textbf{0.989}$^*$ & \textbf{0.784}$^*$/\textbf{0.665}$^*$/\textbf{0.856}$^*$ & \textbf{0.832}$^*$/\textbf{0.600}$^*$/\textbf{0.870}$^*$ & \textbf{0.476}$^*$/\textbf{0.643}$^*$/0.833$^*$ & \textbf{0.676}$^*$/\textbf{0.652}$^*$/0.860$^*$ & 0.867$^*$/\textbf{0.747}$^*$/0.963$^*$ \\

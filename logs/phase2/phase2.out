@@ -58,3 +58,554 @@ wrote /home/verma198/Desktop/GNN-main/logs/label_check.csv
 [2026-12-22 12:11:33] train_from_scratch (seed=2) finished
 wrote logs/eval_final/metadata/coord_error_diagnosis_multistart_check.json
 wrote logs/eval_final/metadata/coord_error_diagnosis_multistart_check.json
+[main 44c7669] Phase 2 results (exit 1)
+ 7 files changed, 994 insertions(+)
+ create mode 100644 logs/eval_final/metadata/active_yield_stats.json
+ create mode 100644 logs/eval_final/metadata/coord_error_diagnosis_multistart_check.json
+ create mode 100644 logs/eval_final/metadata/training_timings.json
+ create mode 100644 logs/label_check.csv
+ create mode 100644 logs/phase2/failure.txt
+ create mode 100644 logs/phase2/phase2.out
+ create mode 100644 logs/phase2/status.log
+WARNING: gh: this git version cannot mark the expiring token as non-cacheable; upgrade to git 2.46 or newer, or avoid a credential caching helper, to prevent a stale token being reused
+To https://github.com/shouryaverma/CoFix-GRN.git
+   3ac71f8..44c7669  HEAD -> main
+wrote logs/eval_final/metadata/coord_error_diagnosis_multistart_check.json
+selective count: Learn then Test, Bonferroni over 20 thresholds (0.95 .. 0.00), delta 0.1; risk = P(count wrong | accepted)
+run        R set          alpha  threshold cal cov cal risk test cov test risk deferred accepted
+ours_uniform_n6_ens  0 test_3p3      0.05       0.65   0.682    0.009    0.688     0.017    0.312      344
+ours_uniform_n6_ens  0 test_2p4      0.05       0.80   0.522    0.015    0.550     0.025    0.450      275
+ours_uniform_n6_ens  0 test_4p2      0.05       0.65   0.624    0.013    0.642     0.031    0.358      321
+ours_uniform_n6_ens  0 test_3p4      0.05       0.70   0.508    0.004    0.518     0.008    0.482      259
+ours_uniform_n6_ens  0 test_4p3      0.05       0.70   0.508    0.016    0.514     0.000    0.486      257
+ours_uniform_n6_ens  0 test_4p4      0.05       0.70   0.426    0.009    0.438     0.000    0.562      219
+ours_uniform_n6_ens  0 test_3p5      0.05       0.65   0.572    0.007    0.566     0.028    0.434      283
+ours_uniform_n6_ens  0 test_5p3      0.05       0.65   0.564    0.018    0.570     0.018    0.430      285
+ours_uniform_n6_ens  0 test_4p5      0.05       0.65   0.514    0.012    0.472     0.017    0.528      236
+ours_uniform_n6_ens  0 test_5p5      0.05       0.65   0.496    0.008    0.472     0.030    0.528      236
+ours_uniform_n6_ens  0 test_6p6      0.05       0.80   0.312    0.006    0.280     0.007    0.720      140
+ours_uniform_n6_ens  0 pool_train    0.05                                0.627     0.024    0.373      940
+ours_uniform_n6_ens  0 pool_unseen   0.05                                0.479     0.014    0.521     1915
+ours_uniform_n6_ens  0 test_3p3      0.10       0.50   0.854    0.063    0.870     0.071    0.130      435
+ours_uniform_n6_ens  0 test_2p4      0.10       0.60   0.714    0.056    0.708     0.056    0.292      354
+ours_uniform_n6_ens  0 test_4p2      0.10       0.60   0.680    0.029    0.712     0.051    0.288      356
+ours_uniform_n6_ens  0 test_3p4      0.10       0.55   0.708    0.056    0.680     0.050    0.320      340
+ours_uniform_n6_ens  0 test_4p3      0.10       0.55   0.674    0.053    0.676     0.053    0.324      338
+ours_uniform_n6_ens  0 test_4p4      0.10       0.55   0.606    0.040    0.602     0.023    0.398      301
+ours_uniform_n6_ens  0 test_3p5      0.10       0.55   0.712    0.051    0.682     0.082    0.318      341
+ours_uniform_n6_ens  0 test_5p3      0.10       0.55   0.708    0.054    0.710     0.051    0.290      355
+ours_uniform_n6_ens  0 test_4p5      0.10       0.50   0.688    0.058    0.672     0.080    0.328      336
+ours_uniform_n6_ens  0 test_5p5      0.10       0.55   0.638    0.050    0.594     0.054    0.406      297
+ours_uniform_n6_ens  0 test_6p6      0.10       0.65   0.466    0.039    0.402     0.015    0.598      201
+ours_uniform_n6_ens  0 pool_train    0.10                                0.763     0.060    0.237     1145
+ours_uniform_n6_ens  0 pool_unseen   0.10                                0.627     0.053    0.373     2509
+ours_uniform_n6_ens  0 test_3p3      0.15       0.25   0.964    0.106    0.966     0.104    0.034      483
+ours_uniform_n6_ens  0 test_2p4      0.15       0.45   0.848    0.097    0.866     0.109    0.134      433
+ours_uniform_n6_ens  0 test_4p2      0.15       0.55   0.762    0.071    0.780     0.062    0.220      390
+ours_uniform_n6_ens  0 test_3p4      0.15       0.35   0.862    0.104    0.846     0.106    0.154      423
+ours_uniform_n6_ens  0 test_4p3      0.15       0.50   0.748    0.086    0.744     0.097    0.256      372
+ours_uniform_n6_ens  0 test_4p4      0.15       0.45   0.708    0.093    0.744     0.081    0.256      372
+ours_uniform_n6_ens  0 test_3p5      0.15       0.40   0.848    0.094    0.860     0.170    0.140      430
+ours_uniform_n6_ens  0 test_5p3      0.15       0.50   0.772    0.075    0.794     0.096    0.206      397
+ours_uniform_n6_ens  0 test_4p5      0.15       0.45   0.736    0.082    0.732     0.109    0.268      366
+ours_uniform_n6_ens  0 test_5p5      0.15       0.50   0.690    0.087    0.660     0.091    0.340      330
+ours_uniform_n6_ens  0 test_6p6      0.15       0.55   0.602    0.096    0.534     0.097    0.466      267
+ours_uniform_n6_ens  0 pool_train    0.15                                0.871     0.093    0.129     1306
+ours_uniform_n6_ens  0 pool_unseen   0.15                                0.739     0.108    0.261     2957
+ours_uniform_n6_ens  0 test_3p3      0.20       0.00   1.000    0.130    1.000     0.120    0.000      500
+ours_uniform_n6_ens  0 test_2p4      0.20       0.00   1.000    0.154    1.000     0.148    0.000      500
+ours_uniform_n6_ens  0 test_4p2      0.20       0.40   0.946    0.148    0.938     0.134    0.062      469
+ours_uniform_n6_ens  0 test_3p4      0.20       0.10   0.960    0.148    0.958     0.138    0.042      479
+ours_uniform_n6_ens  0 test_4p3      0.20       0.40   0.872    0.142    0.868     0.150    0.132      434
+ours_uniform_n6_ens  0 test_4p4      0.20       0.35   0.814    0.145    0.830     0.128    0.170      415
+ours_uniform_n6_ens  0 test_3p5      0.20       0.05   0.982    0.145    0.982     0.212    0.018      491
+ours_uniform_n6_ens  0 test_5p3      0.20       0.25   0.942    0.149    0.958     0.152    0.042      479
+ours_uniform_n6_ens  0 test_4p5      0.20       0.25   0.882    0.147    0.888     0.173    0.112      444
+ours_uniform_n6_ens  0 test_5p5      0.20       0.40   0.820    0.146    0.782     0.156    0.218      391
+ours_uniform_n6_ens  0 test_6p6      0.20       0.50   0.676    0.142    0.624     0.138    0.376      312
+ours_uniform_n6_ens  0 pool_train    0.20                                0.979     0.134    0.021     1469
+ours_uniform_n6_ens  0 pool_unseen   0.20                                0.861     0.157    0.139     3445
+ours_full_ens  0 test_3p3      0.05       0.60   0.726    0.014    0.748     0.024    0.252      374
+ours_full_ens  0 test_2p4      0.05       0.65   0.634    0.013    0.656     0.030    0.344      328
+ours_full_ens  0 test_4p2      0.05       0.65   0.632    0.013    0.654     0.028    0.346      327
+ours_full_ens  0 test_3p4      0.05       0.65   0.586    0.014    0.570     0.014    0.430      285
+ours_full_ens  0 test_4p3      0.05       0.60   0.616    0.016    0.620     0.026    0.380      310
+ours_full_ens  0 test_4p4      0.05       0.65   0.484    0.012    0.516     0.000    0.484      258
+ours_full_ens  0 test_3p5      0.05       0.60   0.636    0.016    0.630     0.038    0.370      315
+ours_full_ens  0 test_5p3      0.05       0.70   0.546    0.015    0.524     0.008    0.476      262
+ours_full_ens  0 test_4p5      0.05       0.70   0.484    0.008    0.446     0.004    0.554      223
+ours_full_ens  0 test_5p5      0.05       0.70   0.472    0.008    0.448     0.000    0.552      224
+ours_full_ens  0 test_6p6      0.05       0.75   0.368    0.011    0.350     0.011    0.650      175
+ours_full_ens  0 pool_train    0.05                                0.686     0.027    0.314     1029
+ours_full_ens  0 pool_unseen   0.05                                0.513     0.014    0.487     2052
+ours_full_ens  0 test_3p3      0.10       0.45   0.868    0.060    0.908     0.093    0.092      454
+ours_full_ens  0 test_2p4      0.10       0.55   0.744    0.043    0.742     0.062    0.258      371
+ours_full_ens  0 test_4p2      0.10       0.55   0.768    0.060    0.812     0.067    0.188      406
+ours_full_ens  0 test_3p4      0.10       0.50   0.770    0.055    0.750     0.059    0.250      375
+ours_full_ens  0 test_4p3      0.10       0.55   0.682    0.053    0.686     0.058    0.314      343
+ours_full_ens  0 test_4p4      0.10       0.60   0.554    0.025    0.572     0.014    0.428      286
+ours_full_ens  0 test_3p5      0.10       0.50   0.756    0.058    0.752     0.098    0.248      376
+ours_full_ens  0 test_5p3      0.10       0.55   0.720    0.044    0.716     0.047    0.284      358
+ours_full_ens  0 test_4p5      0.10       0.50   0.698    0.057    0.682     0.073    0.318      341
+ours_full_ens  0 test_5p5      0.10       0.55   0.652    0.049    0.620     0.055    0.380      310
+ours_full_ens  0 test_6p6      0.10       0.65   0.520    0.046    0.454     0.040    0.546      227
+ours_full_ens  0 pool_train    0.10                                0.821     0.075    0.179     1231
+ours_full_ens  0 pool_unseen   0.10                                0.654     0.058    0.346     2616
+ours_full_ens  0 test_3p3      0.15       0.15   0.978    0.106    0.990     0.119    0.010      495
+ours_full_ens  0 test_2p4      0.15       0.40   0.880    0.105    0.888     0.099    0.112      444
+ours_full_ens  0 test_4p2      0.15       0.45   0.892    0.101    0.912     0.123    0.088      456
+ours_full_ens  0 test_3p4      0.15       0.30   0.890    0.101    0.866     0.109    0.134      433
+ours_full_ens  0 test_4p3      0.15       0.50   0.752    0.080    0.748     0.088    0.252      374
+ours_full_ens  0 test_4p4      0.15       0.45   0.724    0.097    0.732     0.066    0.268      366
+ours_full_ens  0 test_3p5      0.15       0.40   0.856    0.103    0.856     0.147    0.144      428
+ours_full_ens  0 test_5p3      0.15       0.45   0.822    0.092    0.836     0.105    0.164      418
+ours_full_ens  0 test_4p5      0.15       0.45   0.744    0.083    0.736     0.090    0.264      368
+ours_full_ens  0 test_5p5      0.15       0.45   0.778    0.103    0.740     0.111    0.260      370
+ours_full_ens  0 test_6p6      0.15       0.55   0.642    0.087    0.582     0.110    0.418      291
+ours_full_ens  0 pool_train    0.15                                0.930     0.114    0.070     1395
+ours_full_ens  0 pool_unseen   0.15                                0.762     0.104    0.238     3048
+ours_full_ens  0 test_3p3      0.20       0.00   1.000    0.120    1.000     0.124    0.000      500
+ours_full_ens  0 test_2p4      0.20       0.15   0.958    0.144    0.962     0.129    0.038      481
+ours_full_ens  0 test_4p2      0.20       0.20   0.994    0.153    0.992     0.155    0.008      496
+ours_full_ens  0 test_3p4      0.20       0.05   0.988    0.148    0.982     0.149    0.018      491
+ours_full_ens  0 test_4p3      0.20       0.30   0.932    0.150    0.922     0.167    0.078      461
+ours_full_ens  0 test_4p4      0.20       0.35   0.808    0.141    0.840     0.117    0.160      420
+ours_full_ens  0 test_3p5      0.20       0.05   0.984    0.148    0.978     0.186    0.022      489
+ours_full_ens  0 test_5p3      0.20       0.00   1.000    0.142    1.000     0.168    0.000      500
+ours_full_ens  0 test_4p5      0.20       0.25   0.882    0.147    0.884     0.149    0.116      442
+ours_full_ens  0 test_5p5      0.20       0.35   0.866    0.148    0.834     0.156    0.166      417
+ours_full_ens  0 test_6p6      0.20       0.50   0.708    0.130    0.676     0.148    0.324      338
+ours_full_ens  0 pool_train    0.20                                0.985     0.136    0.015     1477
+ours_full_ens  0 pool_unseen   0.20                                0.889     0.156    0.111     3558
+from_scratch_active_025x_ens  0 test_3p3      0.05       0.80   0.680    0.018    0.694     0.014    0.306      347
+from_scratch_active_025x_ens  0 test_2p4      0.05       0.75   0.650    0.018    0.666     0.012    0.334      333
+from_scratch_active_025x_ens  0 test_4p2      0.05       0.80   0.578    0.014    0.616     0.023    0.384      308
+from_scratch_active_025x_ens  0 test_3p4      0.05       0.85   0.496    0.008    0.490     0.004    0.510      245
+from_scratch_active_025x_ens  0 test_4p3      0.05       0.85   0.482    0.004    0.462     0.004    0.538      231
+from_scratch_active_025x_ens  0 test_4p4      0.05       0.75   0.500    0.016    0.534     0.019    0.466      267
+from_scratch_active_025x_ens  0 test_3p5      0.05       0.80   0.548    0.015    0.536     0.026    0.464      268
+from_scratch_active_025x_ens  0 test_5p3      0.05       0.80   0.552    0.011    0.516     0.023    0.484      258
+from_scratch_active_025x_ens  0 test_4p5      0.05       0.75   0.516    0.016    0.504     0.016    0.496      252
+from_scratch_active_025x_ens  0 test_5p5      0.05       0.75   0.514    0.008    0.472     0.017    0.528      236
+from_scratch_active_025x_ens  0 test_6p6      0.05       0.80   0.384    0.010    0.348     0.011    0.652      174
+from_scratch_active_025x_ens  0 pool_train    0.05                                0.659     0.016    0.341      988
+from_scratch_active_025x_ens  0 pool_unseen   0.05                                0.483     0.016    0.517     1931
+from_scratch_active_025x_ens  0 test_3p3      0.10       0.65   0.816    0.056    0.830     0.041    0.170      415
+from_scratch_active_025x_ens  0 test_2p4      0.10       0.55   0.820    0.054    0.830     0.070    0.170      415
+from_scratch_active_025x_ens  0 test_4p2      0.10       0.65   0.744    0.048    0.782     0.056    0.218      391
+from_scratch_active_025x_ens  0 test_3p4      0.10       0.60   0.740    0.057    0.750     0.080    0.250      375
+from_scratch_active_025x_ens  0 test_4p3      0.10       0.70   0.648    0.043    0.664     0.054    0.336      332
+from_scratch_active_025x_ens  0 test_4p4      0.10       0.65   0.630    0.048    0.648     0.034    0.352      324
+from_scratch_active_025x_ens  0 test_3p5      0.10       0.65   0.712    0.039    0.696     0.083    0.304      348
+from_scratch_active_025x_ens  0 test_5p3      0.10       0.65   0.712    0.053    0.714     0.064    0.286      357
+from_scratch_active_025x_ens  0 test_4p5      0.10       0.65   0.644    0.050    0.624     0.058    0.376      312
+from_scratch_active_025x_ens  0 test_5p5      0.10       0.65   0.644    0.037    0.616     0.062    0.384      308
+from_scratch_active_025x_ens  0 test_6p6      0.10       0.75   0.452    0.027    0.404     0.020    0.596      202
+from_scratch_active_025x_ens  0 pool_train    0.10                                0.814     0.056    0.186     1221
+from_scratch_active_025x_ens  0 pool_unseen   0.10                                0.639     0.059    0.361     2558
+from_scratch_active_025x_ens  0 test_3p3      0.15       0.55   0.882    0.093    0.908     0.066    0.092      454
+from_scratch_active_025x_ens  0 test_2p4      0.15       0.35   0.920    0.104    0.926     0.119    0.074      463
+from_scratch_active_025x_ens  0 test_4p2      0.15       0.60   0.816    0.083    0.846     0.087    0.154      423
+from_scratch_active_025x_ens  0 test_3p4      0.15       0.55   0.782    0.074    0.788     0.099    0.212      394
+from_scratch_active_025x_ens  0 test_4p3      0.15       0.60   0.774    0.103    0.760     0.084    0.240      380
+from_scratch_active_025x_ens  0 test_4p4      0.15       0.60   0.678    0.083    0.702     0.071    0.298      351
+from_scratch_active_025x_ens  0 test_3p5      0.15       0.50   0.856    0.093    0.842     0.147    0.158      421
+from_scratch_active_025x_ens  0 test_5p3      0.15       0.60   0.772    0.080    0.774     0.090    0.226      387
+from_scratch_active_025x_ens  0 test_4p5      0.15       0.55   0.752    0.090    0.738     0.108    0.262      369
+from_scratch_active_025x_ens  0 test_5p5      0.15       0.60   0.718    0.081    0.672     0.086    0.328      336
+from_scratch_active_025x_ens  0 test_6p6      0.15       0.65   0.606    0.092    0.558     0.075    0.442      279
+from_scratch_active_025x_ens  0 pool_train    0.15                                0.893     0.091    0.107     1340
+from_scratch_active_025x_ens  0 pool_unseen   0.15                                0.729     0.097    0.271     2917
+from_scratch_active_025x_ens  0 test_3p3      0.20       0.35   0.972    0.152    0.980     0.108    0.020      490
+from_scratch_active_025x_ens  0 test_2p4      0.20       0.00   1.000    0.146    1.000     0.148    0.000      500
+from_scratch_active_025x_ens  0 test_4p2      0.20       0.50   0.934    0.139    0.934     0.131    0.066      467
+from_scratch_active_025x_ens  0 test_3p4      0.20       0.30   0.928    0.147    0.928     0.153    0.072      464
+from_scratch_active_025x_ens  0 test_4p3      0.20       0.45   0.922    0.148    0.912     0.145    0.088      456
+from_scratch_active_025x_ens  0 test_4p4      0.20       0.50   0.804    0.139    0.812     0.131    0.188      406
+from_scratch_active_025x_ens  0 test_3p5      0.20       0.05   0.994    0.151    0.998     0.208    0.002      499
+from_scratch_active_025x_ens  0 test_5p3      0.20       0.15   0.990    0.154    0.992     0.171    0.008      496
+from_scratch_active_025x_ens  0 test_4p5      0.20       0.40   0.872    0.144    0.866     0.169    0.134      433
+from_scratch_active_025x_ens  0 test_5p5      0.20       0.50   0.826    0.143    0.778     0.126    0.222      389
+from_scratch_active_025x_ens  0 test_6p6      0.20       0.60   0.660    0.124    0.618     0.113    0.382      309
+from_scratch_active_025x_ens  0 pool_train    0.20                                0.971     0.129    0.029     1457
+from_scratch_active_025x_ens  0 pool_unseen   0.20                                0.863     0.155    0.137     3452
+from_scratch_random_025x_ens  0 test_3p3      0.05       0.85   0.668    0.015    0.690     0.029    0.310      345
+from_scratch_random_025x_ens  0 test_2p4      0.05       0.80   0.656    0.018    0.632     0.022    0.368      316
+from_scratch_random_025x_ens  0 test_4p2      0.05       0.85   0.540    0.007    0.582     0.027    0.418      291
+from_scratch_random_025x_ens  0 test_3p4      0.05       0.90   0.458    0.013    0.466     0.013    0.534      233
+from_scratch_random_025x_ens  0 test_4p3      0.05       0.90   0.454    0.013    0.450     0.009    0.550      225
+from_scratch_random_025x_ens  0 test_4p4      0.05        inf   0.000      nan    0.000       nan    1.000        0
+from_scratch_random_025x_ens  0 test_3p5      0.05       0.90   0.428    0.009    0.442     0.018    0.558      221
+from_scratch_random_025x_ens  0 test_5p3      0.05       0.85   0.512    0.012    0.476     0.013    0.524      238
+from_scratch_random_025x_ens  0 test_4p5      0.05       0.85   0.434    0.009    0.426     0.009    0.574      213
+from_scratch_random_025x_ens  0 test_5p5      0.05       0.80   0.484    0.004    0.442     0.005    0.558      221
+from_scratch_random_025x_ens  0 test_6p6      0.05       0.95   0.250    0.000    0.210     0.000    0.790      105
+from_scratch_random_025x_ens  0 pool_train    0.05                                0.635     0.026    0.365      952
+from_scratch_random_025x_ens  0 pool_unseen   0.05                                0.364     0.010    0.636     1456
+from_scratch_random_025x_ens  0 test_3p3      0.10       0.75   0.782    0.043    0.776     0.049    0.224      388
+from_scratch_random_025x_ens  0 test_2p4      0.10       0.65   0.748    0.045    0.770     0.060    0.230      385
+from_scratch_random_025x_ens  0 test_4p2      0.10       0.70   0.754    0.061    0.742     0.054    0.258      371
+from_scratch_random_025x_ens  0 test_3p4      0.10       0.65   0.748    0.053    0.746     0.070    0.254      373
+from_scratch_random_025x_ens  0 test_4p3      0.10       0.75   0.640    0.044    0.634     0.057    0.366      317
+from_scratch_random_025x_ens  0 test_4p4      0.10       0.80   0.508    0.039    0.496     0.004    0.504      248
+from_scratch_random_025x_ens  0 test_3p5      0.10       0.65   0.718    0.058    0.738     0.125    0.262      369
+from_scratch_random_025x_ens  0 test_5p3      0.10       0.70   0.698    0.043    0.680     0.050    0.320      340
+from_scratch_random_025x_ens  0 test_4p5      0.10       0.70   0.602    0.053    0.600     0.047    0.400      300
+from_scratch_random_025x_ens  0 test_5p5      0.10       0.70   0.612    0.046    0.564     0.046    0.436      282
+from_scratch_random_025x_ens  0 test_6p6      0.10       0.85   0.356    0.028    0.328     0.018    0.672      164
+from_scratch_random_025x_ens  0 pool_train    0.10                                0.763     0.054    0.237     1144
+from_scratch_random_025x_ens  0 pool_unseen   0.10                                0.598     0.058    0.402     2393
+from_scratch_random_025x_ens  0 test_3p3      0.15       0.55   0.910    0.101    0.910     0.097    0.090      455
+from_scratch_random_025x_ens  0 test_2p4      0.15       0.55   0.852    0.092    0.854     0.089    0.146      427
+from_scratch_random_025x_ens  0 test_4p2      0.15       0.65   0.802    0.090    0.804     0.077    0.196      402
+from_scratch_random_025x_ens  0 test_3p4      0.15       0.45   0.878    0.105    0.890     0.130    0.110      445
+from_scratch_random_025x_ens  0 test_4p3      0.15       0.70   0.704    0.082    0.678     0.071    0.322      339
+from_scratch_random_025x_ens  0 test_4p4      0.15       0.65   0.660    0.082    0.682     0.059    0.318      341
+from_scratch_random_025x_ens  0 test_3p5      0.15       0.55   0.814    0.093    0.838     0.158    0.162      419
+from_scratch_random_025x_ens  0 test_5p3      0.15       0.60   0.794    0.101    0.798     0.100    0.202      399
+from_scratch_random_025x_ens  0 test_4p5      0.15       0.65   0.662    0.085    0.656     0.064    0.344      328
+from_scratch_random_025x_ens  0 test_5p5      0.15       0.60   0.718    0.084    0.674     0.098    0.326      337
+from_scratch_random_025x_ens  0 test_6p6      0.15       0.70   0.584    0.089    0.544     0.085    0.456      272
+from_scratch_random_025x_ens  0 pool_train    0.15                                0.856     0.088    0.144     1284
+from_scratch_random_025x_ens  0 pool_unseen   0.15                                0.720     0.099    0.280     2880
+from_scratch_random_025x_ens  0 test_3p3      0.20       0.30   0.984    0.150    0.994     0.137    0.006      497
+from_scratch_random_025x_ens  0 test_2p4      0.20       0.25   0.966    0.149    0.976     0.141    0.024      488
+from_scratch_random_025x_ens  0 test_4p2      0.20       0.55   0.924    0.152    0.874     0.105    0.126      437
+from_scratch_random_025x_ens  0 test_3p4      0.20       0.20   0.966    0.153    0.968     0.163    0.032      484
+from_scratch_random_025x_ens  0 test_4p3      0.20       0.55   0.876    0.146    0.852     0.153    0.148      426
+from_scratch_random_025x_ens  0 test_4p4      0.20       0.55   0.782    0.146    0.782     0.123    0.218      391
+from_scratch_random_025x_ens  0 test_3p5      0.20       0.45   0.910    0.152    0.892     0.175    0.108      446
+from_scratch_random_025x_ens  0 test_5p3      0.20       0.50   0.902    0.142    0.932     0.152    0.068      466
+from_scratch_random_025x_ens  0 test_4p5      0.20       0.55   0.766    0.141    0.780     0.113    0.220      390
+from_scratch_random_025x_ens  0 test_5p5      0.20       0.55   0.780    0.126    0.744     0.134    0.256      372
+from_scratch_random_025x_ens  0 test_6p6      0.20       0.60   0.684    0.123    0.688     0.145    0.312      344
+from_scratch_random_025x_ens  0 pool_train    0.20                                0.948     0.129    0.052     1422
+from_scratch_random_025x_ens  0 pool_unseen   0.20                                0.830     0.146    0.170     3319
+
+run        R set            error    AURC
+ours_uniform_n6_ens  0 test_3p3       0.120  0.0211
+ours_uniform_n6_ens  0 test_2p4       0.148  0.0388
+ours_uniform_n6_ens  0 test_4p2       0.164  0.0334
+ours_uniform_n6_ens  0 test_3p4       0.166  0.0389
+ours_uniform_n6_ens  0 test_4p3       0.214  0.0479
+ours_uniform_n6_ens  0 test_4p4       0.206  0.0456
+ours_uniform_n6_ens  0 test_3p5       0.222  0.0581
+ours_uniform_n6_ens  0 test_5p3       0.178  0.0393
+ours_uniform_n6_ens  0 test_4p5       0.224  0.0590
+ours_uniform_n6_ens  0 test_5p5       0.262  0.0718
+ours_uniform_n6_ens  0 test_6p6       0.282  0.0990
+ours_full_ens  0 test_3p3       0.124  0.0213
+ours_full_ens  0 test_2p4       0.140  0.0326
+ours_full_ens  0 test_4p2       0.158  0.0305
+ours_full_ens  0 test_3p4       0.162  0.0328
+ours_full_ens  0 test_4p3       0.208  0.0453
+ours_full_ens  0 test_4p4       0.196  0.0401
+ours_full_ens  0 test_3p5       0.196  0.0480
+ours_full_ens  0 test_5p3       0.168  0.0356
+ours_full_ens  0 test_4p5       0.206  0.0509
+ours_full_ens  0 test_5p5       0.240  0.0608
+ours_full_ens  0 test_6p6       0.288  0.0955
+from_scratch_active_025x_ens  0 test_3p3       0.124  0.0179
+from_scratch_active_025x_ens  0 test_2p4       0.148  0.0268
+from_scratch_active_025x_ens  0 test_4p2       0.164  0.0315
+from_scratch_active_025x_ens  0 test_3p4       0.196  0.0432
+from_scratch_active_025x_ens  0 test_4p3       0.176  0.0435
+from_scratch_active_025x_ens  0 test_4p4       0.232  0.0522
+from_scratch_active_025x_ens  0 test_3p5       0.210  0.0566
+from_scratch_active_025x_ens  0 test_5p3       0.176  0.0439
+from_scratch_active_025x_ens  0 test_4p5       0.234  0.0584
+from_scratch_active_025x_ens  0 test_5p5       0.224  0.0611
+from_scratch_active_025x_ens  0 test_6p6       0.274  0.0875
+from_scratch_random_025x_ens  0 test_3p3       0.142  0.0277
+from_scratch_random_025x_ens  0 test_2p4       0.156  0.0334
+from_scratch_random_025x_ens  0 test_4p2       0.184  0.0379
+from_scratch_random_025x_ens  0 test_3p4       0.184  0.0420
+from_scratch_random_025x_ens  0 test_4p3       0.210  0.0558
+from_scratch_random_025x_ens  0 test_4p4       0.230  0.0526
+from_scratch_random_025x_ens  0 test_3p5       0.224  0.0660
+from_scratch_random_025x_ens  0 test_5p3       0.188  0.0450
+from_scratch_random_025x_ens  0 test_4p5       0.212  0.0538
+from_scratch_random_025x_ens  0 test_5p5       0.242  0.0679
+from_scratch_random_025x_ens  0 test_6p6       0.270  0.0933
+
+selective count: Learn then Test, Bonferroni over 20 thresholds (0.95 .. 0.00), delta 0.1; risk = P(count wrong | accepted)
+run        R set          alpha  threshold cal cov cal risk test cov test risk deferred accepted
+ours_uniform_n6_ens 15 test_3p3      0.05       0.45   0.846    0.021    0.850     0.007    0.150      425
+ours_uniform_n6_ens 15 test_2p4      0.05       0.40   0.812    0.020    0.826     0.019    0.174      413
+ours_uniform_n6_ens 15 test_4p2      0.05       0.50   0.782    0.020    0.802     0.015    0.198      401
+ours_uniform_n6_ens 15 test_3p4      0.05       0.45   0.774    0.021    0.738     0.024    0.262      369
+ours_uniform_n6_ens 15 test_4p3      0.05       0.50   0.700    0.020    0.682     0.018    0.318      341
+ours_uniform_n6_ens 15 test_4p4      0.05       0.45   0.672    0.018    0.718     0.019    0.282      359
+ours_uniform_n6_ens 15 test_3p5      0.05       0.40   0.818    0.022    0.796     0.043    0.204      398
+ours_uniform_n6_ens 15 test_5p3      0.05       0.55   0.680    0.021    0.696     0.023    0.304      348
+ours_uniform_n6_ens 15 test_4p5      0.05       0.60   0.562    0.004    0.524     0.015    0.476      262
+ours_uniform_n6_ens 15 test_5p5      0.05       0.55   0.616    0.016    0.564     0.011    0.436      282
+ours_uniform_n6_ens 15 test_6p6      0.05       0.60   0.510    0.012    0.462     0.017    0.538      231
+ours_uniform_n6_ens 15 pool_train    0.05                                0.826     0.014    0.174     1239
+ours_uniform_n6_ens 15 pool_unseen   0.05                                0.647     0.022    0.353     2590
+ours_uniform_n6_ens 15 test_3p3      0.10       0.00   1.000    0.046    1.000     0.022    0.000      500
+ours_uniform_n6_ens 15 test_2p4      0.10       0.00   1.000    0.052    1.000     0.038    0.000      500
+ours_uniform_n6_ens 15 test_4p2      0.10       0.00   1.000    0.060    1.000     0.040    0.000      500
+ours_uniform_n6_ens 15 test_3p4      0.10       0.00   1.000    0.062    1.000     0.062    0.000      500
+ours_uniform_n6_ens 15 test_4p3      0.10       0.00   1.000    0.058    1.000     0.080    0.000      500
+ours_uniform_n6_ens 15 test_4p4      0.10       0.25   0.828    0.060    0.876     0.059    0.124      438
+ours_uniform_n6_ens 15 test_3p5      0.10       0.00   1.000    0.060    1.000     0.076    0.000      500
+ours_uniform_n6_ens 15 test_5p3      0.10       0.15   0.966    0.064    0.974     0.064    0.026      487
+ours_uniform_n6_ens 15 test_4p5      0.10       0.20   0.878    0.064    0.884     0.061    0.116      442
+ours_uniform_n6_ens 15 test_5p5      0.10       0.45   0.728    0.044    0.666     0.042    0.334      333
+ours_uniform_n6_ens 15 test_6p6      0.10       0.45   0.656    0.049    0.646     0.087    0.354      323
+ours_uniform_n6_ens 15 pool_train    0.10                                1.000     0.033    0.000     1500
+ours_uniform_n6_ens 15 pool_unseen   0.10                                0.881     0.067    0.119     3523
+ours_uniform_n6_ens 15 test_3p3      0.15       0.00   1.000    0.046    1.000     0.022    0.000      500
+ours_uniform_n6_ens 15 test_2p4      0.15       0.00   1.000    0.052    1.000     0.038    0.000      500
+ours_uniform_n6_ens 15 test_4p2      0.15       0.00   1.000    0.060    1.000     0.040    0.000      500
+ours_uniform_n6_ens 15 test_3p4      0.15       0.00   1.000    0.062    1.000     0.062    0.000      500
+ours_uniform_n6_ens 15 test_4p3      0.15       0.00   1.000    0.058    1.000     0.080    0.000      500
+ours_uniform_n6_ens 15 test_4p4      0.15       0.00   1.000    0.088    1.000     0.096    0.000      500
+ours_uniform_n6_ens 15 test_3p5      0.15       0.00   1.000    0.060    1.000     0.076    0.000      500
+ours_uniform_n6_ens 15 test_5p3      0.15       0.00   1.000    0.076    1.000     0.070    0.000      500
+ours_uniform_n6_ens 15 test_4p5      0.15       0.00   1.000    0.096    1.000     0.092    0.000      500
+ours_uniform_n6_ens 15 test_5p5      0.15       0.10   0.946    0.104    0.930     0.099    0.070      465
+ours_uniform_n6_ens 15 test_6p6      0.15       0.10   0.932    0.105    0.922     0.130    0.078      461
+ours_uniform_n6_ens 15 pool_train    0.15                                1.000     0.033    0.000     1500
+ours_uniform_n6_ens 15 pool_unseen   0.15                                0.982     0.088    0.018     3926
+ours_uniform_n6_ens 15 test_3p3      0.20       0.00   1.000    0.046    1.000     0.022    0.000      500
+ours_uniform_n6_ens 15 test_2p4      0.20       0.00   1.000    0.052    1.000     0.038    0.000      500
+ours_uniform_n6_ens 15 test_4p2      0.20       0.00   1.000    0.060    1.000     0.040    0.000      500
+ours_uniform_n6_ens 15 test_3p4      0.20       0.00   1.000    0.062    1.000     0.062    0.000      500
+ours_uniform_n6_ens 15 test_4p3      0.20       0.00   1.000    0.058    1.000     0.080    0.000      500
+ours_uniform_n6_ens 15 test_4p4      0.20       0.00   1.000    0.088    1.000     0.096    0.000      500
+ours_uniform_n6_ens 15 test_3p5      0.20       0.00   1.000    0.060    1.000     0.076    0.000      500
+ours_uniform_n6_ens 15 test_5p3      0.20       0.00   1.000    0.076    1.000     0.070    0.000      500
+ours_uniform_n6_ens 15 test_4p5      0.20       0.00   1.000    0.096    1.000     0.092    0.000      500
+ours_uniform_n6_ens 15 test_5p5      0.20       0.00   1.000    0.122    1.000     0.118    0.000      500
+ours_uniform_n6_ens 15 test_6p6      0.20       0.00   1.000    0.138    1.000     0.158    0.000      500
+ours_uniform_n6_ens 15 pool_train    0.20                                1.000     0.033    0.000     1500
+ours_uniform_n6_ens 15 pool_unseen   0.20                                1.000     0.094    0.000     4000
+ours_full_ens 15 test_3p3      0.05       0.20   0.962    0.023    0.964     0.023    0.036      482
+ours_full_ens 15 test_2p4      0.05       0.40   0.832    0.019    0.832     0.019    0.168      416
+ours_full_ens 15 test_4p2      0.05       0.45   0.846    0.024    0.846     0.028    0.154      423
+ours_full_ens 15 test_3p4      0.05       0.40   0.812    0.022    0.786     0.031    0.214      393
+ours_full_ens 15 test_4p3      0.05       0.55   0.654    0.012    0.648     0.015    0.352      324
+ours_full_ens 15 test_4p4      0.05       0.50   0.636    0.019    0.670     0.018    0.330      335
+ours_full_ens 15 test_3p5      0.05       0.50   0.724    0.017    0.704     0.031    0.296      352
+ours_full_ens 15 test_5p3      0.05       0.55   0.700    0.014    0.706     0.028    0.294      353
+ours_full_ens 15 test_4p5      0.05       0.50   0.678    0.021    0.644     0.012    0.356      322
+ours_full_ens 15 test_5p5      0.05       0.65   0.538    0.015    0.490     0.000    0.510      245
+ours_full_ens 15 test_6p6      0.05       0.65   0.504    0.016    0.446     0.013    0.554      223
+ours_full_ens 15 pool_train    0.05                                0.881     0.023    0.119     1321
+ours_full_ens 15 pool_unseen   0.05                                0.637     0.020    0.363     2547
+ours_full_ens 15 test_3p3      0.10       0.00   1.000    0.032    1.000     0.024    0.000      500
+ours_full_ens 15 test_2p4      0.10       0.00   1.000    0.048    1.000     0.040    0.000      500
+ours_full_ens 15 test_4p2      0.10       0.00   1.000    0.062    1.000     0.048    0.000      500
+ours_full_ens 15 test_3p4      0.10       0.00   1.000    0.056    1.000     0.058    0.000      500
+ours_full_ens 15 test_4p3      0.10       0.25   0.938    0.064    0.916     0.063    0.084      458
+ours_full_ens 15 test_4p4      0.10       0.15   0.904    0.064    0.914     0.072    0.086      457
+ours_full_ens 15 test_3p5      0.10       0.05   0.976    0.059    0.968     0.066    0.032      484
+ours_full_ens 15 test_5p3      0.10       0.00   1.000    0.060    1.000     0.078    0.000      500
+ours_full_ens 15 test_4p5      0.10       0.25   0.854    0.061    0.866     0.044    0.134      433
+ours_full_ens 15 test_5p5      0.10       0.45   0.750    0.051    0.694     0.049    0.306      347
+ours_full_ens 15 test_6p6      0.10       0.50   0.650    0.052    0.612     0.062    0.388      306
+ours_full_ens 15 pool_train    0.10                                1.000     0.037    0.000     1500
+ours_full_ens 15 pool_unseen   0.10                                0.871     0.062    0.129     3485
+ours_full_ens 15 test_3p3      0.15       0.00   1.000    0.032    1.000     0.024    0.000      500
+ours_full_ens 15 test_2p4      0.15       0.00   1.000    0.048    1.000     0.040    0.000      500
+ours_full_ens 15 test_4p2      0.15       0.00   1.000    0.062    1.000     0.048    0.000      500
+ours_full_ens 15 test_3p4      0.15       0.00   1.000    0.056    1.000     0.058    0.000      500
+ours_full_ens 15 test_4p3      0.15       0.00   1.000    0.076    1.000     0.082    0.000      500
+ours_full_ens 15 test_4p4      0.15       0.00   1.000    0.084    1.000     0.096    0.000      500
+ours_full_ens 15 test_3p5      0.15       0.00   1.000    0.072    1.000     0.082    0.000      500
+ours_full_ens 15 test_5p3      0.15       0.00   1.000    0.060    1.000     0.078    0.000      500
+ours_full_ens 15 test_4p5      0.15       0.00   1.000    0.096    1.000     0.082    0.000      500
+ours_full_ens 15 test_5p5      0.15       0.15   0.942    0.106    0.908     0.099    0.092      454
+ours_full_ens 15 test_6p6      0.15       0.15   0.920    0.104    0.906     0.126    0.094      453
+ours_full_ens 15 pool_train    0.15                                1.000     0.037    0.000     1500
+ours_full_ens 15 pool_unseen   0.15                                0.977     0.087    0.023     3907
+ours_full_ens 15 test_3p3      0.20       0.00   1.000    0.032    1.000     0.024    0.000      500
+ours_full_ens 15 test_2p4      0.20       0.00   1.000    0.048    1.000     0.040    0.000      500
+ours_full_ens 15 test_4p2      0.20       0.00   1.000    0.062    1.000     0.048    0.000      500
+ours_full_ens 15 test_3p4      0.20       0.00   1.000    0.056    1.000     0.058    0.000      500
+ours_full_ens 15 test_4p3      0.20       0.00   1.000    0.076    1.000     0.082    0.000      500
+ours_full_ens 15 test_4p4      0.20       0.00   1.000    0.084    1.000     0.096    0.000      500
+ours_full_ens 15 test_3p5      0.20       0.00   1.000    0.072    1.000     0.082    0.000      500
+ours_full_ens 15 test_5p3      0.20       0.00   1.000    0.060    1.000     0.078    0.000      500
+ours_full_ens 15 test_4p5      0.20       0.00   1.000    0.096    1.000     0.082    0.000      500
+ours_full_ens 15 test_5p5      0.20       0.00   1.000    0.134    1.000     0.124    0.000      500
+ours_full_ens 15 test_6p6      0.20       0.00   1.000    0.138    1.000     0.168    0.000      500
+ours_full_ens 15 pool_train    0.20                                1.000     0.037    0.000     1500
+ours_full_ens 15 pool_unseen   0.20                                1.000     0.096    0.000     4000
+from_scratch_active_025x_ens 15 test_3p3      0.05       0.55   0.820    0.017    0.866     0.016    0.134      433
+from_scratch_active_025x_ens 15 test_2p4      0.05       0.40   0.846    0.017    0.870     0.037    0.130      435
+from_scratch_active_025x_ens 15 test_4p2      0.05       0.55   0.794    0.023    0.812     0.022    0.188      406
+from_scratch_active_025x_ens 15 test_3p4      0.05       0.55   0.740    0.022    0.730     0.033    0.270      365
+from_scratch_active_025x_ens 15 test_4p3      0.05       0.75   0.590    0.014    0.592     0.007    0.408      296
+from_scratch_active_025x_ens 15 test_4p4      0.05       0.70   0.566    0.014    0.580     0.003    0.420      290
+from_scratch_active_025x_ens 15 test_3p5      0.05       0.65   0.698    0.020    0.656     0.024    0.344      328
+from_scratch_active_025x_ens 15 test_5p3      0.05       0.75   0.602    0.013    0.576     0.021    0.424      288
+from_scratch_active_025x_ens 15 test_4p5      0.05       0.70   0.570    0.014    0.560     0.018    0.440      280
+from_scratch_active_025x_ens 15 test_5p5      0.05       0.70   0.584    0.017    0.540     0.007    0.460      270
+from_scratch_active_025x_ens 15 test_6p6      0.05       0.70   0.510    0.016    0.448     0.018    0.552      224
+from_scratch_active_025x_ens 15 pool_train    0.05                                0.849     0.025    0.151     1274
+from_scratch_active_025x_ens 15 pool_unseen   0.05                                0.585     0.017    0.415     2341
+from_scratch_active_025x_ens 15 test_3p3      0.10       0.00   1.000    0.046    1.000     0.038    0.000      500
+from_scratch_active_025x_ens 15 test_2p4      0.10       0.00   1.000    0.050    1.000     0.056    0.000      500
+from_scratch_active_025x_ens 15 test_4p2      0.10       0.00   1.000    0.062    1.000     0.040    0.000      500
+from_scratch_active_025x_ens 15 test_3p4      0.10       0.00   1.000    0.064    1.000     0.074    0.000      500
+from_scratch_active_025x_ens 15 test_4p3      0.10       0.55   0.782    0.056    0.768     0.047    0.232      384
+from_scratch_active_025x_ens 15 test_4p4      0.10       0.55   0.696    0.046    0.716     0.036    0.284      358
+from_scratch_active_025x_ens 15 test_3p5      0.10       0.20   0.936    0.064    0.902     0.064    0.098      451
+from_scratch_active_025x_ens 15 test_5p3      0.10       0.20   0.952    0.065    0.956     0.067    0.044      478
+from_scratch_active_025x_ens 15 test_4p5      0.10       0.50   0.762    0.058    0.726     0.036    0.274      363
+from_scratch_active_025x_ens 15 test_5p5      0.10       0.60   0.702    0.057    0.636     0.038    0.364      318
+from_scratch_active_025x_ens 15 test_6p6      0.10       0.60   0.612    0.049    0.564     0.043    0.436      282
+from_scratch_active_025x_ens 15 pool_train    0.10                                1.000     0.045    0.000     1500
+from_scratch_active_025x_ens 15 pool_unseen   0.10                                0.783     0.053    0.217     3134
+from_scratch_active_025x_ens 15 test_3p3      0.15       0.00   1.000    0.046    1.000     0.038    0.000      500
+from_scratch_active_025x_ens 15 test_2p4      0.15       0.00   1.000    0.050    1.000     0.056    0.000      500
+from_scratch_active_025x_ens 15 test_4p2      0.15       0.00   1.000    0.062    1.000     0.040    0.000      500
+from_scratch_active_025x_ens 15 test_3p4      0.15       0.00   1.000    0.064    1.000     0.074    0.000      500
+from_scratch_active_025x_ens 15 test_4p3      0.15       0.00   1.000    0.086    1.000     0.078    0.000      500
+from_scratch_active_025x_ens 15 test_4p4      0.15       0.00   1.000    0.106    1.000     0.102    0.000      500
+from_scratch_active_025x_ens 15 test_3p5      0.15       0.00   1.000    0.078    1.000     0.092    0.000      500
+from_scratch_active_025x_ens 15 test_5p3      0.15       0.00   1.000    0.078    1.000     0.082    0.000      500
+from_scratch_active_025x_ens 15 test_4p5      0.15       0.00   1.000    0.100    1.000     0.092    0.000      500
+from_scratch_active_025x_ens 15 test_5p5      0.15       0.25   0.896    0.103    0.868     0.092    0.132      434
+from_scratch_active_025x_ens 15 test_6p6      0.15       0.45   0.744    0.094    0.740     0.100    0.260      370
+from_scratch_active_025x_ens 15 pool_train    0.15                                1.000     0.045    0.000     1500
+from_scratch_active_025x_ens 15 pool_unseen   0.15                                0.951     0.089    0.049     3804
+from_scratch_active_025x_ens 15 test_3p3      0.20       0.00   1.000    0.046    1.000     0.038    0.000      500
+from_scratch_active_025x_ens 15 test_2p4      0.20       0.00   1.000    0.050    1.000     0.056    0.000      500
+from_scratch_active_025x_ens 15 test_4p2      0.20       0.00   1.000    0.062    1.000     0.040    0.000      500
+from_scratch_active_025x_ens 15 test_3p4      0.20       0.00   1.000    0.064    1.000     0.074    0.000      500
+from_scratch_active_025x_ens 15 test_4p3      0.20       0.00   1.000    0.086    1.000     0.078    0.000      500
+from_scratch_active_025x_ens 15 test_4p4      0.20       0.00   1.000    0.106    1.000     0.102    0.000      500
+from_scratch_active_025x_ens 15 test_3p5      0.20       0.00   1.000    0.078    1.000     0.092    0.000      500
+from_scratch_active_025x_ens 15 test_5p3      0.20       0.00   1.000    0.078    1.000     0.082    0.000      500
+from_scratch_active_025x_ens 15 test_4p5      0.20       0.00   1.000    0.100    1.000     0.092    0.000      500
+from_scratch_active_025x_ens 15 test_5p5      0.20       0.00   1.000    0.144    1.000     0.122    0.000      500
+from_scratch_active_025x_ens 15 test_6p6      0.20       0.10   0.960    0.144    0.950     0.152    0.050      475
+from_scratch_active_025x_ens 15 pool_train    0.20                                1.000     0.045    0.000     1500
+from_scratch_active_025x_ens 15 pool_unseen   0.20                                0.994     0.099    0.006     3975
+from_scratch_random_025x_ens 15 test_3p3      0.05       0.70   0.772    0.021    0.778     0.021    0.222      389
+from_scratch_random_025x_ens 15 test_2p4      0.05       0.55   0.776    0.015    0.800     0.030    0.200      400
+from_scratch_random_025x_ens 15 test_4p2      0.05       0.75   0.672    0.012    0.690     0.012    0.310      345
+from_scratch_random_025x_ens 15 test_3p4      0.05       0.60   0.742    0.022    0.742     0.032    0.258      371
+from_scratch_random_025x_ens 15 test_4p3      0.05       0.85   0.514    0.012    0.496     0.004    0.504      248
+from_scratch_random_025x_ens 15 test_4p4      0.05       0.80   0.494    0.012    0.492     0.000    0.508      246
+from_scratch_random_025x_ens 15 test_3p5      0.05       0.85   0.504    0.016    0.496     0.012    0.504      248
+from_scratch_random_025x_ens 15 test_5p3      0.05       0.75   0.630    0.016    0.608     0.016    0.392      304
+from_scratch_random_025x_ens 15 test_4p5      0.05       0.85   0.434    0.009    0.426     0.009    0.574      213
+from_scratch_random_025x_ens 15 test_5p5      0.05       0.75   0.560    0.018    0.504     0.004    0.496      252
+from_scratch_random_025x_ens 15 test_6p6      0.05       0.90   0.300    0.007    0.252     0.000    0.748      126
+from_scratch_random_025x_ens 15 pool_train    0.05                                0.756     0.021    0.244     1134
+from_scratch_random_025x_ens 15 pool_unseen   0.05                                0.502     0.012    0.498     2008
+from_scratch_random_025x_ens 15 test_3p3      0.10       0.00   1.000    0.062    1.000     0.056    0.000      500
+from_scratch_random_025x_ens 15 test_2p4      0.10       0.00   1.000    0.062    1.000     0.062    0.000      500
+from_scratch_random_025x_ens 15 test_4p2      0.10       0.20   0.954    0.065    0.948     0.046    0.052      474
+from_scratch_random_025x_ens 15 test_3p4      0.10       0.05   0.974    0.064    0.970     0.068    0.030      485
+from_scratch_random_025x_ens 15 test_4p3      0.10       0.50   0.810    0.062    0.794     0.060    0.206      397
+from_scratch_random_025x_ens 15 test_4p4      0.10       0.55   0.704    0.051    0.734     0.052    0.266      367
+from_scratch_random_025x_ens 15 test_3p5      0.10       0.50   0.798    0.053    0.766     0.057    0.234      383
+from_scratch_random_025x_ens 15 test_5p3      0.10       0.55   0.800    0.058    0.788     0.053    0.212      394
+from_scratch_random_025x_ens 15 test_4p5      0.10       0.60   0.680    0.056    0.678     0.027    0.322      339
+from_scratch_random_025x_ens 15 test_5p5      0.10       0.60   0.694    0.049    0.634     0.044    0.366      317
+from_scratch_random_025x_ens 15 test_6p6      0.10       0.65   0.606    0.056    0.570     0.070    0.430      285
+from_scratch_random_025x_ens 15 pool_train    0.10                                0.983     0.055    0.017     1474
+from_scratch_random_025x_ens 15 pool_unseen   0.10                                0.742     0.055    0.258     2967
+from_scratch_random_025x_ens 15 test_3p3      0.15       0.00   1.000    0.062    1.000     0.056    0.000      500
+from_scratch_random_025x_ens 15 test_2p4      0.15       0.00   1.000    0.062    1.000     0.062    0.000      500
+from_scratch_random_025x_ens 15 test_4p2      0.15       0.00   1.000    0.072    1.000     0.050    0.000      500
+from_scratch_random_025x_ens 15 test_3p4      0.15       0.00   1.000    0.070    1.000     0.078    0.000      500
+from_scratch_random_025x_ens 15 test_4p3      0.15       0.00   1.000    0.092    1.000     0.092    0.000      500
+from_scratch_random_025x_ens 15 test_4p4      0.15       0.05   0.960    0.106    0.976     0.100    0.024      488
+from_scratch_random_025x_ens 15 test_3p5      0.15       0.00   1.000    0.102    1.000     0.096    0.000      500
+from_scratch_random_025x_ens 15 test_5p3      0.15       0.00   1.000    0.086    1.000     0.096    0.000      500
+from_scratch_random_025x_ens 15 test_4p5      0.15       0.25   0.886    0.102    0.886     0.068    0.114      443
+from_scratch_random_025x_ens 15 test_5p5      0.15       0.35   0.858    0.100    0.822     0.102    0.178      411
+from_scratch_random_025x_ens 15 test_6p6      0.15       0.50   0.730    0.099    0.732     0.117    0.268      366
+from_scratch_random_025x_ens 15 pool_train    0.15                                1.000     0.056    0.000     1500
+from_scratch_random_025x_ens 15 pool_unseen   0.15                                0.927     0.093    0.073     3708
+from_scratch_random_025x_ens 15 test_3p3      0.20       0.00   1.000    0.062    1.000     0.056    0.000      500
+from_scratch_random_025x_ens 15 test_2p4      0.20       0.00   1.000    0.062    1.000     0.062    0.000      500
+from_scratch_random_025x_ens 15 test_4p2      0.20       0.00   1.000    0.072    1.000     0.050    0.000      500
+from_scratch_random_025x_ens 15 test_3p4      0.20       0.00   1.000    0.070    1.000     0.078    0.000      500
+from_scratch_random_025x_ens 15 test_4p3      0.20       0.00   1.000    0.092    1.000     0.092    0.000      500
+from_scratch_random_025x_ens 15 test_4p4      0.20       0.00   1.000    0.118    1.000     0.112    0.000      500
+from_scratch_random_025x_ens 15 test_3p5      0.20       0.00   1.000    0.102    1.000     0.096    0.000      500
+from_scratch_random_025x_ens 15 test_5p3      0.20       0.00   1.000    0.086    1.000     0.096    0.000      500
+from_scratch_random_025x_ens 15 test_4p5      0.20       0.00   1.000    0.126    1.000     0.098    0.000      500
+from_scratch_random_025x_ens 15 test_5p5      0.20       0.00   1.000    0.146    1.000     0.140    0.000      500
+from_scratch_random_025x_ens 15 test_6p6      0.20       0.15   0.936    0.152    0.920     0.152    0.080      460
+from_scratch_random_025x_ens 15 pool_train    0.20                                1.000     0.056    0.000     1500
+from_scratch_random_025x_ens 15 pool_unseen   0.20                                0.990     0.108    0.010     3960
+
+run        R set            error    AURC
+ours_uniform_n6_ens 15 test_3p3       0.022  0.0028
+ours_uniform_n6_ens 15 test_2p4       0.038  0.0070
+ours_uniform_n6_ens 15 test_4p2       0.040  0.0070
+ours_uniform_n6_ens 15 test_3p4       0.062  0.0100
+ours_uniform_n6_ens 15 test_4p3       0.080  0.0157
+ours_uniform_n6_ens 15 test_4p4       0.096  0.0175
+ours_uniform_n6_ens 15 test_3p5       0.076  0.0171
+ours_uniform_n6_ens 15 test_5p3       0.070  0.0155
+ours_uniform_n6_ens 15 test_4p5       0.092  0.0200
+ours_uniform_n6_ens 15 test_5p5       0.118  0.0300
+ours_uniform_n6_ens 15 test_6p6       0.158  0.0521
+ours_full_ens 15 test_3p3       0.024  0.0042
+ours_full_ens 15 test_2p4       0.040  0.0072
+ours_full_ens 15 test_4p2       0.048  0.0097
+ours_full_ens 15 test_3p4       0.058  0.0090
+ours_full_ens 15 test_4p3       0.082  0.0169
+ours_full_ens 15 test_4p4       0.096  0.0180
+ours_full_ens 15 test_3p5       0.082  0.0173
+ours_full_ens 15 test_5p3       0.078  0.0166
+ours_full_ens 15 test_4p5       0.082  0.0159
+ours_full_ens 15 test_5p5       0.124  0.0307
+ours_full_ens 15 test_6p6       0.168  0.0507
+from_scratch_active_025x_ens 15 test_3p3       0.038  0.0056
+from_scratch_active_025x_ens 15 test_2p4       0.056  0.0117
+from_scratch_active_025x_ens 15 test_4p2       0.040  0.0083
+from_scratch_active_025x_ens 15 test_3p4       0.074  0.0168
+from_scratch_active_025x_ens 15 test_4p3       0.078  0.0192
+from_scratch_active_025x_ens 15 test_4p4       0.102  0.0210
+from_scratch_active_025x_ens 15 test_3p5       0.092  0.0228
+from_scratch_active_025x_ens 15 test_5p3       0.082  0.0210
+from_scratch_active_025x_ens 15 test_4p5       0.092  0.0231
+from_scratch_active_025x_ens 15 test_5p5       0.122  0.0328
+from_scratch_active_025x_ens 15 test_6p6       0.172  0.0526
+from_scratch_random_025x_ens 15 test_3p3       0.056  0.0136
+from_scratch_random_025x_ens 15 test_2p4       0.062  0.0135
+from_scratch_random_025x_ens 15 test_4p2       0.050  0.0112
+from_scratch_random_025x_ens 15 test_3p4       0.078  0.0190
+from_scratch_random_025x_ens 15 test_4p3       0.092  0.0229
+from_scratch_random_025x_ens 15 test_4p4       0.112  0.0258
+from_scratch_random_025x_ens 15 test_3p5       0.096  0.0264
+from_scratch_random_025x_ens 15 test_5p3       0.096  0.0242
+from_scratch_random_025x_ens 15 test_4p5       0.098  0.0246
+from_scratch_random_025x_ens 15 test_5p5       0.140  0.0385
+from_scratch_random_025x_ens 15 test_6p6       0.180  0.0597
+
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+wrote /home/verma198/Desktop/GNN-main/paper/figures/fig1_method_schematic.pdf and .png
+wrote /home/verma198/Desktop/GNN-main/paper/figures/fig2_compositional_generalization.pdf and .png
+wrote /home/verma198/Desktop/GNN-main/paper/figures/fig3_unseen_scc_scaling.pdf and .png
+wrote /home/verma198/Desktop/GNN-main/paper/figures/fig4_method_ablations.pdf and .png
+wrote /home/verma198/Desktop/GNN-main/paper/figures/fig5_biological_transfer.pdf and .png
+wrote /home/verma198/Desktop/GNN-main/paper/figures/figS1_from_scratch_efficiency.pdf and .png
+wrote /home/verma198/Desktop/GNN-main/paper/figures/figS2_method_ladder_full.pdf and .png
+wrote /home/verma198/Desktop/GNN-main/paper/figures/figS3_operational_latency_deferral.pdf and .png
+wrote /home/verma198/Desktop/GNN-main/paper/figures/figS4_error_diagnosis_boundaries.pdf and .png
+wrote /home/verma198/Desktop/GNN-main/paper/results/table1_main_benchmarks.csv and .tex
+wrote /home/verma198/Desktop/GNN-main/paper/results/step_sweep.csv
+wrote /home/verma198/Desktop/GNN-main/paper/results/table2_biological_transfer.csv and .tex
+wrote /home/verma198/Desktop/GNN-main/paper/results/tableS1_isolated_ablations.csv, tableS1_decoding_ablations.csv and .tex
+wrote /home/verma198/Desktop/GNN-main/paper/results/tableS2_from_scratch_efficiency.csv and .tex
+wrote /home/verma198/Desktop/GNN-main/paper/results/tableS3_latency_deferral.csv and .tex
+All requested PNAS figures and tables generated successfully.
+wrote /home/verma198/Desktop/GNN-main/paper/figures/figT1_main_benchmarks.pdf and .png
+wrote /home/verma198/Desktop/GNN-main/paper/figures/figT2_biological_transfer.pdf and .png
+wrote /home/verma198/Desktop/GNN-main/paper/figures/figTS1_isolated_ablations.pdf and .png
+wrote /home/verma198/Desktop/GNN-main/paper/figures/figTS2_from_scratch_efficiency.pdf and .png
+wrote /home/verma198/Desktop/GNN-main/paper/figures/figTS3_latency_deferral.pdf and .png
+All requested table figures generated successfully.
