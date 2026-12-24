@@ -1,0 +1,60 @@
+group         set                    cases changed gained  lost delta_fp ms_unc iv_unc
+compositions  cal_2p4                  500      17     17     0       34      0      0
+compositions  cal_3p3                  500      10     10     0       20      0      0
+compositions  cal_3p4                  500      14     14     0       29      1      0
+compositions  cal_3p5                  500      14     14     0       41      1      0
+compositions  cal_4p2                  500      10     10     0       24      0      0
+compositions  cal_4p3                  500      19     19     0       52      0      0
+compositions  cal_4p4                  500      15     15     0       48      0      0
+compositions  cal_4p5                  500      26     26     0       67      1      0
+compositions  cal_5p3                  500      14     14     0       42      0      0
+compositions  cal_5p5                  500      33     33     0      100      2      0
+compositions  cal_6p6                  500      29     29     0       87      1      0
+compositions  cal_dag_chain333         500      28     28     0       81      1      0
+compositions  cal_dag_chain3333        500      56     56     0      194     10      0
+compositions  cal_dag_chain444         500      56     56     0      242     10      0
+compositions  cal_dag_diamond3333      500      53     53     0      182     13      0
+compositions  cal_dag_fanin333         500      32     32     0       78      2      0
+compositions  cal_dag_fanout333        500      15     15     0       36      1      0
+compositions  test_2p4                 500      16     16     0       38      0      0
+compositions  test_3p3                 500      11     11     0       28      0      0
+compositions  test_3p4                 500      15     15     0       44      0      0
+compositions  test_3p5                 500      10     10     0       18      2      0
+compositions  test_4p2                 500       7      7     0       14      0      0
+compositions  test_4p3                 500      18     18     0       37      1      0
+compositions  test_4p4                 500      22     22     0       78      0      0
+compositions  test_4p5                 500      18     18     0       68      0      0
+compositions  test_5p3                 500      13     13     0       30      0      0
+compositions  test_5p5                 500      30     30     0       83      3      0
+compositions  test_6p6                 500      31     31     0      139      1      0
+compositions  test_dag_chain333        500      34     34     0       88      4      0
+compositions  test_dag_chain3333       500      54     54     0      229      7      0
+compositions  test_dag_chain444        500      53     53     0      201     11      0
+compositions  test_dag_diamond3333     500      55     55     0      429     13      0
+compositions  test_dag_fanin333        500      25     25     0       77      4      0
+compositions  test_dag_fanout333       500      23     23     0       68      3      0
+benchmarks    test_3p7                 400      41     41     0      119      5      0
+benchmarks    test_4p8                 400      53     53     0      208      3      0
+benchmarks    test_7p3                 400      24     24     0       76      0      0
+benchmarks    test_7p4                 400      37     37     0      113      4      0
+benchmarks    test_7p5                 400      30     30     0       86      2      0
+benchmarks    test_8p4                 400      32     32     0      138      2      0
+benchmarks    test_9p3                 400      33     33     0      134      4      0
+benchmarks    test_scc10               500      25     25     0       62      0      0
+benchmarks    test_scc7                500      13     13     0       36      0      0
+benchmarks    test_scc8                500      15     15     0       30      0      0
+benchmarks    test_scc9                500      14     14     0       34      0      0
+----------------------------------------------------------------------------------------
+TOTAL                                21800    1193   1193     0     4062    112      0
+wrote /home/verma198/Desktop/GNN-main/logs/label_check.csv
+[2026-12-22 08:48:42] Copied /home/verma198/Desktop/GNN-main/work/active_025x/run_active_seed0/best.pt -> /home/verma198/Desktop/GNN-main/work/release/ours_from_scratch_025x_seed0.pt
+[2026-12-22 08:48:42] Training From-Scratch Random ablation (seed=0) -> /home/verma198/Desktop/GNN-main/logs/from_scratch/train_random_seed0.log
+[2026-12-22 09:45:36] train_from_scratch (seed=0) finished
+[2026-12-22 09:45:36] Copied /home/verma198/Desktop/GNN-main/work/active_025x/run_active_seed1/best.pt -> /home/verma198/Desktop/GNN-main/work/release/ours_from_scratch_025x_seed1.pt
+[2026-12-22 09:45:36] Training From-Scratch Random ablation (seed=1) -> /home/verma198/Desktop/GNN-main/logs/from_scratch/train_random_seed1.log
+[2026-12-22 10:57:57] train_from_scratch (seed=1) finished
+[2026-12-22 10:57:57] Copied /home/verma198/Desktop/GNN-main/work/active_025x/run_active_seed2/best.pt -> /home/verma198/Desktop/GNN-main/work/release/ours_from_scratch_025x_seed2.pt
+[2026-12-22 10:57:57] Training From-Scratch Random ablation (seed=2) -> /home/verma198/Desktop/GNN-main/logs/from_scratch/train_random_seed2.log
+[2026-12-22 12:11:33] train_from_scratch (seed=2) finished
+wrote logs/eval_final/metadata/coord_error_diagnosis_multistart_check.json
+wrote logs/eval_final/metadata/coord_error_diagnosis_multistart_check.json

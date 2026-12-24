@@ -1,0 +1,5 @@
+logs/eval_final/external/unseen_scc/compositional_mlp/test_4p8_r0.log
+/home/verma198/Desktop/GNN-main/work/large_scc/benchmarks/test_4p8: 400 cases, 1632 ground-truth fixed points, refine_steps 0
+  all        cases   400 | count_exact 0.5025 | fp_hd 0.0000 (random seeds 0.0000) | stable_acc 0.0000 | stable_count_exact 0.5250
+  certified  cases   400 | count_exact 0.5025 | fp_hd 0.0000 (random seeds 0.0000) | stable_acc 0.0000 | stable_count_exact 0.5250
+wrote /home/verma198/Desktop/GNN-main/logs/eval_final/external/unseen_scc/compositional_mlp/test_4p8_r0.csv and /home/verma198/Desktop/GNN-main/logs/eval_final/external/unseen_scc/compositional_mlp/test_4p8_r0.json
