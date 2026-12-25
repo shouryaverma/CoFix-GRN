@@ -51,7 +51,9 @@ stage "size sweep, biological SCCs -> $dest"
     --table_cache_dir "$OUT/_tables_all" --networks krumsiek2011 shin2025
 "$PYTHON" validation/scripts/size_sweep.py plot --out_dir "$dest" --tol 0.1
 
-# 4. Compose flagship paper figure
-stage "compose paper/figures/fig6_bio_validation"
-"$PYTHON" validation/scripts/compose_figures.py --results "$FIGS" --out "$REPO/paper/figures" --stem fig6_bio_validation
+# 4. Generate unified Nature-style biological paper figures
+stage "generate paper/figures/fig5_bio_transfer, fig6_bio_mechanistic, figS3_bio_portraits"
+"$PYTHON" paper/fig5_bio_transfer.py
+"$PYTHON" paper/fig6_bio_mechanistic.py
+"$PYTHON" paper/figS3_bio_portraits.py
 stage "DONE: $FIGS"

@@ -94,9 +94,12 @@ make_report() {
   python analysis.py select --log_root logs/eval_final/r15_verified/pairs_dags --runs $runs \
       --alphas 0.05 0.10 0.15 0.20 --delta 0.10 --out logs/eval_final/r15_verified/select_r15
   python jobs/aggregate_results.py > logs/eval_final/aggregate.log 2>&1
-  python paper/schematics.py
-  python paper/figures.py
-  python paper/table_figures.py
+  for fig_s in paper/fig1_schematic.py paper/fig2_compositional.py paper/fig3_unseen_scc.py \
+               paper/fig4_ablations_efficiency.py paper/fig5_bio_transfer.py paper/fig6_bio_mechanistic.py \
+               paper/figS1_training_efficiency.py paper/figS2_diagnostics_boundaries.py paper/figS3_bio_portraits.py \
+               paper/figS4_benchmark_matrices.py paper/figS5_ablations_ops_summary.py paper/build_tables.py; do
+    python "$fig_s"
+  done
 }
 
 step rename_outputs

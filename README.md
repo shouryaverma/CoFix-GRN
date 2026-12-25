@@ -46,7 +46,7 @@ All synthetic benchmarks (**23,800 circuits** across 49 calibration and test sui
 
 ### 2.2 Zero-Shot Extrapolation Beyond `N_MAX = 10`: Strictly Unseen `SCC 11*–14*` (`2,000` Interval-Certified Circuits)
 
-Because every inference layer of `SCCNet` is size-agnostic in $n$, checkpoints trained solely on `n <= 8` extrapolate zero-shot to `n = 11*, 12*, 13*, 14*` (`500` interval-certified circuits/size, `100.0%` certified, `715` multistable `k >= 3` circuits; `paper/results/table_scc11_14.csv`, `figS7`):
+Because every inference layer of `SCCNet` is size-agnostic in $n$, checkpoints trained solely on `n <= 8` extrapolate zero-shot to `n = 11*, 12*, 13*, 14*` (`500` interval-certified circuits/size, `100.0%` certified, `715` multistable `k >= 3` circuits; `paper/results/table_scc11_14.csv`, `fig3`):
 
 | Method (`0.5`-dec tol; `0.1`-dec in parens) | `R` | `SCC 11–12*` (cnt / pos / stab) | `SCC 13–14*` (cnt / pos / stab) | **Pooled `SCC 11–14*`** (cnt / set / pos / stab) | **Multistable `k >= 3`** (cnt / pos) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -77,9 +77,9 @@ Because every inference layer of `SCCNet` is size-agnostic in $n$, checkpoints t
 | **Ours (Full, 3-seed)** | `15` | **0.916\* / 0.809\* / 0.946\*** | **0.979\* / 0.965\* / 0.989\*** | **0.784\* / 0.665\* / 0.856\*** | **0.832\* / 0.600\* / 0.870\*** | **0.476\* / 0.643\*** / 0.833\* | **0.676\* / 0.652\*** / 0.860\* | 0.867\* / **0.747\*** / 0.963\* |
 
 - ***Drosophila* Gap-Gene Models A & B:** Across 3 AP positions (`37%, 45%, 55%` embryo length), Model B (`{Hb,Kni} -> {Kr,Gt}`) solves 3/3 exactly (`100.0%` count, pos recall, stability) for both `Ours (Full)` and `0.25×`; Model A solves 2/3 (`66.7%` count, `73.3%` pos recall) for `Ours (Full)` and 3/3 for `0.25×` (`R=15`).
-- **Strict `0.1`-Decade RACIPE Dissection & Phase Portraits (`fig6`, `figS5`, `figS6`):** Across 4,000 interval-certified circuits (`90,834` roots) and `36,460` biological SCC calls, `CoFix-GRN (R=15)` achieves `100.0%` recall and exact sets on all `9,941` myeloid 3-gene calls and all `5,000` colorectal 2-gene `{SREBF1, YY1}` calls (`940/940` switching slices exact) plus `98.2%` recall on `2,000` colorectal 3-gene calls. Largest gains over matched 16-seed random DAG Newton appear on unstable transition saddles (`2.3×` stable / `4.9×` 1-unstable / `6.2×` 2+-unstable on myeloid; `1.2× / 1.7× / 2.9×` on colorectal).
-- **Controlled SCC Size Sweep (`n = 2..14`, `7,800` interval-certified calls, `0` uncertified; `figS5a`):** At strict `0.1`-decade tolerance, `CoFix-GRN (R=15)` declines smoothly from `99.6% / 99.1%` (training / RACIPE) at `n = 2` to `81.5% / 83.6%` at `n = 8`, `71.1% / 75.7%` at `n = 10`, and `58.9%–67.0% / 62.2%–69.9%` across `n = 11..14`, staying `+22 to +38 pp` above 16-seed random log-space Newton across `n = 6..14` with zero degradation under RACIPE parameter shift.
-- **Architectural Boundaries (`figS4`):** (i) `16` decoder slots (`max_fp = 16`) cap recall on heavily saturated Boolean-limit circuits (`48–165` fixed points); (ii) across `284` Biodivine models (`<= 200` genes), `93` (`32.7%`) have largest SCC `<= 10`, `35` fall in `11–15`, and `156` exceed `15` genes.
+- **Strict `0.1`-Decade RACIPE Dissection & Phase Portraits (`fig5`, `fig6`, `figS3`):** Across 4,000 interval-certified circuits (`90,834` roots) and `36,460` biological SCC calls, `CoFix-GRN (R=15)` achieves `100.0%` recall and exact sets on all `9,941` myeloid 3-gene calls and all `5,000` colorectal 2-gene `{SREBF1, YY1}` calls (`940/940` switching slices exact) plus `98.2%` recall on `2,000` colorectal 3-gene calls. Largest gains over matched 16-seed random DAG Newton appear on unstable transition saddles (`2.3×` stable / `4.9×` 1-unstable / `6.2×` 2+-unstable on myeloid; `1.2× / 1.7× / 2.9×` on colorectal).
+- **Controlled SCC Size Sweep (`n = 2..14`, `7,800` interval-certified calls, `0` uncertified; `fig5G`, `figS2H–I`):** At strict `0.1`-decade tolerance, `CoFix-GRN (R=15)` declines smoothly from `99.6% / 99.1%` (training / RACIPE) at `n = 2` to `81.5% / 83.6%` at `n = 8`, `71.1% / 75.7%` at `n = 10`, and `58.9%–67.0% / 62.2%–69.9%` across `n = 11..14`, staying `+22 to +38 pp` above 16-seed random log-space Newton across `n = 6..14` with zero degradation under RACIPE parameter shift.
+- **Architectural Boundaries (`figS2A–D`):** (i) `16` decoder slots (`max_fp = 16`) cap recall on heavily saturated Boolean-limit circuits (`48–165` fixed points); (ii) across `284` Biodivine models (`<= 200` genes), `93` (`32.7%`) have largest SCC `<= 10`, `35` fall in `11–15`, and `156` exceed `15` genes.
 
 ### 2.4 Full 3-Seed From-Scratch `0.25×` Data Efficiency (`seeds 0, 1, 2`, Matched 3-Seed Random Control)
 
@@ -94,7 +94,7 @@ Training from random initialization on **`568,490` actively sampled systems** (`
 
 ### 2.5 Operational Efficiency: GPU Accuracy-Latency Pareto Frontier & Selective Deferral
 
-- **Interleaved single-case GPU Pareto frontier (RTX 4090, 100 cases/shape under matched shared-host load; `paper/results/tableS3_latency_deferral.csv`, `figS3`):**
+- **Interleaved single-case GPU Pareto frontier (RTX 4090, 100 cases/shape under matched shared-host load; `fig4G–I`, `figS2F`, `figS5F–G`):**
   - **`Ours (1-seed, R = 15)`:** **`58.2 ms`** on `6+6` (`89%` count), **`118.1 ms`** on 12-gene diamonds (`97%`), and **`127.4 ms`** on 15-gene RACIPE Shin (`42%`)—faster and far more accurate than 64-seed `Random Log-Newton DAG` (`85.2 / 158.0 / 137.2 ms`; `63% / 74% / 16%`) and **`3.1×–9.4×` faster** than full certified `GPU Newton (DAG)` (`202.1 / 365.4 / 1,197.4 ms`; `99% / 98% / 64%`).
   - **`Ours (3-seed, R = 15)`:** `102.6 / 204.9 / 194.8 ms` (`88% / 97% / 44%` count), supplying calibrated ensemble confidence scores for selective deferral.
   - **`ODE Integration (32-IC)`:** `491.3–2,005.5 ms` GPU (`6%–33%` exact count). **`HomotopyContinuation.jl`:** `104.5 s` measured at 6 genes and `3.5 days` projected median CPU time at 12 genes (`3/100` solved inside path cap).
@@ -117,11 +117,12 @@ Training from random initialization on **`568,490` actively sampled systems** (`
 ├── validation/                            # GPU interval Krawczyk certifier (scripts/validate.py), RACIPE suite, phase portraits & size sweep
 ├── jobs/                                  # Reproduction scripts (data, train, evaluate, baselines, racipe, bio_validation, eval_unseen_scc11_14)
 ├── paper/
-│   ├── main.tex, main.bib, main.pdf       # Complete 29-page PNAS manuscript + SI Appendix (Sections S1–S6)
-│   ├── schematics.py, figures.py          # Generates Fig. 1, Figs. 2–5, SI Figs. S1–S4, and CSV/booktabs Tables 1–2, S1–S3
-│   ├── table_figures.py                   # Generates publication visual table figures (figT1–T2, figTS1–TS3)
-│   ├── figures/                           # Camera-ready vector .pdf and 300 DPI .png figures (fig1–fig6, figS1–figS7, figT1–TS3)
-│   └── results/                           # Machine-readable .csv and booktabs .tex tables (incl. step_sweep.csv & table_scc11_14.csv)
+│   ├── main.tex, main.bib, main.pdf       # Complete manuscript + SI Appendix (6 main figs + 5 SI figs, zero tables)
+│   ├── plot_style.py, build_tables.py     # Unified Nature style, color palette, bootstrap helpers & machine-readable CSV builder
+│   ├── fig1_schematic.py .. fig6_bio_mechanistic.py  # One standalone Python script per main figure (Figs. 1–6)
+│   ├── figS1_training_efficiency.py .. figS5_ablations_ops_summary.py  # One standalone script per SI figure (Figs. S1–S5)
+│   ├── figures/                           # Camera-ready vector .pdf and 300 DPI .png figures (fig1–fig6, figS1–figS5)
+│   └── results/                           # Machine-readable .csv benchmark tables (incl. step_sweep.csv & table_scc11_14.csv)
 ├── release/                               # 10 Zenodo-ready checkpoints (.pt), sha256.txt, and zenodo_metadata.json
 ├── tests/                                 # Unit & end-to-end pipeline + baseline regression suite (26 pytest tests)
 ├── requirements.txt                       # Python dependencies
@@ -177,13 +178,14 @@ python evaluate.py pipeline \
   --out_csv out_6p6_r15.csv
 ```
 
-### Regenerate All Figures, Visual Tables & Manuscript PDF
+### Regenerate All Figures, Tables & Manuscript PDF
 ```bash
-PYTHONPATH=$PWD python paper/schematics.py
-PYTHONPATH=$PWD python paper/figures.py
-PYTHONPATH=$PWD python paper/table_figures.py
-PYTHONPATH=$PWD python validation/scripts/compose_figures.py --results logs/validation/bio_validation_full --out paper/figures --stem fig6_bio_validation --tol 0.1 --si
-PYTHONPATH=$PWD python jobs/plot_unseen_scc11_14.py
+for s in paper/fig1_schematic.py paper/fig2_compositional.py paper/fig3_unseen_scc.py \
+         paper/fig4_ablations_efficiency.py paper/fig5_bio_transfer.py paper/fig6_bio_mechanistic.py \
+         paper/figS1_training_efficiency.py paper/figS2_diagnostics_boundaries.py paper/figS3_bio_portraits.py \
+         paper/figS4_benchmark_matrices.py paper/figS5_ablations_ops_summary.py paper/build_tables.py; do
+  PYTHONPATH=$PWD python "$s"
+done
 (cd paper && tectonic -X compile main.tex)
 ```
 
