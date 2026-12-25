@@ -36,7 +36,7 @@ stage() { echo "[$(date '+%F %T')] $*"; }
 
 for s in $SETS; do [ -f "$COMP/$s/.done" ] || { echo "missing data set $s"; exit 1; }; done
 for f in "${CKPTS[@]}"; do [ -f "$f" ] || { echo "missing $f"; exit 1; }; done
-mkdir -p "$OUT" "$EXT" "$LOG" "$MLP"
+mkdir -p "$OUT" "$EXT" "$EXT/real_grn" "$EXT/racipe" "$LOG" "$MLP"
 
 learned() {   # run name, then the model arguments of baselines.py pipeline
   local run=$1 R s

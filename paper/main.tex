@@ -1,0 +1,513 @@
+\newif\ifpnasclass
+\IfFileExists{pnas-new.cls}{\pnasclasstrue}{\pnasclassfalse}
+
+\ifpnasclass
+  \documentclass[9pt,twocolumn,twoside]{pnas-new}
+  \templatetype{pnasresearcharticle}
+\else
+  \documentclass[10pt,twocolumn]{article}
+  \usepackage[letterpaper,top=0.8in,bottom=0.8in,left=0.65in,right=0.65in,columnsep=0.22in]{geometry}
+  \usepackage{times}
+  \usepackage[numbers,sort&compress]{natbib}
+  \usepackage{lettrine}
+  \usepackage{xcolor}
+  \definecolor{pnasblue}{HTML}{004B87}
+  \newcommand{\leadauthor}[1]{}
+  \newcommand{\affil}[2][]{}
+  \newcommand{\firstpage}[1]{}
+  \newcommand{\pnasbreak}{}
+  \newcommand{\abscontent}{}
+  \newcommand{\dropcap}[1]{\lettrine[lines=2]{#1}{}}
+  \long\def\fallbacksig{}
+  \long\def\fallbackcontrib{}
+  \long\def\fallbackdecl{}
+  \long\def\fallbackcorr{}
+  \long\def\fallbackkw{}
+  \long\def\fallbackmatmethods{}
+  \long\def\fallbackacknow{}
+  \newcommand{\significancestatement}[1]{\long\gdef\fallbacksig{#1}}
+  \newcommand{\authorcontributions}[1]{\long\gdef\fallbackcontrib{#1}}
+  \newcommand{\authordeclaration}[1]{\long\gdef\fallbackdecl{#1}}
+  \newcommand{\correspondingauthor}[1]{\long\gdef\fallbackcorr{#1}}
+  \newcommand{\keywords}[1]{\long\gdef\fallbackkw{#1}}
+  \newcommand{\matmethods}[1]{\long\gdef\fallbackmatmethods{\section*{Materials and Methods}{\small #1}}}
+  \newcommand{\showmatmethods}{\fallbackmatmethods}
+  \newcommand{\acknow}[1]{\long\gdef\fallbackacknow{\section*{Acknowledgments}{\small #1}}}
+  \newcommand{\showacknow}{\fallbackacknow}
+\fi
+
+% Core packages compatible with pnas-new and fallback article
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{graphicx}
+\graphicspath{{./}{figures/}{paper/figures/}}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{url}
+\def\UrlBreaks{\do\/\do-}
+\emergencystretch=1.5em
+\renewcommand{\topfraction}{0.88}
+\renewcommand{\dbltopfraction}{0.88}
+\renewcommand{\bottomfraction}{0.80}
+\renewcommand{\textfraction}{0.10}
+\renewcommand{\floatpagefraction}{0.72}
+\renewcommand{\dblfloatpagefraction}{0.72}
+\ifpnasclass\else
+  \usepackage[colorlinks=true,citecolor=pnasblue,linkcolor=pnasblue,urlcolor=pnasblue]{hyperref}
+\fi
+
+% Method macros
+\newcommand{\cofix}{CoFix-GRN}
+\newcommand{\sccnet}{SCCNet}
+
+% Theorem environments
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+
+\title{Compositional Neural Solvers for Gene Regulatory Equilibria}
+
+\ifpnasclass
+  \author[a]{Shourya Verma}
+  \author[a]{Prateek Gupta}
+  \author[a]{Mengbo Wang}
+  \author[a]{Ananth Grama}
+  \author[a,1]{Doraiswami Ramkrishna}
+  \affil[a]{[TODO: Department and Institution, City, State, ZIP, Country]}
+  \leadauthor{Verma}
+\else
+  \author{Shourya Verma \and Prateek Gupta \and Mengbo Wang \and Ananth Grama \and Doraiswami Ramkrishna}
+  \date{}
+\fi
+
+\significancestatement{Stable and unstable fixed points of nonlinear regulatory dynamics govern cell fate decisions in gene regulatory networks, yet exact algebraic solvers fail to scale and monolithic neural networks cannot extrapolate across network size. We introduce CoFix-GRN, a compositional neural solver that factorizes any continuous Hill-kinetics network into strongly connected feedback modules along its condensation directed acyclic graph. Exact forcing invariance maps every downstream module into the same autonomous equation family while damped log-space Newton refinement with a necessary Brouwer parity check verifies root convergence and computes exact Jacobian stability without retraining. Evaluated against interval-certified ground truth, CoFix-GRN extrapolates zero-shot to unseen 9- to 14-gene modules, 12-gene multi-module graphs, 84 published biological networks and 4,000 cell-fate circuits while reaching higher accuracy per compute budget than random multistart seeding.}
+
+\authorcontributions{[TODO: Specify author contributions using PNAS format.]}
+\authordeclaration{[TODO: Declare any competing interests, or state that the authors declare no competing interest.]}
+\correspondingauthor{\textsuperscript{1}To whom correspondence should be addressed. E-mail [TODO: corresponding.author@institution.edu]}
+
+\keywords{gene regulatory networks $|$ compositional generalization $|$ dynamical systems $|$ graph neural networks $|$ Brouwer degree $|$ selective prediction}
+
+\newcommand{\paperabstract}{%
+Enumerating all stable and unstable fixed points of continuous gene regulatory networks (GRNs) defines cellular phenotypes and guides cell-fate transitions. Exact polynomial homotopy solvers scale exponentially with network size while forward time integration misses unstable saddles and monolithic graph neural networks (GNNs) collapse beyond their training size. We introduce \cofix{}, a compositional neural fixed-point solver grounded in exact graph-theoretic factorization. Every directed feedback loop resides inside a strongly connected component (SCC) and contracting SCCs yields a directed acyclic graph (DAG). Along any upstream fixed-point branch, incoming cross-SCC regulation collapses into a constant scalar that rescales downstream production rates ($P_i' = P_i u_i$) and maps every module onto the same autonomous shifted-Hill equation family. One 10.43-million-parameter neural operator (\sccnet{}) trained with worst-gene ($L_\infty$) and log-balanced relative ordinary differential equation (ODE) supervision proposes candidate fixed points across topological order. Against interval-certified ground truth, pairing a 3-seed \sccnet{} ensemble with zero-retraining damped log-space Newton refinement and Brouwer parity selection achieves 90.4\% exact count accuracy on unseen 7 to 12 gene pairs, 93.6\% on multi-SCC DAGs, 86.7\% on unseen 9- and 10-gene SCCs and 79.0\% on unseen 11- to 14-gene SCCs. Matched-budget 16-seed random log-space Newton reaches 54.1\%, 55.4\%, 57.5\% and 54.8\% and plateaus even after 200 Newton iterations. On GPU, single-seed \cofix{} runs 3.1- to 9.4-fold faster than full certified multistart DAG Newton across 12-gene compositions and 15-gene biological switches while trading 1 to 22 percentage points of count accuracy below that exhaustive ceiling. Without biological training data, \cofix{} reaches 91.6\% exact count across 84 published topologies and 47.6\% exact count with 83.3\% stable-attractor recall across 4,000 randomized circuit perturbation ensemble (RACIPE) circuits, while active sampling and unbiased pruning approach full accuracy from scratch using 4.1-fold fewer simulations.}
+
+\ifpnasclass
+  \begin{abstract}
+    \paperabstract
+  \end{abstract}
+\fi
+
+\begin{document}
+
+\ifpnasclass
+  \maketitle
+  \thispagestyle{firststyle}
+  \ifthenelse{\boolean{shortarticle}}{\ifthenelse{\boolean{singlecolumn}}{\abscontentformatted}{\abscontent}}{}
+  \firstpage{1}
+\else
+  \twocolumn[
+    \begin{@twocolumnfalse}
+      \maketitle
+      \vspace{-1.5em}
+      \begin{abstract}
+        \paperabstract
+      \end{abstract}
+      \vspace{0.5em}\noindent\fbox{\parbox{\dimexpr\textwidth-2\fboxsep-2\fboxrule}{%
+        \small\textbf{Significance}\par\vspace{0.25em}\fallbacksig}}\vspace{0.6em}
+      \par\noindent{\small\textbf{Keywords} \fallbackkw}
+      \par\vspace{0.3em}\noindent{\footnotesize\fallbackcorr\quad\fallbackcontrib\quad\fallbackdecl}
+      \vspace{1em}
+    \end{@twocolumnfalse}
+  ]
+\fi
+
+% =========================================================================
+% INTRODUCTION (unheaded per PNAS Research Report style)
+% =========================================================================
+
+\dropcap{F}ixed points of a gene regulatory network (GRN) encode cell fates, bistable switches and cellular memory \cite{waddington1957,gardner2000,huang2005}. Stable fixed points represent cellular phenotypes that persist under perturbation while unstable saddles organize separatrices and govern transitions between attractors. Mapping how the full equilibrium set shifts across kinetic parameters enables rational steering of cell fate in differentiation therapy, cellular reprogramming and epithelial to mesenchymal transition.
+
+Enumerating every fixed point of a parameterized nonlinear GRN remains computationally demanding across existing numerical paradigms. Under multiplicative Hill regulation, clearing denominators converts the steady-state conditions into a polynomial system that polyhedral homotopy continuation can track in principle \cite{breiding2018}. Mixed volumes grow roughly tenfold per two genes and render 12-gene networks computationally intractable. Forward ordinary differential equation (ODE) integration used in randomized circuit perturbation ensembles (RACIPE) \cite{huang2017racipe} recovers stable attractors slowly and cannot locate unstable saddles. Multistart Newton methods run rapidly on small modules yet lose completeness on multistable circuits whenever random initializations miss basins of attraction.
+
+Monolithic neural surrogates trained on whole networks fail to extrapolate across network size or wiring topology. A matched-budget whole-network graph neural network (GNN) counts fixed points accurately at its 6-gene training size (78.5\%) but collapses to 0.2\% exact count on 12-gene networks and 6.4\% on multi-module graphs by systematically over-counting. Published biological networks assemble regulatory feedback modules into composite topologies that no fixed whole-network training corpus can enumerate.
+
+We address this extrapolation barrier by combining exact dynamical factorization with learned basin proposals and physical root verification in \cofix{} (Fig.~\ref{fig:schematic}). Every directed feedback loop and all multistability reside inside the strongly connected components (SCCs) of the regulatory graph \cite{tarjan1972}. Contracting each SCC produces an acyclic condensation directed acyclic graph (DAG). Along any upstream fixed-point branch, incoming cross-SCC edges collapse into a constant node-wise scalar $u_i$ that rescales downstream basal production rates via $P_i' = P_i u_i$. Such exact forcing invariance maps every downstream SCC at any DAG depth into the same autonomous Hill ODE family as a root SCC and removes any need for downstream adapter networks.
+
+One unified 10.43-million-parameter neural operator (\sccnet{}) predicts candidate fixed points, continuous positions and local stability across multi-module DAGs. We supervise \sccnet{} with a worst-gene ($L_\infty$) coordinate loss and a log-balanced relative ODE residual to reduce coordinate errors on large modules and repressed genes. To lower simulation cost and training wall-clock time, we combine physics-residual stochastic batch active learning (Power-SBAL) \cite{kirsch2023sbal} with unbiased dynamic sample pruning (InfoBatch) \cite{qin2024infobatch}. At inference, we batch all parent contexts per SCC on GPU and apply zero-retraining damped log-space relative Newton refinement with exact Jacobian eigenvalues and a necessary Brouwer fixed-point index check ($\sum \operatorname{sgn}\det(-\mathbf{J}) = +1$). Ensemble confidence then calibrates Learn then Test selective deferral \cite{angelopoulos2021} to guarantee finite-sample count error bounds on accepted networks while routing uncertain cases to an exhaustive numerical solver.
+
+\begin{figure*}[tbp]
+\centering
+\includegraphics[width=\textwidth]{fig1_method_schematic}
+\caption{\textbf{Conceptual overview of \cofix{}.} \textbf{a}, Cell-fate equilibria require locating both stable attractors (valleys) and unstable transition saddles (ridges), yet forward ODE integration misses saddles, exact polynomial solvers blow up exponentially with network size and monolithic GNNs fail beyond their training size. \textbf{b}, Exact modular factorization overcomes the scaling barrier through Tarjan condensation into an acyclic DAG of feedback modules (SCCs) where cross-SCC inputs along any upstream equilibrium branch collapse into constant production rescalings ($P_i' = P_i u_i$) inside the same autonomous ODE family. \textbf{c}, One shared neural operator (\sccnet{}) proposes candidate basins for any module across multi-module DAGs before damped log-space Newton refinement, exact Jacobian stability classification and a necessary Brouwer parity check ($\sum \operatorname{sgn}\det(-\mathbf{J}) = +1$) verify roots for branch-by-branch global assembly.}
+\label{fig:schematic}
+\end{figure*}
+
+% =========================================================================
+% RESULTS
+% =========================================================================
+
+\section*{Results}
+
+\subsection*{Exact Forcing Invariance Unifies Compositional Fixed-Point Enumeration}
+
+Continuous GRN dynamics under multiplicative shifted-Hill regulation trap all trajectories inside an analytical invariant box. A parameterized GRN $\mathcal{G} = (\mathcal{V}, \mathcal{E}, \theta)$ consists of molecular species $\mathcal{V} = \{1, \dots, N\}$, directed regulatory edges $\mathcal{E} \subseteq \mathcal{V} \times \mathcal{V}$ and kinetic parameters $\theta$. Gene expression states $\mathbf{x}(t) \in \mathbb{R}_{\ge 0}^N$ obey
+\begin{equation}
+\label{eq:hill}
+\begin{aligned}
+  \frac{dx_i}{dt} &= f_i(\mathbf{x}) = P_i \prod_{j \to i} H_{ji}(x_j) - K_i x_i, \\
+  H_{ji}(x_j) &= \frac{1 + F_{ji}(x_j / T_{ji})^{n_{ji}}}{1 + (x_j / T_{ji})^{n_{ji}}},
+\end{aligned}
+\end{equation}
+where $P_i > 0$ and $K_i > 0$ denote basal production and degradation rates while $T_{ji} > 0$, $n_{ji} \in \mathbb{Z}_{>0}$ and $F_{ji} > 0$ specify the threshold, Hill cooperativity and fold change of edge $j \to i$. Activation corresponds to $F_{ji} > 1$, repression corresponds to $F_{ji} < 1$ and an empty product equals one. The invariant box $0 \le x_i \le x_{\max,i}$ with $x_{\max,i} = (P_i/K_i)\prod_{j\to i}\max(F_{ji},1)$ contains all forward trajectories and expanding it by 5\% ensures $\mathbf{f}$ points strictly inward on the boundary. A fixed point satisfies $\mathbf{f}(\mathbf{x}^*) = \mathbf{0}$ and is locally stable when every eigenvalue $\lambda_i$ of the Jacobian $\mathbf{J}(\mathbf{x}^*) = \partial \mathbf{f}/\partial \mathbf{x}|_{\mathbf{x}^*}$ has negative real part. Sustained limit cycles \cite{novak2008} and chaos \cite{zhang2012} lie outside our fixed-point scope.
+
+\begin{definition}[SCC condensation]
+For any directed regulatory graph $G = (V, E)$, Tarjan's algorithm \cite{tarjan1972} uniquely partitions $V = \bigsqcup_{m=1}^{M} V_m$ into maximal strongly connected components inducing subgraphs $G_m = G[V_m]$. Contracting each $V_m$ into one super-node forms the condensation DAG $\mathcal{D}$ determined solely by graph topology.
+\end{definition}
+
+Topological ordering of the condensation DAG reduces every cross-SCC edge to a scalar forcing parameter on its downstream module. Every cross-SCC edge points strictly downstream so all incoming upstream regulation on component $m$ collapses at any state $\mathbf{x}$ into a positive scalar $u_{m,i}(\mathbf{x}) = \prod_{j \to i,\; j \notin V_m} H_{ji}(x_j)$ for $i \in V_m$, with $u_{m,i} = 1$ when gene $i$ has no upstream parents. Absorbing $u_{m,i}$ into the effective basal production rate $P_i' = P_i u_{m,i}$ yields an autonomous shifted-Hill system inside $V_m$ given by
+\begin{equation}
+\label{eq:forced}
+  \frac{dx_i}{dt} = P_i' \prod_{j \to i,\; j \in V_m} H_{ji}(x_j) - K_i x_i, \qquad i \in V_m.
+\end{equation}
+
+\begin{proposition}[Exact forcing invariance and compositional stability]
+\label{prop:composition}
+A global state $\mathbf{x}$ is a fixed point of Eq.~\eqref{eq:hill} if and only if $\mathbf{x}_{V_m}$ is a fixed point of Eq.~\eqref{eq:forced} with rescaled production rates $P_i' = P_i u_{m,i}(\mathbf{x})$ for every $m \in \{1, \dots, M\}$. In topological order, the global Jacobian $\mathbf{J}(\mathbf{x})$ is block lower-triangular with diagonal blocks equal to the module Jacobians $\mathbf{J}_{\mathrm{SCC}_m}$ of Eq.~\eqref{eq:forced}, so $\lambda(\mathbf{J}) = \bigcup_{m=1}^{M} \lambda(\mathbf{J}_{\mathrm{SCC}_m})$ and $\mathbf{x}$ is stable if and only if every module is locally stable.
+\end{proposition}
+
+\begin{proof}
+For any $i \in V_m$, $f_i$ depends only on $\mathbf{x}_{V_m}$ and strictly earlier components entering exclusively through the scalar product $u_{m,i}(\mathbf{x})$. Fixed-point conditions therefore factor exactly across modules. Because $\partial f_i / \partial x_j = 0$ whenever $i \in V_m$, $j \in V_l$ and $l > m$, $\mathbf{J}(\mathbf{x})$ is block lower-triangular. Its spectrum equals the union of the spectra of its diagonal blocks \cite{horn2013} and each diagonal block equals the Jacobian of Eq.~\eqref{eq:forced} because $u_{m,i}$ does not depend on $\mathbf{x}_{V_m}$.
+\end{proof}
+
+Proposition~\ref{prop:composition} reduces whole-network fixed-point enumeration to learning a single autonomous SCC operator $\Psi \colon (G_m, \theta_m') \mapsto \{(\mathbf{x}^{*(r)}, \sigma^{(r)})\}_{r=1}^{k^*}$, where $\theta_m'$ replaces $P_i$ with $P_i'$ and updates box bounds $x_{\max,i}(P_i')$. Algorithm~\ref{alg:compose} executes this composition in batched topological order along $\mathcal{D}$. Single-gene SCCs admit exact scalar solutions given by $x^* = P'_b / K$ without self-regulation or exact log-grid bisection for self-regulating genes. When multiple parents share an ancestor as in a diamond $A \to \{B, C\} \to D$, the algorithm forms only ancestor-consistent parent combinations descending from the same equilibrium of every shared ancestor and evaluates all contexts of module $m$ in one batched GPU forward pass.
+
+\begin{algorithm}[t]
+\caption{Compositional fixed-point inference (\cofix{})}
+\label{alg:compose}
+\begin{algorithmic}[1]
+\STATE {\bfseries Input} GRN $\mathcal{G} = (V, E, \theta)$, operator $\Psi$, refinement steps $R$
+\STATE Condense $G$ into topological SCCs $\{V_m\}_{m=1}^M$ \cite{tarjan1972}; set $\mathcal{B} \leftarrow \{(\emptyset, \text{stable}, 1)\}$
+\FOR{$m = 1$ {\bfseries to} $M$}
+  \STATE Group ancestor-consistent parent states $\{c_b\}_{b=1}^B$ from $\mathcal{B}$
+  \STATE Rescale production rates $\mathbf{P}'_b = \mathbf{P}_{V_m} \odot \mathbf{u}_m(c_b)$
+  \STATE Solve $(G_m, \theta'_b)$ across all $B$ contexts (exact scalar if $|V_m|=1$, else batched $\Psi$)
+  \STATE If $R > 0$ and $|V_m| > 1$, apply $R$ log-Newton steps and Brouwer parity check ($\sum \operatorname{sgn}\det(-\mathbf{J}) = +1$)
+  \STATE Expand $\mathcal{B}$ over module roots, combining stability and confidence
+\ENDFOR
+\STATE {\bfseries Output} Global fixed points, stability and confidence in $\mathcal{B}$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection*{Compositional Extrapolation Against External Baselines}
+
+\cofix{} outperforms external machine learning, numerical optimization and systems biology baselines across unseen network sizes and multi-SCC DAGs on interval-certified ground truth (Table~\ref{tab:main_benchmarks}a and Fig.~\ref{fig:comp_gen}). We evaluate all synthetic benchmarks on held-out test topologies certified via GPU interval branch-and-prune Krawczyk verification across 45 calibration and test suites (21{,}800 circuits total, zero uncertified cases). Interval verification recovered 4{,}062 missed fixed points across 1{,}193 circuits relative to multistart Newton (eliminating all 112 multistart-uncertain cases). Standard compositions cover 11 two-SCC pair sets of 500 networks each (5{,}500 total across 6 to 12 genes) comprising three training-size pairs ($3{+}3$, $2{+}4$, $4{+}2$) and eight unseen larger pairs from 7 to 12 genes. We also test six unseen 3- and 4-SCC DAG architectures of 500 networks each (3{,}000 total across 9 to 12 genes) spanning chains, fan-out, fan-in and diamond graphs. We score exact count accuracy, fixed-point position recall within 0.5 decades in max-norm (FP-HD), exact set recovery (matching both count and every position within 0.5 decades) and stability accuracy over $\max(n_{\text{true}}, n_{\text{pred}})$ with 10{,}000-resample paired bootstrap confidence intervals (CIs). All numerical baselines share the same corner-plus-random seeding, float64 damped log-space relative Newton solver and exact Jacobian eigenvalue classification.
+
+\begin{table*}[tbp]
+\centering
+\includegraphics[width=\textwidth]{figT1_main_benchmarks}
+\caption{\textbf{External baselines versus \cofix{} across standard synthetic compositions and unseen SCC sizes.} \textbf{a}, Multi-metric accuracy profiles (Count Exact, Position Recall FP-HD and Stability Accuracy, \%) against interval-certified ground truth across training-size pairs, 12-gene $6{+}6$ pairs, pooled unseen 7 to 12 gene pairs and multi-SCC DAGs. \textbf{b}, Extrapolation across large ($n=7,8$) and unseen ($n=9^*,10^*$) SCCs alongside the multistable ($k \ge 3$) subset where random multistart solvers collapse. All numerical baselines share corner-plus-random seeding, float64 damped log-space relative Newton ($R=15$) and exact Jacobian eigenvalues. Always-1 prior count exact equals 47.3\% on unseen pairs and 38.6\% on multi-SCC DAGs.}
+\label{tab:main_benchmarks}
+\end{table*}
+
+Pure neural inference ($R=0$) already surpasses matched-budget numerical root-finding and monolithic baselines across unseen compositions. Our 3-seed \sccnet{} ensemble achieves 85.9\% exact count on training-size pairs, 79.2\% on unseen 7 to 12 gene pairs, 71.2\% on 12-gene $6{+}6$ pairs and 78.3\% on multi-SCC DAGs. Over the same unseen pairs and DAGs, the whole-network GNN falls to 40.0\% and 6.4\% (0.2\% on $6{+}6$) while the compositional multilayer perceptron (MLP) reaches 57.8\% and 50.2\% exact count but loses continuous coordinates (8.1\% and 9.8\% position recall). Forward ODE integration from 32 initial conditions achieves only 27.6\% exact count on unseen pairs and 12.8\% on DAGs because trajectories cannot settle onto unstable saddles. Even against 16-seed random log-space Newton along the DAG at the same per-SCC seed budget, pure neural \cofix{} ($R=0$) gains 25.1 percentage points on unseen pairs (79.2\% versus 54.1\%) and 22.9 points on DAGs (78.3\% versus 55.4\%).
+
+Damped log-space relative Newton refinement with Brouwer parity selection ($R=15$) lifts \cofix{} across every compositional benchmark without retraining any learned weights. Exact count rises to 96.3\% on training pairs (94.7\% set exact) and 90.4\% on unseen pairs (87.8\% set exact, 86.7\% position recall and 94.8\% stability accuracy). On harder compositions, \cofix{} reaches 83.2\% exact count on $6{+}6$ (80.2\% set exact, 76.9\% position recall and 90.6\% stability) and 93.6\% on multi-SCC DAGs (91.5\% set exact, 90.3\% position recall and 96.8\% stability). Across unseen pairs, $6{+}6$ and multi-SCC DAGs, \cofix{} ($R=15$) exceeds matched-budget 16-seed random DAG Newton by +36.3 to +41.2 percentage points (+28.1 points on training pairs). It likewise beats fourfold larger 64-seed random DAG Newton by +15.4 to +23.8 percentage points (+9.6 points on training pairs). Across standard benchmarks, sweeping 16-seed random DAG Newton from 15 to 200 iterations adds at most 1.8 points (42.0\% to 43.2\% on $6{+}6$, 54.1\% to 54.9\% on unseen pairs and 55.4\% to 55.5\% on DAGs). Over the same sweep, 64-seed random DAG Newton gains at most 3.6 points (59.4\% to 63.0\% on $6{+}6$, 75.0\% to 75.9\% on unseen pairs and 77.6\% to 77.7\% on DAGs). Random seeding therefore stalls from missed basins rather than Newton non-convergence. Upgrading the whole-network GNN with the same $R=15$ decoder reaches only 65.8\% exact count on $6{+}6$ and 65.4\% on DAGs.
+
+\begin{figure*}[tbp]
+\centering
+\includegraphics[width=\textwidth]{fig2_compositional_generalization}
+\caption{\textbf{Compositional generalization against external baselines on standard synthetic pairs and multi-SCC DAGs.} Exact count, position recall (FP-HD within 0.5 decades) and stability accuracy against interval-certified ground truth across training pairs, unseen 7 to 12 gene compositions ($4{+}4$, $5{+}5$, $6{+}6$ and pooled Unseen Pairs) and 9 to 12 gene multi-SCC DAGs paired with Learn then Test selective risk-coverage curves ($\delta = 0.10$) for \cofix{} at $R=0$ and $R=15$. Error bars show 95\% paired bootstrap CIs.}
+\label{fig:comp_gen}
+\end{figure*}
+
+\subsection*{Scaling to Strictly Unseen 9- to 14-Gene Feedback Modules}
+
+\cofix{} extrapolates beyond its $n \le 8$ training horizon to strictly unseen 9- and 10-gene SCCs where learned basin proposals widen the margin over random multistart solvers on multistable circuits (Table~\ref{tab:main_benchmarks}b and Fig.~\ref{fig:unseen_scc}). We built a Weisfeiler-Lehman-deduplicated, interval-certified benchmark of large isolated SCCs (500 networks each for active-trained $n = 7, 8$ and strictly unseen $n = 9^*, 10^*$ with zero training or active-pool topologies). We also assembled composed pairs across $7{+}3$, $7{+}4$, $7{+}5$, $8{+}4$, $3{+}7$ and $4{+}8$ (400 networks each, 2{,}400 total in Pairs $n=7,8$) together with 400 strictly unseen $9{+}3^*$ networks.
+
+Learned module proposals sustain high accuracy on both isolated unseen feedback cores and composed networks. On isolated $9^*$ and $10^*$ modules, pure neural \cofix{} ($R=0$) attains 83.1\% exact count and 73.9\% stability accuracy before climbing to 86.7\% exact count, 82.7\% set exact, 76.0\% position recall and 90.2\% stability accuracy at $R=15$. On composed $9{+}3^*$ networks, \cofix{} reaches 70.8\% exact count at $R=0$ and rises to 83.2\% exact count, 79.5\% set exact, 78.9\% position recall and 88.8\% stability at $R=15$. This result beats 16-seed random DAG Newton (37.8\%, plateauing at 38.2\% after 200 steps) by 45.4 percentage points and 64-seed random DAG Newton (55.0\%, 59.8\% after 200 steps) by 28.2 percentage points. On isolated 9- and 10-gene SCCs, pairing the whole-network GNN with our 32-slot $R=15$ decoder lets its doubled slot budget exceed our 16-slot position recall (82.4\% versus 76.0\%) while trailing slightly on exact count (83.9\% versus 86.7\%). On any composed network, however, the whole-network GNN collapses at $R=0$ (0.2\% on $9{+}3^*$) and trails \cofix{} by 20.8 to 22.7 percentage points at $R=15$ (63.7\% on $n=7,8$ pairs and 60.5\% on $9{+}3^*$).
+
+Stratifying strictly unseen modules by multistability ($k \ge 3$) isolates why learned basin proposals outperform random initialization. On multistable 9- and 10-gene SCCs, 16-seed random DAG Newton finds the exact count in only 4.3\% of circuits (5.4\% after 200 steps) and 64-seed random DAG Newton reaches 19.9\% (23.0\% after 200 steps). Over the same multistable subset, \cofix{} reaches 54.3\% at $R=0$ and 62.2\% at $R=15$ (more than $14\times$ higher than matched-budget 16-seed random DAG Newton). On multistable $9{+}3^*$ compositions, \cofix{} ($R=15$) achieves 72.9\% exact count and 76.6\% position recall compared with 11.7\% and 33.9\% for 16-seed random DAG Newton and 33.6\% count for 64-seed random DAG Newton.
+
+Because every inference layer of \sccnet{} is size-agnostic, checkpoints trained on $n \le 8$ extrapolate zero-shot to 2{,}000 interval-certified 11- to 14-gene SCCs (500 per size, zero uncertified; \textit{SI Appendix}, Section~S6 and Fig.~\ref{fig:unseen_scc11_14}). On 11- and 12-gene modules, \cofix{} ($R=15$) achieves 82.1\% exact count, 78.4\% set exact, 68.8\% position recall and 86.2\% stability accuracy while 13- and 14-gene modules retain 75.9\%, 72.9\%, 59.4\% and 81.5\%. Across all 2{,}000 unseen 11- to 14-gene modules, full \cofix{} ($R=15$) reaches 79.0\% exact count and the 3-seed $0.25\times$ active ensemble matches it closely at 78.7\%. Matched-budget 16-seed random DAG Newton stalls at 54.8\% ($R=15$) and 56.5\% ($R=200$) while 64-seed random DAG Newton reaches 64.2\% ($R=15$) and 66.6\% ($R=200$). On the 715 multistable ($k \ge 3$) circuits, \cofix{} ($R=15$) attains 41.8\% exact count versus 4.5\% for 16-seed random Newton (9.3-fold higher, 4.6\% at $R=200$), 13.6\% for 64-seed Newton (14.8\% at $R=200$) and 0.0\% for ODE integration. Out-of-range size scaling ($n / 10 > 1$) shifts raw $R=0$ coordinates so strict 0.1-decade position recall drops to 14.1\% (39.8\% at 0.5 decades). Those proposals nevertheless stay inside true basins and refine at $R=15$ to 63.6\% position recall and 75.3\% set exact at 0.1 decades (63.9\% and 75.7\% at 0.5 decades). The whole-network GNN falls to 0.0\% exact count at $R=0$ across all four sizes while its 32-slot $R=15$ decoder trails on count (74.1\% versus 79.0\%) and leads on position recall (68.6\% versus 63.9\%).
+
+\begin{figure*}[tbp]
+\centering
+\includegraphics[width=\textwidth]{fig3_unseen_scc_scaling}
+\caption{\textbf{Zero-shot scaling to large ($n=7,8$) and strictly unseen ($n=9^*,10^*$) SCC sizes.} Exact count, position recall (FP-HD within 0.5 decades) and stability accuracy of \cofix{} ($R=0$ and $R=15$) versus Compositional MLP, ODE Time-Integration (32-IC) and 16- and 64-seed random log-space Newton along the DAG across isolated large SCCs, composed pairs and multistable ($k \ge 3$) unseen regimes. Shaded bands mark unseen module sizes absent from all training data.}
+\label{fig:unseen_scc}
+\end{figure*}
+
+\subsection*{Component Ablations and $4\times$ From-Scratch Data Efficiency}
+
+Matched 3-seed ablations quantify the isolated contribution of each architectural, training and decoding component in \cofix{} (Fig.~\ref{fig:ablations} and \textit{SI Appendix}, Section~S2 and Table~\ref{tab:isolated_ablations}). Removing the odd-parity count head and thresholding slot existence at $R=0$ lowers exact count from 78.1\% to 72.6\% on unseen pairs, from 76.8\% to 71.9\% on DAGs and from 71.8\% to 64.4\% on $6{+}6$. Scaling active fine-tuning from $n \le 6$ to $n \le 8$ with a short uniform-prior calibration tail lifts strictly unseen 9- and 10-gene SCC exact count at $R=0$ by 28.1 percentage points (54.2\% to 82.3\%). Adding worst-gene and relative-ODE supervision raises it further to 83.1\% (+28.9 points cumulative). Across matched 3-seed fine-tuning runs, InfoBatch dynamic pruning cuts optimizer steps by 21.1\% at $n \le 6$ (41{,}600 to 32{,}842 steps, 41.2 to 31.9\,min per seed) and 20.5\% at $n \le 8$ (41{,}600 to 33{,}075 steps, 40.2 to 28.1\,min per seed) with minimal accuracy change (Fig.~\ref{fig:ablations}c).
+
+Continuous error diagnosis traced max-norm coordinate failures to strongly repressed OFF genes ($x_i / x_{\max,i} < 10^{-2}$). Such low-expression nodes suffered 14- to 23-fold larger median decade error than active ON genes because standard mean coordinate losses and $x_{\max}$-normalized ODE residuals vanish near zero expression. A single outlier gene triggered 81.0\% to 86.2\% of max-norm failures across $6{+}6$ and 7- to 10-gene SCCs (\textit{SI Appendix}, Fig.~\ref{fig:error_diag}). We therefore added worst-gene ($L_\infty$) coordinate Huber supervision and the log-balanced relative ODE residual $r_i = f_i / (P_i' R_i + K_i x_i)$ on identical training data. At $R=0$, these losses lift 3-seed position recall by +6.1 percentage points on $6{+}6$ (50.4\% to 56.5\%), +3.4 points on unseen pairs (67.2\% to 70.6\%), +2.9 points on DAGs (71.6\% to 74.5\%) and +6.4 points on unseen 9- and 10-gene SCCs (49.7\% to 56.1\%).
+
+A 5-rung zero-retraining decoding ladder separates the gains of log-space Newton convergence, retaining all converged roots and the Brouwer parity check on identical 3-seed \sccnet{} weights (Fig.~\ref{fig:ablations}d and \textit{SI Appendix}, Table~\ref{tab:isolated_ablations}b). Truncating to the neural count head under linear Newton or log-space Newton with exact eigenvalues leaves exact count nearly unchanged (71.2\% to 71.0\% on $6{+}6$ and 81.8\% on 10-gene SCCs). These steps still lift position recall from 56.5\% to 70.6\% on $6{+}6$ and 52.0\% to 71.1\% on 10-gene SCCs. Retaining all distinct converged roots without any parity check (\texttt{All Conv.}) jumps exact count from 71.0\% to 80.0\% on $6{+}6$ and lifts position recall to 80.2\% on $6{+}6$ and 77.3\% on 10-gene SCCs. Under \texttt{All Conv.}, fixed-point precision reaches 99.5\% on RACIPE Krumsiek and 100.0\% on RACIPE Shin. Adding the necessary Brouwer parity check ($\sum \operatorname{sgn}\det(-\mathbf{J}) = +1$) detects incomplete even-count sets and falls back to count-head slots, raising exact count by +3.2 points on $6{+}6$ (80.0\% to 83.2\%) and +3.8 points on 10-gene SCCs (82.0\% to 85.8\%). On RACIPE Krumsiek and Shin, this parity fallback adds +10.1 and +8.4 points in exact count (40.4\% to 50.5\% and 36.4\% to 44.8\%) with a modest tradeoff in position recall and precision (87.0\% and 92.1\%).
+
+\begin{figure*}[tbp]
+\centering
+\includegraphics[width=\textwidth]{fig4_method_ablations}
+\caption{\textbf{Isolated 3-seed method and decoding ablations.} \textbf{a}, Internal progression at $R=0$ across 3-seed ensembles from \sccnet{} without count head through uniform $n \le 6$, active $n \le 8$ with calibration tail and full $L_\infty$ plus relative-ODE supervision. \textbf{b}, Paired 3-seed differences between Power-SBAL active sampling and matched uniform sampling alongside multistable ($k \ge 3$) enrichment factors. \textbf{c}, Unbiased InfoBatch dynamic pruning optimizer-step and GPU wall-clock savings paired with accuracy deltas. \textbf{d}, Isolated 3-seed gains of $L_\infty$ plus relative-ODE supervision ($R=0$) and the 5-rung zero-retraining decoding ladder from pure ML ($R=0$) through linear Newton, log-space relative Newton with exact $\lambda(\mathbf{J})$, keeping all converged roots without parity check and Brouwer parity selection ($R=15$).}
+\label{fig:ablations}
+\end{figure*}
+
+Combining Power-SBAL active sampling with unbiased InfoBatch pruning trains \sccnet{} from random initialization at a quarter of the uniform simulation budget (\textit{SI Appendix}, Fig.~\ref{fig:from_scratch} and Table~\ref{tab:from_scratch}). Training from scratch on 568{,}490 actively sampled systems uses $4.07\times$ fewer simulations than the 2.31M uniform $n \le 6$ corpus. Each seed runs 87{,}634 final steps plus 30{,}000 scorer steps across rounds 0 and 1, averaging 49.9\,min per seed for final training on one RTX 4090 versus 67.6\,min per seed for matched 3-seed $0.25\times$ random plus InfoBatch training. At $R=0$, this 3-seed $0.25\times$ active ensemble surpasses the 3-seed $1.0\times$ uniform baseline on unseen module sizes (81.0\% versus 54.2\% exact count on unseen 9- and 10-gene SCCs). It also improves modestly over matched 3-seed $0.25\times$ random training on position recall across unseen pairs (71.0\% versus 68.9\%), DAGs (73.7\% versus 71.0\%) and RACIPE (47.1\% versus 42.1\%). By contrast, fine-tuning differences between active and random sampling remain small with CIs crossing zero on several metrics (Fig.~\ref{fig:ablations}b). At $R=15$, the 3-seed $0.25\times$ active ensemble stays within 0.3 to 1.5 percentage points of the full $1.18\times$ reference across synthetic benchmarks (89.8\% unseen pairs, 92.1\% DAGs and 86.0\% unseen 9- and 10-gene SCCs). It likewise remains within 0.8 to 2.4 points across biological benchmarks while outperforming matched 3-seed $0.25\times$ random training on every suite (Tables~\ref{tab:main_benchmarks} and \ref{tab:bio_transfer}).
+
+\subsection*{Zero-Shot Transfer to Published Biological Networks and RACIPE Circuits}
+
+\cofix{} transfers zero-shot without biological training networks to 84 published regulatory topologies from Biodivine \cite{pastva2023} and textbook circuits (4{,}200 parameter draws), two \emph{Drosophila} gap-gene models \cite{manu2009,papatsenko2011} and 4{,}000 interval-certified RACIPE cell-fate circuits spanning myeloid differentiation \cite{krumsiek2011} and colorectal tumorigenesis reversion \cite{shin2025reversion} (Table~\ref{tab:bio_transfer} and Fig.~\ref{fig:bio_transfer}).
+
+\begin{table*}[tbp]
+\centering
+\includegraphics[width=\textwidth]{figT2_biological_transfer}
+\caption{\textbf{Zero-shot transfer to published biological networks and RACIPE cell-fate circuits.} \textbf{a}, Scaling profile across 84 published biological GRNs (4,200 draws stratified by largest SCC size) alongside three-metric accuracy profiles (Count Exact, Position Recall FP-HD and Stability Accuracy, \%). \textbf{b}, Paired comparison across 4,000 interval-certified RACIPE cell-fate circuits (unfiltered and phenotype-matched Krumsiek and Shin ensembles) contrasting Stable Attractor Recall, Total Fixed-Point Recall and Exact Count to expose the saddle-recovery gap of forward ODE integration. Zero biological networks appear in training and asterisks mark 95\% paired bootstrap CIs above zero versus matched-budget 16-seed random DAG Newton.}
+\label{tab:bio_transfer}
+\end{table*}
+
+Across all 84 published biological topologies, \cofix{} ($R=15$) outperforms both 16- and 64-seed random DAG Newton across every metric while pure neural inference ($R=0$) already surpasses both on exact count. Pure neural \cofix{} ($R=0$) achieves 86.7\% exact count versus 65.5\% and 79.9\% for 16- and 64-seed random DAG Newton, though its unrefined position recall (68.7\%) and stability accuracy (85.6\%) trail 64-seed random DAG Newton (72.7\% and 89.9\%). Applying $R=15$ refinement raises \cofix{} to 91.6\% exact count, 80.9\% position recall and 94.6\% stability accuracy, surpassing 64-seed random DAG Newton even after 200 Newton steps (80.7\% count, 73.2\% position recall and 90.5\% stability). Stratified by largest feedback core, \cofix{} ($R=15$) reaches 97.9\% exact count and 98.9\% stability on the 57 networks with largest SCC of 2 to 6 genes alongside 78.4\% exact count and 85.6\% stability on the 27 networks with largest SCC of 7 to 10 genes. On the 15 networks containing unseen 9- and 10-gene cores, \cofix{} ($R=15$) maintains 83.2\% exact count and 87.0\% stability versus 42.7\% and 59.9\% exact count for 16- and 64-seed random DAG Newton (44.8\% and 61.5\% after 200 steps). We also evaluated the \emph{Drosophila} blastoderm gap-gene models at 3 anteroposterior positions per model (37\%, 45\% and 55\% embryo length). Full \cofix{} ($R=15$) solves 3 of 3 cases exactly (100.0\% count, position recall and stability) on two-module Model~B ($\{\text{Hb}, \text{Kni}\} \to \{\text{Kr}, \text{Gt}\}$) and 2 of 3 cases on merged 4-gene Model~A (66.7\% count and 73.3\% position recall). The 3-seed $0.25\times$ active ensemble matches exact count on 3 of 3 cases for both models.
+
+\begin{figure*}[tbp]
+\centering
+\includegraphics[width=\textwidth]{fig5_biological_transfer}
+\caption{\textbf{Zero-shot transfer to published biological GRNs and RACIPE cell-fate circuits.} \textbf{a}, Evaluation across 84 published biological topologies (4,200 draws stratified by largest SCC size) and \emph{Drosophila} gap-gene Models~A and B (3 embryo positions each). \textbf{b}, Evaluation across 4,000 interval-certified RACIPE cell-fate circuits (Krumsiek 2011 myeloid differentiation and Shin 2025 colorectal reversion, unfiltered and phenotype-matching ensembles) reporting exact count, total fixed-point recall and stable-attractor recall against ODE Time-Integration (32-IC), Compositional MLP and 16- and 64-seed random DAG Newton.}
+\label{fig:bio_transfer}
+\end{figure*}
+
+Under severe kinetic parameter shift across 4{,}000 interval-certified RACIPE cell-fate circuits, \cofix{} more than doubles 64-seed random DAG Newton on exact total count while trailing it slightly on stable-attractor recall. We parameterized 2{,}000 circuits each for the 11-gene $8 \to 3$ Krumsiek myeloid switch \cite{krumsiek2011} and the 15-gene Shin colorectal reversion circuit \cite{shin2025reversion} (a main $3 \to 2 \to 7$ SCC cascade plus parallel single-gene regulators) using the exact RACIPE half-functional rule \cite{huang2017racipe}. Such parameterization introduces linear Hill exponents ($n=1$) and shifts median $\log_{10}(T / x_{\text{mid}})$ thresholds by $+0.91$ to $+0.99$ decades above our training prior so 57.3\% to 61.5\% of edges fall outside the $\pm 0.8$-decade switch band. Pooled across all 4{,}000 circuits, \cofix{} ($R=15$) achieves 47.6\% exact total count, 64.3\% total fixed-point recall and 83.3\% stable-attractor recall with fixed-point precision of 87.0\% on Krumsiek and 92.1\% on Shin. Over the same circuits, 16-seed random DAG Newton reaches only 7.5\% exact count, 33.5\% total recall and 61.3\% stable recall. Expanding to 64-seed random DAG Newton reaches 18.1\% exact count (18.9\% after 200 steps), 59.0\% total recall and 87.2\% stable recall because wider random seeding hits broad stable basins while missing unstable saddles. Forward ODE time integration reaches 78.8\% pooled stable-attractor recall (88.9\% on phenotype-matching Krumsiek and 98.5\% on phenotype-matching Shin) but drops to 7.2\% exact total count and 17.1\% total recall because trajectories cannot locate unstable saddles. On phenotype-matching biological ensembles, full \cofix{} ($R=15$) reaches 67.6\% exact count and 86.0\% stable recall on Krumsiek Match. On Shin Match, the 3-seed $0.25\times$ active ensemble reaches 89.3\% exact count and 97.8\% stable recall while full \cofix{} attains 86.7\% and 96.3\% versus 76.0\% count and 99.3\% stable recall for 64-seed random DAG Newton.
+
+\subsection*{Per-Module Dissection, Phase Portraits and Controlled Size Sweeps on Biological Circuits}
+
+Evaluating all 4{,}000 interval-certified RACIPE circuits at a strict 0.1-decade tolerance in every gene confirms that log-space Newton refinement supplies coordinate precision while learned proposals drive saddle recovery (Fig.~\ref{fig:bio_validation} and \textit{SI Appendix}, Section~S5 and Fig.~\ref{fig:bio_diagnostics}). Across all 2{,}000 myeloid circuits (13{,}526 certified fixed points), \cofix{} ($R=15$) recovers 59.0\% of all fixed points and 73.8\% of stable states (40.1\% exact sets and 50.5\% exact count) versus 18.4\% total and 32.4\% stable recall for matched-budget 16-seed random DAG Newton. Across all 2{,}000 colorectal circuits (77{,}308 fixed points), \cofix{} reaches 64.5\% total and 86.7\% stable recall (36.4\% exact sets and 44.8\% exact count) compared with 36.2\% and 72.3\% for 16-seed random DAG Newton. On phenotype-matched subsets (299 myeloid and 75 colorectal circuits), strict 0.1-decade exact set recovery reaches 58.5\% and 84.0\% with 85.6\% and 96.3\% stable recall. Pure neural inference ($R=0$) places only 1.0\% and 11.3\% of points within 0.1 decades (rising to 28.8\% and 49.2\% at 0.5 decades), whereas refined $R=15$ recall changes by at most 0.6 points between 0.1 and 0.5 decades because Newton converges onto exact roots. Stratifying every ground-truth root by Jacobian instability reveals the sharpest gains on unstable transition saddles (\textit{SI Appendix}, Fig.~\ref{fig:bio_diagnostics}c). On myeloid circuits, \cofix{} exceeds 16-seed random DAG Newton 2.3-fold on stable states (73.8\% versus 32.4\%), 4.9-fold on 1-unstable saddles (56.9\% versus 11.6\%) and 6.2-fold on equilibria with two or more unstable directions (38.4\% versus 6.2\%). On colorectal circuits, the corresponding gains are 1.2-fold (86.7\% versus 72.3\%), 1.7-fold (71.2\% versus 42.1\%) and 2.9-fold (50.9\% versus 17.8\%).
+
+Per-module dissection across all 36{,}460 biological SCC calls localizes remaining errors to large multistable feedback cores rather than cross-SCC composition (Fig.~\ref{fig:bio_validation}a to h). Small biological modules are solved almost perfectly at 0.1 decades, achieving 100.0\% recall and 100.0\% exact set recovery across all 9{,}941 myeloid 3-gene calls and all 5{,}000 colorectal 2-gene $\{\text{SREBF1}, \text{YY1}\}$ calls alongside 98.2\% recall and 97.2\% exact sets across 2{,}000 colorectal 3-gene calls. Among the 940 $\{\text{SREBF1}, \text{YY1}\}$ calls whose upstream forcing slice supports at least two whole-network stable states, \cofix{} returns the exact set on 100.0\% of slices (940 of 940 with zero failures while pure ML reaches 85.1\% exact and 94.1\% recall). Exact 2-D phase portraits confirm recovery of every attractor and transition saddle organizing the invariant separatrices even when the $R=0$ count head under-predicts (Fig.~\ref{fig:bio_validation}h). Errors concentrate in the 7-gene colorectal SCC (66.0\% recall and 59.4\% exact sets across 17{,}519 calls versus 43.7\% recall for 16-seed random Newton) and the 8-gene myeloid switch (58.5\% recall and 40.1\% exact sets across 2{,}000 calls versus 18.1\% for 16-seed random Newton). On projected phase portraits of multistable switching slices, \cofix{} recovers all five equilibria with exact stability on 34.5\% of myeloid 8-gene slices (Fig.~\ref{fig:bio_validation}d). On the 7-gene colorectal core, it resolves up to nine coexisting equilibria (four stable attractors and five unstable saddles) exactly and reaches 42.4\% exact set recovery across 4{,}954 switching slices (\textit{SI Appendix}, Fig.~\ref{fig:bio_portraits}).
+
+\begin{figure*}[tbp]
+\centering
+\includegraphics[width=0.96\textwidth,height=0.73\textheight,keepaspectratio]{fig6_bio_validation}
+\caption{\textbf{Per-module dissection and phase portraits of biological cell-fate switches.} \textbf{a} to \textbf{d}, Myeloid differentiation network (11 genes, 2,000 interval-certified RACIPE models, 0.1-decade matching in every gene). \textbf{e} to \textbf{h}, Colorectal tumorigenesis reversion switch (15 genes, 2,000 interval-certified RACIPE models). \textbf{a} and \textbf{e}, Functional signed interaction graphs with black activation arrows and red repression bars. \textbf{b} and \textbf{f}, Fixed-point recall across all multi-gene SCC calls stratified by true fixed-point multiplicity comparing pure ML ($R=0$), \cofix{} ($R=15$) and matched-budget 16-seed random DAG log-space Newton. \textbf{c} and \textbf{g}, Recall per individual SCC and across the composed whole network. \textbf{d}, Projected 8-gene myeloid switch phase portrait (phenotype-matched case 140, five fixed points spanning three stable attractors and two saddles) showing ground truth, pure ML ($R=0$, 0/5 within 0.1 decades) and \cofix{} ($R=15$, 5/5 recovered with exact stability). \textbf{h}, Exact 2-D invariant phase portrait of the colorectal $\{\text{SREBF1}, \text{YY1}\}$ switch (case 5, five fixed points with bold separatrices and thin unstable manifolds) where \cofix{} recovers 5/5 roots and achieves 100.0\% exact set recovery across all 940 switching slices.}
+\label{fig:bio_validation}
+\end{figure*}
+
+A controlled sweep across 7{,}800 interval-certified random SCC calls from 2 to 14 genes separates module size, RACIPE parameter shift and fixed-point multiplicity (\textit{SI Appendix}, Fig.~\ref{fig:bio_diagnostics}a and b). Across 300 certified calls per size and prior (zero uncertified cases), \cofix{} ($R=15$) recall at 0.1 decades decreases smoothly from 99.6\% (training prior) and 99.1\% (RACIPE prior) at $n=2$ to 81.5\% and 83.6\% at $n=8$ and 71.1\% and 75.7\% at $n=10$. Extrapolating zero-shot across 11 to 14 genes sustains 58.9\% to 67.0\% recall under the training prior and 62.2\% to 69.9\% under RACIPE parameters while keeping exact set recovery between 72.0\% and 79.7\%. Across $n=6$ to $14$, \cofix{} stays +22 to +38 percentage points above matched-budget 16-seed random log-space Newton under both priors (+22 to +35 points across $n=11$ to $14$). Shifting from training to RACIPE parameters increases raw $R=0$ coordinate error without degrading refined $R=15$ recall at any size through $n=14$. Instead, fixed-point multiplicity drives the lower aggregate recall on the two large biological switches. Random 7- and 8-gene SCCs average 1.7 to 2.1 fixed points per call whereas the colorectal 7-gene and myeloid 8-gene cores average 4.4 and 5.0 fixed points with 44.8\% and 52.2\% of calls admitting four or more equilibria. Matched at four or five fixed points on 7- and 8-gene SCCs, biological recall matches or exceeds random controls (66.4\% across 450 myeloid calls and 75.9\% across 3{,}387 colorectal calls versus 71.9\% training and 68.2\% RACIPE random controls). High-multiplicity saddle crowding rather than biological wiring or kinetic shift therefore sets the current large-module ceiling.
+
+\subsection*{GPU Accuracy-Latency Tradeoffs and Certified Selective Deferral}
+
+Batched per-SCC execution places single-seed \cofix{} ($R=15$) on the GPU accuracy-latency Pareto frontier between fast random multistart solvers and exhaustive full certified DAG Newton (Table~\ref{tab:latency_deferral}a and \textit{SI Appendix}, Fig.~\ref{fig:latency_deferral}). We benchmarked 100 interleaved single-case queries per architecture on one RTX 4090 GPU under shared-host conditions so all methods experienced matched load and relative speedups remain directly paired. Single-seed \cofix{} ($R=15$) runs in 58.2\,ms on $6{+}6$ (89\% exact count), 118.1\,ms on 12-gene diamonds (97\%) and 127.4\,ms on 15-gene RACIPE Shin circuits (42\%). Its 3-seed ensemble trades extra latency (102.6, 204.9 and 194.8\,ms) for ensemble confidence scores and reaches 88\%, 97\% and 44\% exact count across those same 100-case benchmarks.
+
+Relative to fixed-budget random DAG Newton, single-seed \cofix{} ($R=15$) achieves far higher accuracy at lower or matched latency, whereas full certified multistart GPU DAG Newton remains the accuracy ceiling at substantially higher runtime. On $6{+}6$ and diamond DAGs, single-seed \cofix{} ($R=15$) is faster than both 16-seed (75.0 and 141.8\,ms) and 64-seed random DAG Newton (85.2 and 158.0\,ms) while improving exact count by +26 and +23 percentage points over 64-seed Newton (89\% versus 63\% and 97\% versus 74\%). On RACIPE Shin, 16-seed random DAG Newton runs at similar latency (124.6 versus 127.4\,ms) with only 8\% exact count while single-seed \cofix{} beats 64-seed random DAG Newton on both latency (127.4 versus 137.2\,ms) and accuracy (42\% versus 16\%, unchanged up to 200 Newton steps). The 3-seed ensemble runs slower than 64-seed random DAG Newton across these shapes while delivering +23 to +28 percentage points higher exact count. Compared with full certified GPU multistart DAG Newton, single-seed \cofix{} ($R=15$) cuts median runtime 3.5-fold on $6{+}6$ (58.2 versus 202.1\,ms, 89\% versus 99\% count), 3.1-fold on diamonds (118.1 versus 365.4\,ms, 97\% versus 98\% count) and 9.4-fold on RACIPE Shin (127.4 versus 1{,}197.4\,ms, 42\% versus 64\% count). Forward ODE integration (32-IC) is slower (491.3 to 2{,}005.5\,ms) and recovers far fewer total fixed points (6\% to 33\% exact count). Exact polyhedral homotopy continuation requires 104.5\,s measured at 6 genes and 3.5 days projected median CPU time at 12 genes with only 3 of 100 networks solved inside its path cap (\textit{SI Appendix}, Section~S3).
+
+\begin{table*}[tbp]
+\centering
+\includegraphics[width=\textwidth]{figTS3_latency_deferral}
+\caption{\textbf{Interleaved single-case GPU latency and Learn then Test selective deferral.} \textbf{a}, Single-case RTX 4090 median latency (ms, log scale, measured interleaved under matched GPU load) across six architectures alongside exact count accuracy and multistable ($k \ge 3$) exact count accuracy over 100 cases per shape showing 3.1- to 9.4-fold speedups of single-seed \cofix{} ($R=15$) below full certified GPU DAG Newton. \textbf{b}, Learn then Test certified coverage, empirical risk margins ($\le \alpha$ at $\delta = 0.10$) and paired train and unseen AURC changes from $R=0$ to $R=15$ across uniform, 3-seed $0.25\times$ from-scratch and full ensembles.}
+\label{tab:latency_deferral}
+\end{table*}
+
+Ensemble confidence scores calibrate finite-sample risk-controlled deferral under Learn then Test ($\delta=0.10$; Table~\ref{tab:latency_deferral}b). At $R=0$, full \cofix{} lowers unseen area under the risk-coverage curve (AURC) by 10.9\% relative to the uniform $n \le 6$ baseline (0.0500 versus 0.0561) and answers 65.4\% of unseen pairs at $\alpha=0.10$ with 5.8\% empirical count error. Enabling $R=15$ decoding cuts full \cofix{} AURC by 75.2\% on training pairs (0.0070) and 58.0\% on unseen pairs (0.0210). Certified unseen coverage expands to 63.7\% at $\alpha=0.05$ (2.0\% risk), 87.1\% at $\alpha=0.10$ (6.2\% risk), 97.7\% at $\alpha=0.15$ (8.7\% risk) and 100.0\% at $\alpha=0.20$ (9.6\% risk) while empirical risk stays below $\alpha$ across every calibrated target. On these 7 to 12 gene unseen pairs whose modules have $n \le 6$, the uniform $n \le 6$ ensemble matches full \cofix{} in unseen AURC at $R=15$ (0.0210 with 64.8\% and 88.1\% coverage at $\alpha=0.05$ and $0.10$). Over the same pairs, $0.25\times$ active training improves over matched 3-seed $0.25\times$ random training (0.0252 versus 0.0291 unseen AURC and 78.3\% versus 74.2\% coverage at $\alpha=0.10$).
+
+% =========================================================================
+% DISCUSSION
+% =========================================================================
+
+\section*{Discussion}
+
+Embedding exact SCC condensation and forcing invariance ($P_i' = P_i u_i$) inside one graph neural operator removes the compositional extrapolation barrier in continuous GRN fixed-point enumeration. Every downstream module under constant upstream input belongs to the same shifted-Hill ODE family as a root module, allowing a single 10.43-million-parameter \sccnet{} to generalize across multi-module DAGs, unseen 9- and 10-gene feedback cores and published biological topologies without adapter networks. Coupling learned basin proposals with damped log-space relative Newton, exact Jacobian eigenvalues and Brouwer parity selection converts neural slots inside the right basins of attraction into machine-precision coordinates and high count accuracy. Because 200-step random log-space Newton plateaus well below 15-step neural seeding across every multi-module benchmark, the accuracy advantage comes from learned basin placement rather than Newton iteration count.
+
+Our ablations also clarify what each training stage contributes before and after Newton refinement. At $R=15$, Newton refinement narrows gaps between training regimes on in-distribution module sizes ($n \le 6$), allowing the uniform $n \le 6$ model to match full \cofix{} on 7 to 12 gene pairs and Learn then Test unseen AURC. Scaling training to $n \le 8$ with $L_\infty$ and relative-ODE supervision remains valuable for fast pure-ML inference ($R=0$), adding +28.9 percentage points on unseen 9- and 10-gene SCCs and +6.1 to +6.4 points in position recall. After $R=15$ decoding, this added supervision delivers smaller gains on unseen 9- and 10-gene SCCs (86.7\% versus 85.4\%) and shifted RACIPE circuits (47.6\% versus 43.9\% exact count and 83.3\% versus 80.0\% stable recall). Full certified multistart GPU Newton still sets the accuracy ceiling when runtime is unconstrained (99\% versus 89\% on $6{+}6$ and 64\% versus 42\% on RACIPE Shin). \cofix{} therefore operates best as an accelerated front end paired with Learn then Test deferral to route uncertain circuits to the exhaustive solver.
+
+\cofix{} extends three adjacent areas of dynamical systems and machine learning. Prior GNN studies of biochemical multistationarity predict binary existence of multiple equilibria across unspecified rate constants without conditioning on kinetic values, locating fixed-point coordinates, classifying stability or composing modules \cite{yao2024multistationarity}. Modular circuit composition methods target scalar single-valued input-output devices sharing cellular resources \cite{wang2025modular}, whereas regulatory feedback modules map upstream forcing onto variable-sized equilibrium sets that bifurcate branch by branch. Classical discrete Boolean theory decomposes regulatory graphs into SCCs along the condensation DAG \cite{tarjan1972,thomas1981}. \cofix{} lifts this factorization into continuous Hill ODEs as an inductive bias for transformer set prediction \cite{kuhn1955,vaswani2017,carion2020} paired with physics-residual active sampling \cite{kirsch2023sbal}, unbiased dynamic pruning \cite{qin2024infobatch}, log-space Newton verification and Learn then Test selective deferral \cite{angelopoulos2021}.
+
+Four architectural and physical boundaries define the operating scope of the current framework (\textit{SI Appendix}, Fig.~\ref{fig:error_diag}). First, \sccnet{} uses a fixed 16-slot transformer decoder ($\text{max\_fp} = 16$) that imposes a hard ceiling on heavily saturated Boolean-limit circuits admitting a mean of 48 to 59 fixed points per circuit and up to 165 fixed points within a single module. Dense threshold-logic circuits can also drop below 0.5 recall below 16 fixed points under strong kinetic shift. Second, \sccnet{} trains on $n \le 8$ modules with a nominal $N_{\max} = 10$ normalization width covering 93 of 284 parsed Biodivine models of at most 200 genes (32.7\%), whereas 35 models fall in the 11 to 15 gene bracket and 156 exceed 15 genes. Size-agnostic inference already extrapolates zero-shot through 14-gene cores with graceful $R=0$ drift (\textit{SI Appendix}, Fig.~\ref{fig:unseen_scc11_14}), and expanding slot capacity with degree-normalized training on larger modules directly lifts both ceilings without altering Algorithm~\ref{alg:compose}. Third, the Brouwer index sum $\sum \operatorname{sgn}\det(-\mathbf{J}) = +1$ is a necessary parity condition rather than a sufficient completeness certificate. Any odd subset of roots still sums to $+1$ when opposite-index pairs are missed, including one stable node of a bistable switch or three of five roots in a failed 8-gene myeloid call (\textit{SI Appendix}, Fig.~\ref{fig:bio_portraits}c). While all synthetic test, calibration and RACIPE benchmarks here are scored against interval-certified Krawczyk ground truth, training labels still rely on multistart Newton and Brouwer parity filtering. Fourth, periodic oscillations, chaotic attractors and non-multiplicative combinatorial regulation lie outside multiplicative shifted-Hill fixed-point analysis. Safety-critical or clinical cell-fate design should deploy \cofix{} with Learn then Test deferral routing uncertain networks to interval-certified or algebraic solvers alongside experimental validation.
+
+% =========================================================================
+% MATERIALS AND METHODS
+% =========================================================================
+
+\matmethods{%
+\subsection*{Unified \sccnet{} Architecture}
+\sccnet{} (10.43M parameters, nominal $N_{\max} = 10$ and 16 decoder slots) maps any single parameterized SCC $(G_m, \theta_m')$ in the rescaled forcing frame $P_i' = P_i u_{m,i}$ to its fixed-point set. Every inference layer is size-agnostic in gene count $n$, while $N_{\max} = 10$ sets only the continuous size-normalization scalar $n / N_{\max}$ and the training-only characteristic polynomial head width. Each node projects 11 features into width 256, comprising $(\log P_i', \log K_i, \log x_{\max,i}(P_i'), \log(P_i'/K_i))$, activating and repressing in- and out-degrees, self-loop sign indicators and normalized module size $n / N_{\max}$. Each directed pair likewise projects 11 features into width 256, encoding activation and repression indicators, $\log T_{ji}$, relative threshold $\log(T_{ji} / x_{\max,j})$, $\log F_{ji}$, scaled $n_{ji}$ and a 5-class one-hot Hill exponent vector. Six bidirectional edge-conditioned message-passing layers \cite{gilmer2017} update node and edge states before one gene self-attention layer and mean plus max pooling form a graph embedding $z$. A 4-layer transformer decoder \cite{vaswani2017,carion2020} with 16 learned slot queries attends to $z$ and the node states. Each slot predicts an existence logit, log-scale gene coordinates relative to $x_{\max}(P')$, local stability across six dynamical classes (stable node, stable spiral, unstable node, unstable spiral, saddle and non-hyperbolic plus an unknown fallback code) and Jacobian characteristic polynomial coefficients during training. A dedicated odd-count head combines sorted slot existence probabilities, $z$ and a positive-feedback indicator grounded in Thomas's first rule \cite{thomas1981,soule2003} to predict odd cardinalities $k \in \{1, 3, \dots, 15\}$.
+
+\subsection*{Synthetic Parameter Prior and Training Objective}
+We split all synthetic SCC topologies by Weisfeiler-Lehman isomorphism class \cite{weisfeiler1968} across training, validation and test partitions so zero test topologies leak into training or active pools. For every drawn graph, we sample $P_i \sim \operatorname{LogUniform}(10^{-2}, 10^2)$, $K_i \sim \operatorname{LogUniform}(10^{-2}, 10)$, Hill cooperativity $n_{ji} \in \{1, \dots, 5\}$ and edge fold changes $F_{ji}$ log-uniformly in $[2, 100]$ (activation) and $[0.01, 0.5]$ (repression) during Phase 0 or $[10, 100]$ and $[0.01, 0.2]$ during switching Phases 1 and 2. Thresholds $T_{ji}$ are drawn log-uniformly in $[0.1, 10]$ during Phase 0 and within $\pm 0.8$ decades of the regulating gene's geometric expression midpoint $(P_j / K_j)\sqrt{\prod F_{\text{in}}}$ during Phases 1 and 2, clipped to $[10^{-3}, 10^9]$.
+
+We match predicted slots one-to-one with reference fixed points via the Hungarian algorithm \cite{kuhn1955} using matching costs 1.0 (existence), 5.0 (position), 2.0 (characteristic polynomial) and 1.0 (stability). Base training optimizes AdamW (weight decay 0.05, cosine schedule with linear warmup, gradient clip 1.0, EMA decay 0.999 and batch size 256) with loss weights $w_{\text{exist}} = 1.0$ (unmatched coefficient 0.5), $w_{\text{pos}} = 5.0$ (Huber $\beta = 0.05$), $w_{\text{cp}} = 2.0$, $w_{\text{stab}} = 1.0$, $w_{\text{count}} = 3.0$ (focal $\gamma = 2.0$), $w_{\text{exist\_cnt}} = 0.5$, $w_{\text{phys}} = 1.0$ and $w_{\text{thomas}} = 0.5$. To eliminate single-gene and repressed-gene coordinate bottlenecks, our full model adds the worst-gene ($L_\infty$) coordinate Huber loss $\max_{i \le n} \operatorname{Huber}_\delta(\hat{z}_i, z_i^*)$ and the log-balanced relative ODE residual
+\begin{equation}
+\label{eq:relode}
+  r_i(\hat{\mathbf{x}}) = \frac{f_i(\hat{\mathbf{x}})}{P_i' R_i(\hat{\mathbf{x}}) + K_i \hat{x}_i} = \tanh\!\left(\frac{1}{2}\log \frac{P_i' R_i(\hat{\mathbf{x}})}{K_i \hat{x}_i}\right) \in [-1, 1],
+\end{equation}
+where $R_i(\hat{\mathbf{x}}) = \prod_{j \to i} H_{ji}(\hat{x}_j)$, giving repressed OFF genes ($x_i / x_{\max,i} < 10^{-2}$) equal gradient magnitude near equilibrium rather than vanishing under $K_i x_{\max,i}$ scaling.
+
+\subsection*{Active Sampling, Unbiased Pruning and Training Regimes}
+Physics-residual Power-SBAL \cite{kirsch2023sbal} scores 8- to 10-fold larger unsolved $(G, \theta, \mathbf{u})$ pools on GPU by combining label-free log-scaled ODE residuals, odd-count entropy, ensemble epistemic disagreement (count Jensen-Shannon divergence plus expected-count standard deviation), optional Brouwer parity violation and a non-hyperbolic or overflow tractability guard. Such scoring enriches multistable ($k \ge 3$) training samples 1.5- to 1.8-fold across $n \le 6$, $n \le 8$ and $0.25\times$ regimes while retaining a uniform anti-shift floor (30\% to 35\%) and a uniform calibration tail. During optimization, unbiased InfoBatch \cite{qin2024infobatch} prunes below-mean-loss samples with probability $r = 0.5$ across the first $\delta = 0.875$ fraction of epochs and rescales surviving easy-sample losses by $1/(1-r)$, cutting optimizer steps by 20.5\% to 21.1\% on fine-tuning runs and 27.0\% from scratch.
+
+We evaluate four 3-seed training regimes across matched budgets. Uniform $1.0\times$ trains from scratch on $n \le 6$ (2.31M systems, 60 epochs, 120{,}000 steps per seed, peak lr $3 \times 10^{-4}$). Fine-tuned ablation arms (\texttt{FT} in Table~\ref{tab:isolated_ablations}) initialize from each corresponding Uniform $1.0\times$ seed checkpoint and train for 26 epochs (1{,}600 steps per epoch, lr $7 \times 10^{-5}$) on mixed Corpus A plus $n \le 6$ or $n \le 8$ active or random data. Where noted, fine-tuned runs add a 4-epoch uniform calibration tail (800 steps per epoch, lr $1.5 \times 10^{-5}$). Full $1.18\times$ adds $L_\infty$ and relative-ODE supervision over that $n \le 8$ active plus calibration schedule (2.72M total systems, 38{,}708 mean fine-tuning steps per seed). From-Scratch $0.25\times$ Active+IB and matched Random+IB train from random initialization on 568{,}490 and 572{,}381 solved systems across $n \le 8$ (87{,}634 and 84{,}461 mean steps per seed plus 30{,}000 active scorer steps across two acquisition rounds).
+
+\subsection*{Batched Inference and Log-Space Newton Decoding}
+For each SCC $m$ in topological order, we cache its Thomas feedback class once per graph, gather all ancestor-consistent forcing contexts $B$ and run one batched GPU forward pass per ensemble member. We then average count and stability probabilities and Hungarian-match slots across seeds. Pure ML inference ($R=0$) selects $k^* = \arg\max_{k\text{ odd}} p(k)$ and retains the $k^*$ distinct highest-existence slots within 0.01 decades.
+
+When $R > 0$ (default $R=15$), we apply batched float64 damped log-space relative Newton to all 16 slots simultaneously. Defining $y_i = \log x_i$, row scale $s_i = |P_i' R_i| + K_i x_i$ and scaled residual $f_{s,i} = f_i / s_i$, each step solves $(J_{ij} x_j / s_i)\,\Delta y = -f_s$, clips $\Delta y \in [-2, 2]$ and performs monotone backtracking over $\alpha \in \{1.0, 0.5, 0.2, 0.05\}$ inside $[10^{-12} x_{\max}, x_{\max}]$. We deduplicate converged slots ($r = \max_i |f_{s,i}| < 10^{-6}$) within 0.01 decades and evaluate exact float64 analytical Jacobian eigenvalues $\lambda(\mathbf{J})$ to assign stability classes and Brouwer indices $\operatorname{sgn}\det(-\mathbf{J}) = (-1)^{\#\{\lambda \in \mathbb{R}:\,\lambda > 0\}}$. Under \texttt{All Conv.} decoding (\texttt{no idx}), we output all unique converged roots whenever at least one converges. Under our default parity-checked decoding, we accept that unique converged set when every root is hyperbolic, their count is odd and their Brouwer indices sum to $+1$. Otherwise we fall back to $k^*$ slots prioritizing converged roots with exact $\lambda(\mathbf{J})$ ahead of remaining neural slots.
+
+\subsection*{External Baselines, Interval Ground Truth and Selective Deferral}
+External neural baselines include Compositional MLP ($R=0$) and Whole-Network GNN (32 slots trained on 6-gene whole networks and evaluated at $R=0$ and $R=15$). Forward ODE Time-Integration integrates 32 log-uniform and jittered-corner initial conditions in float64 on GPU via adaptive Cox-Matthews fourth-order exponential time-differencing Runge-Kutta (ETDRK4) with embedded ETD2RK error control \cite{cox2002etdrk4} out to dimensionless time $\tau = t \cdot K_{\min} = 50$ using steady-state residual threshold $10^{-4}$ and exact Jacobian stability. Numerical root-finding baselines comprise Random Log-Newton Whole (16-seed, $R=15$), Random Log-Newton DAG (16-seed and 64-seed per SCC swept across $15, 30, 60$ and $200$ steps with the same corner-plus-random seeding, damped log-space Newton and exact $\lambda(\mathbf{J})$), full certified GPU multistart DAG Newton and polyhedral HomotopyContinuation.jl \cite{breiding2018}.
+
+Every synthetic test and calibration benchmark (21{,}800 circuits across 45 standard suites plus 2{,}000 unseen 11- to 14-gene SCC circuits across 4 additional suites) and all 4{,}000 RACIPE circuits are certified via GPU interval branch-and-prune Krawczyk verification with zero uncertified cases. Biological evaluation further covers 84 Biodivine and textbook topologies (50 parameter draws each, 4{,}200 total) and two \emph{Drosophila} gap-gene models across 3 anteroposterior positions each \cite{manu2009,papatsenko2011}. We parameterized 2{,}000 circuits each for Krumsiek 2011 myeloid \cite{krumsiek2011} and Shin 2025 colorectal reversion \cite{shin2025reversion} under the exact half-functional rule ($\max n = 5$, $\min F = 2$) and scored both unfiltered and attractor-matching subsets. For mechanistic failure dissection, we evaluated every certified root at both 0.1- and 0.5-decade tolerances, stratified by Jacobian instability count ($0$, $1$ or $\ge 2$ eigenvalues with $\operatorname{Re}\lambda > 0$) and compared against matched-budget 16-seed random log-space Newton along the exact condensation DAG. Phase portraits select switching slices holding at least two whole-network stable states under fixed deterministic rules where success chooses the exact call with most fixed points and typical or failure chooses median-multiplicity calls. Exact 2-D separatrices use RK2 arc-length integration along saddle eigenvectors while higher-dimensional SCC trajectories project onto the log-space plane spanned by three fixed points. The controlled size sweep draws 60 random strongly connected topologies with 5 parameter sets per size from $n=2$ to $14$ under both training and unit-normalized RACIPE priors (7{,}800 interval-certified calls total, zero uncertified) alongside all 36{,}460 biological SCC calls. Learn then Test calibration \cite{angelopoulos2021} evaluates exact binomial $p$-values over held-out interval-certified calibration pairs at Bonferroni-corrected level $\delta = 0.10$ for target error levels $\alpha \in \{0.05, 0.10, 0.15, 0.20\}$. All confidence intervals and significance indicators use 10{,}000-resample paired percentile bootstrap ($\text{seed} = 0$).
+}
+
+\showmatmethods{}
+
+\section*{Data, Materials and Software Availability}
+All source code, training and evaluation scripts, unit tests and figure generation scripts are publicly available at \url{https://github.com/shouryaverma/CoFix-GRN}. Pretrained model checkpoints (10 SHA-256 verified weights covering full, uniform, $0.25\times$ from-scratch and whole-network baseline models) and benchmark archives are deposited on Zenodo at [TODO: insert Zenodo DOI upon upload].
+
+\acknow{[TODO: Acknowledge funding sources, institutional compute resources and helpful discussions.]}
+
+\showacknow{}
+
+\ifpnasclass
+  \bibliography{main}
+\else
+  \bibliographystyle{unsrtnat}
+  \bibliography{main}
+\fi
+
+% =========================================================================
+% SUPPORTING INFORMATION (SI) APPENDIX
+% =========================================================================
+
+\newpage
+\onecolumn
+\setcounter{section}{0}
+\renewcommand{\thesection}{S\arabic{section}}
+\renewcommand{\theHsection}{S\arabic{section}}
+\setcounter{figure}{0}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\theHfigure}{S\arabic{figure}}
+\setcounter{table}{0}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\theHtable}{S\arabic{table}}
+\setcounter{theorem}{0}
+\renewcommand{\thetheorem}{S\arabic{theorem}}
+\renewcommand{\theHtheorem}{S\arabic{theorem}}
+
+\begin{center}
+{\Large\bfseries Supporting Information (SI) Appendix}\\[0.5em]
+{\large Compositional Neural Solvers for Gene Regulatory Equilibria}\\[0.3em]
+{\normalsize Shourya Verma, Prateek Gupta, Mengbo Wang, Ananth Grama and Doraiswami Ramkrishna}
+\end{center}
+\vspace{0.8em}
+
+\noindent This SI Appendix provides feedback-rule theorems, synthetic corpus and interval-certification summaries, isolated 3-seed method and 5-rung decoding ablations and full $4\times$ from-scratch data-efficiency analyses. It also documents GPU latency, Learn then Test selective deferral, coordinate error diagnosis, architectural scope boundaries, biological phase portraits with controlled 2- to 14-gene SCC size sweeps and zero-shot 11- to 14-gene module extrapolation.
+
+\section{Feedback Rules, Synthetic Corpora and Interval Ground Truth}
+\label{app:corpus}
+
+Shifted-Hill regulation preserves constant Jacobian off-diagonal signs across state space so classical feedback-loop rules govern Eq.~\eqref{eq:hill} directly \cite{thomas1981}. A directed feedback loop $i_1 \to i_2 \to \cdots \to i_1$ is positive when it contains an even number of repressing edges ($F_{ji} < 1$) and negative when it contains an odd number.
+
+\begin{theorem}[Soul\'e~\cite{soule2003}]
+\label{thm:soule}
+Let $\mathbf{f}$ be a differentiable vector field on a domain $\Omega \subset \mathbb{R}^N$. If $\mathbf{f}$ admits two or more nondegenerate zeros in $\Omega$, then there exists $\mathbf{a} \in \Omega$ whose Jacobian interaction graph contains a positive feedback loop.
+\end{theorem}
+
+\begin{theorem}[Snoussi~\cite{snoussi1998} and Gouz\'e~\cite{gouze1998}]
+\label{thm:snoussi}
+If every Jacobian entry has constant sign and the system admits a stable periodic orbit, then its interaction graph contains a negative feedback loop involving at least two genes.
+\end{theorem}
+
+By Theorem~\ref{thm:soule} and the inward-pointing invariant box boundary, SCCs lacking positive feedback loops generically admit exactly one fixed point ($k=1$). We cache this structural feedback class once per SCC during Tarjan decomposition and supply it directly to the odd-count head of \sccnet{}. All synthetic training corpora partition topologies by Weisfeiler-Lehman isomorphism class under the log-uniform kinetic and switch-band threshold priors defined in Materials and Methods. Corpus A contains 2.31M $n \le 6$ uniform systems, Full $1.18\times$ adds 410k active $n \le 8$ systems and the $0.25\times$ from-scratch suites contain 568{,}490 actively sampled or 572{,}381 random systems. All 45 standard synthetic calibration and test suites (21{,}800 circuits across pairs, 3- and 4-SCC DAGs, isolated 7- to 10-gene SCCs and composed pairs) plus four additional strictly unseen 11- to 14-gene SCC suites (2{,}000 circuits, 23{,}800 synthetic circuits total) use GPU interval Krawczyk certification with zero uncertified cases. On the 45 standard suites, interval verification recovered 4{,}062 missed fixed points across 1{,}193 circuits relative to multistart Newton (112 uncertain cases).
+
+\section{Isolated 3-Seed Ablations and From-Scratch $4\times$ Data Efficiency}
+\label{app:ablations}
+
+Table~\ref{tab:isolated_ablations} isolates every architectural, active-sampling, dynamic-pruning and physics-loss ablation across matched 3-seed ensembles at $R=0$ alongside the 5-rung zero-retraining decoding ladder on identical 3-seed full \sccnet{} weights (machine-readable CSV, step-sweep and booktabs tables reside under \texttt{paper/results/}). Table~\ref{tab:from_scratch} and Fig.~\ref{fig:from_scratch} report the full 3-seed $0.25\times$ from-scratch scaling study comparing matched 3-seed Active+IB and Random+IB training against the 3-seed $1.0\times$ uniform baseline and $1.18\times$ full reference at $R=0$ and $R=15$. Training from random initialization on 568{,}490 actively sampled systems uses $4.07\times$ fewer simulations than the 2.31M uniform $n \le 6$ corpus and runs 87{,}634 mean steps per seed plus 30{,}000 scorer steps (49.9\,min per seed for final training versus 67.6\,min for matched 3-seed Random+IB). This $0.25\times$ active ensemble outperforms both the $1.0\times$ uniform baseline on unseen module sizes and matched 3-seed $0.25\times$ Random+IB across every suite at $R=15$. At $R=15$, this $0.25\times$ active ensemble matches the full $1.18\times$ reference within 0.3 to 1.5 percentage points on synthetic benchmarks and 0.8 to 2.4 points on zero-shot biological suites. Fig.~\ref{fig:method_ladder} documents the complete internal progression across all synthetic and biological groups.
+
+\begin{table}[htbp]
+\centering
+\includegraphics[width=0.96\textwidth]{figTS1_isolated_ablations}
+\caption{\textbf{Isolated 3-seed component ablations and 5-rung zero-retraining decoding ladder.} \textbf{a}, Optimizer step budgets alongside multi-metric accuracy comparisons ($R=0$) across four matched 3-seed ablation blocks covering internal progression, Power-SBAL active sampling versus matched random, InfoBatch dynamic pruning and worst-gene ($L_\infty$) plus relative-ODE supervision. \textbf{b}, Five-rung zero-retraining decoding trajectory on identical 3-seed full \sccnet{} weights from pure ML ($R=0$) through linear Newton, log-space relative Newton with exact $\lambda(\mathbf{J})$, keeping all converged roots without index check (\texttt{All Conv.}) and Brouwer parity selection ($R=15$).}
+\label{tab:isolated_ablations}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\includegraphics[width=0.96\textwidth]{figTS2_from_scratch_efficiency}
+\caption{\textbf{Full 3-seed from-scratch $4\times$ data-efficiency study across synthetic and biological benchmarks.} \textbf{a}, Synthetic benchmark $R=0 \to R=15$ accuracy lifts comparing random-initialized 3-seed $0.25\times$ Active+IB training (568,490 solved systems and 87.6k final steps per seed plus 30k scorer steps) against the 3-seed uniform $1.0\times$ baseline, matched 3-seed $0.25\times$ Random+IB control and the $1.18\times$ full reference. \textbf{b}, Zero-shot transfer $R=0 \to R=15$ lifts across 84 real GRNs and 4,000 RACIPE circuits.}
+\label{tab:from_scratch}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{figS1_from_scratch_efficiency}
+\caption{\textbf{Full 3-seed $0.25\times$ from-scratch data efficiency.} Comparison of the 3-seed $0.25\times$ Active+IB ensemble against the 3-seed $1.0\times$ uniform baseline, matched 3-seed $0.25\times$ Random+IB control and 3-seed full $1.18\times$ reference across interval-certified synthetic and zero-shot biological benchmarks at $R=0$ and $R=15$.}
+\label{fig:from_scratch}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{figS2_method_ladder_full}
+\caption{\textbf{Complete internal method progression across synthetic and biological benchmarks.} Step-by-step comparison from uniform $n \le 6$ through active $n \le 6$, active $n \le 8$ with calibration tail, full $L_\infty$ plus relative-ODE supervision and the 3-seed $0.25\times$ from-scratch ensembles.}
+\label{fig:method_ladder}
+\end{figure}
+
+\section{Operational GPU Pareto Frontier, Exact Algebraic Scaling and Selective Deferral}
+\label{app:latency}
+
+Fig.~\ref{fig:latency_deferral} plots the GPU accuracy-latency Pareto frontier across $6{+}6$, 12-gene diamond DAGs and 15-gene RACIPE Shin circuits alongside full Learn then Test risk-coverage curves at $R=0$ and $R=15$. Sweeping random log-space DAG Newton from 15 to 200 iterations (\texttt{paper/results/step\_sweep.csv}) confirms that 16- and 64-seed random initialization changes by at most +2.4 and +4.8 percentage points across all synthetic benchmarks and at most +4.0 points across biological subsets. Across 100 single-thread CPU networks per size using polyhedral HomotopyContinuation.jl \cite{breiding2018}, median mixed volume grows from $2.19 \times 10^4$ paths at 6 genes (104.5\,s measured median and 100/100 solved) to $4.75 \times 10^7$ paths at 12 genes (3.5 days projected median and 3/100 solved inside the path cap).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{figS3_operational_latency_deferral}
+\caption{\textbf{GPU accuracy-latency Pareto frontier and Learn then Test selective deferral.} \textbf{a}, Exact count accuracy versus interleaved single-case median GPU runtime (ms, measured under matched GPU load) comparing 1- and 3-seed \cofix{} ($R=0$ and $R=15$) against 16-seed, 64-seed and full certified GPU log-space Newton, ODE integration (32-IC) and polyhedral homotopy continuation. \textbf{b}, Full Learn then Test selective risk-coverage curves ($\delta = 0.10$) for uniform, $0.25\times$ from-scratch and full 3-seed ensembles at $R=0$ and $R=15$.}
+\label{fig:latency_deferral}
+\end{figure}
+
+\section{Error Diagnosis and Architectural Scope Boundaries}
+\label{app:boundaries}
+
+Fig.~\ref{fig:error_diag} documents the continuous coordinate error mechanism and explicit operating boundaries of \cofix{}. Repressed OFF genes exhibit 14- to 23-fold higher median decade error under standard mean supervision while a single outlier gene triggers 81.0\% to 86.2\% of max-norm failures across $6{+}6$ and 7- to 10-gene SCCs. Dense feedback modules further increase coordinate difficulty on unseen $n \ge 8$ circuits. Across 284 Biodivine biological models of at most 200 genes, 93 models (32.7\%) have largest SCC at most 10 genes and 191 models (67.3\%) exceed $N_{\max} = 10$. On dense threshold-logic circuits, recall drops below 0.5 under strong kinetic shift even below 16 fixed points. Saturated Boolean-limit circuits further hit the hard 16-slot decoder ceiling with a mean of 48 to 59 fixed points per circuit and up to 165 fixed points within a single module.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{figS4_error_diagnosis_boundaries}
+\caption{\textbf{Continuous error diagnosis and architectural scope boundaries.} Repressed OFF-gene versus active ON-gene coordinate error distributions, sparse-to-dense scaling across module sizes, largest-SCC coverage across 284 published Biodivine biological models and recall across 12 published threshold-logic circuits up to and beyond the 16-slot fixed-point ceiling.}
+\label{fig:error_diag}
+\end{figure}
+
+\section{Biological Network Phase Portraits, Failure Dissection and Controlled Size Sweep}
+\label{app:bio_validation}
+
+Strict 0.1-decade evaluation across all 4{,}000 interval-certified RACIPE models (90{,}834 total fixed points) and all 36{,}460 multi-gene biological SCC calls confirms that \cofix{} ($R=15$) achieves machine-precision root convergence while pure neural inference ($R=0$) provides basin-level proposals. Relaxing the matching tolerance fivefold from 0.1 to 0.5 decades leaves refined \cofix{} ($R=15$) recall nearly unchanged on myeloid all (59.0\% to 59.5\%), myeloid matched (64.5\% to 65.2\%), colorectal all (64.5\% to 65.1\%) and colorectal matched (74.7\% unchanged). Over the same tolerance shift, pure neural ($R=0$) recall jumps from 1.0\% to 28.8\% on myeloid all, 1.8\% to 34.8\% on myeloid matched, 11.3\% to 49.2\% on colorectal all and 19.0\% to 57.6\% on colorectal matched. Across individual modules at 0.1 decades, median $R=0$ nearest-slot error stays at 0.020 decades on the myeloid 3-gene SCC and 0.023 to 0.041 decades on the colorectal 2- and 3-gene SCCs. On the two large switches, median $R=0$ error rises to 0.438 decades on the colorectal 7-gene SCC and 0.804 decades on the myeloid 8-gene SCC. Damped log-space relative Newton converts those basin proposals into 100.0\% recall and exact sets on myeloid 3-gene (9{,}941 calls) and colorectal 2-gene (5{,}000 calls) modules plus 98.2\% recall (97.2\% exact) on the colorectal 3-gene module (2{,}000 calls). On the large cores, refinement reaches 66.0\% recall (59.4\% exact) across 17{,}519 colorectal 7-gene calls and 58.5\% recall (40.1\% exact) across 2{,}000 myeloid 8-gene calls.
+
+Fig.~\ref{fig:bio_diagnostics} presents the controlled 2- to 14-gene SCC size sweep (7{,}800 interval-certified random SCC calls across training and RACIPE parameter priors, zero uncertified), multiplicity-stratified recall curves and whole-network recall across Jacobian stability classes. Under both priors, refined recall remains invariant to RACIPE parameter shift across all 13 sizes ($n=2$ to $14$) while beating matched-budget 16-seed random log-space Newton by +22 to +38 percentage points across $n=6$ to $14$ (+22 to +35 points across strictly unseen $n=11$ to $14$). Fig.~\ref{fig:bio_portraits} shows projected phase portraits for the 7-gene colorectal core, pairing a nine-fixed-point success (four stable attractors and five saddles recovered exactly) with a seven-fixed-point failure recovering four roots. It also shows an 8-gene myeloid failure recovering three of five fixed points where the missed saddle-attractor pair preserves Brouwer index $+1$.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth,height=0.76\textheight,keepaspectratio]{figS5_bio_validation_diagnostics}
+\caption{\textbf{Controlled SCC size sweep, multiplicity curves and stability-class failure dissection.} \textbf{a}, Fixed-point recall at 0.1-decade tolerance across 7,800 interval-certified random SCC calls ($n = 2$ to $14$, 300 calls per size and prior) under training (blue) and RACIPE (orange) parameters comparing \cofix{} ($R=15$, solid), pure ML ($R=0$, right) and 16-seed random log-space Newton (dotted) with overlaid myeloid (diamonds) and colorectal (squares) SCCs. \textbf{b}, Recall against true fixed-point multiplicity per SCC call separating 2- to 6-gene and 7- to 14-gene modules. \textbf{c}, Whole-network recall stratified by Jacobian instability count across all 4,000 interval-certified RACIPE circuits at 0.1-decade tolerance with 95\% model-level bootstrap intervals.}
+\label{fig:bio_diagnostics}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{figS6_bio_phase_portraits}
+\caption{\textbf{Projected phase portraits of large biological feedback cores.} \textbf{a}, Colorectal 7-gene SCC success case (case 273, nine fixed points spanning four stable attractors and five saddles) where pure ML places one slot within 0.1 decades and \cofix{} ($R=15$) recovers all 9/9 equilibria with exact stability. \textbf{b}, Colorectal 7-gene SCC failure case (case 706, seven fixed points) where \cofix{} recovers 4/7 roots. \textbf{c}, Myeloid 8-gene SCC failure case (case 155, five fixed points) where \cofix{} recovers 3/5 roots cleanly while missing one saddle-attractor pair that preserves Brouwer index sum $+1$.}
+\label{fig:bio_portraits}
+\end{figure}
+
+\clearpage
+\section{Zero-Shot Extrapolation to 11- to 14-Gene Feedback Modules}
+\label{app:unseen_scc11_14}
+
+To probe zero-shot scaling beyond the nominal $N_{\max} = 10$ characteristic-polynomial buffer, we generated 500 interval-certified isolated SCCs per size for $n = 11^*, 12^*, 13^*$ and $14^*$ without retraining. These 2{,}000 circuits include 715 multistable ($k \ge 3$) cases at a 100.0\% certification rate with median ODE residual at most $1.21 \times 10^{-15}$ under the $n = 7$ to $10^*$ forcing protocol. Fig.~\ref{fig:unseen_scc11_14} plots continuous scaling across all 4{,}000 isolated SCCs from $n = 7$ through $n = 14^*$ alongside the multistable subset, and complete bootstrap tables reside in \texttt{paper/results/table\_scc11\_14.csv}. Across $n = 11^*$ to $14^*$, \cofix{} ($R=15$) declines smoothly from 83.8\% exact count, 73.3\% position recall and 87.9\% stability at $n = 11^*$ to 75.4\%, 59.7\% and 80.6\% at $n = 14^*$. Over every unseen size, the 3-seed $0.25\times$ from-scratch ensemble tracks full \cofix{} within 0.8 percentage points (83.0\% to 74.6\% exact count). Tightening the matching threshold fivefold from 0.5 to 0.1 decades leaves refined \cofix{} ($R=15$) nearly unchanged across all 2{,}000 circuits (75.7\% to 75.3\% exact sets and 63.9\% to 63.6\% position recall). Pure neural ($R=0$) recall drops from 39.8\% to 14.1\% over the same shift, confirming that learned proposals remain inside Newton basins even under out-of-range $n / 10$ normalization. Matched-budget 16-seed random DAG Newton stalls at 54.8\% exact count at $R=15$ and 56.5\% after 200 steps (4.5\% and 4.6\% on $k \ge 3$). Expanding to 64-seed random DAG Newton reaches 64.2\% at $R=15$ and 66.6\% after 200 steps (13.6\% and 14.8\% on $k \ge 3$) versus 41.8\% multistable exact count for \cofix{} ($R=15$).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.96\textwidth]{figS7_unseen_scc11_14}
+\caption{\textbf{Continuous zero-shot scaling from trained ($n = 7, 8$) through unseen ($n = 9^*, 10^*$) and beyond-$N_{\max}$ ($n = 11^*$ to $14^*$) isolated SCCs.} \textbf{a}, Exact count, position recall (FP-HD within 0.5 decades) and stability accuracy across 4,000 interval-certified isolated SCCs (500 per size, zero uncertified) comparing full and 0.25$\times$ from-scratch \cofix{} ($R=0$ and $R=15$) against 16-seed ($R=15$) and 64-seed ($R=200$) random log-space Newton, 32-slot Whole-Network GNN ($R=15$) and ODE integration (32-IC). \textbf{b}, Identical metrics restricted to multistable ($k \ge 3$) circuits where \cofix{} ($R=15$) maintains a 9.3-fold exact-count advantage over matched-budget 16-seed random log-space Newton across 11- to 14-gene modules. Error bars show 95\% confidence intervals and shaded regions mark module sizes absent from all training data.}
+\label{fig:unseen_scc11_14}
+\end{figure}
+
+\end{document}

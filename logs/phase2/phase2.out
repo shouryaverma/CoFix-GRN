@@ -609,3 +609,14 @@ wrote /home/verma198/Desktop/GNN-main/paper/figures/figTS1_isolated_ablations.pd
 wrote /home/verma198/Desktop/GNN-main/paper/figures/figTS2_from_scratch_efficiency.pdf and .png
 wrote /home/verma198/Desktop/GNN-main/paper/figures/figTS3_latency_deferral.pdf and .png
 All requested table figures generated successfully.
+[main 0489b0b] Phase 2 results (exit 0)
+ 48 files changed, 24568 insertions(+), 652 deletions(-)
+ create mode 100644 logs/eval_final/metadata/coord_error_diagnosis.json
+ create mode 100644 logs/eval_final/r15_verified/decoding_ablation/decoding_ablation_summary.json
+ create mode 100644 logs/eval_final/r15_verified/from_scratch_3seed_bootstrap.json
+ create mode 100644 logs/eval_final/r15_verified/select_ltt_full.json
+ create mode 100644 paper/results/step_sweep.csv
+ create mode 100644 paper/results/tableS1_decoding_ablations.csv
+WARNING: gh: this git version cannot mark the expiring token as non-cacheable; upgrade to git 2.46 or newer, or avoid a credential caching helper, to prevent a stale token being reused
+To https://github.com/shouryaverma/CoFix-GRN.git
+   44c7669..0489b0b  HEAD -> main

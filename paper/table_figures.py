@@ -858,11 +858,27 @@ def plot_figTS3():
     ax_lat = fig.add_subplot(gs_a_left[0, 0])
     clean_ax(ax_lat, xgrid=False, ygrid=True)
     xb = np.arange(len(benches_all))
-    # Explicit log-spaced right-margin label targets to prevent crowding around 33–43 ms at Shin
-    y_targets = {0: 11.2, 1: 18.2, 5: 27.5, 6: 41.5, 3: 64.0, 7: 124.0, 8: 330.0}
-    for ri, (mkey, mlbl, mcol, mls) in enumerate(methods):
-        if ri in (2, 4):  # keep curve plot uncluttered; all 9 shown in lollipops
-            continue
+    plotted_ris = [ri for ri in range(len(methods)) if ri not in (2, 4)]
+    all_vals = []
+    shin_end = []
+    for ri in plotted_ris:
+        mkey = methods[ri][0]
+        vals = [float(idx[(mkey, bk)]["median_ms"]) for bk in benches_all]
+        all_vals.extend(vals)
+        shin_end.append((vals[-1], ri))
+    # Auto-space right-margin direct labels in log10 space so they never crowd or invert
+    shin_end.sort()
+    log_pos = [np.log10(v) for v, _ in shin_end]
+    min_gap = 0.21
+    for k in range(1, len(log_pos)):
+        if log_pos[k] < log_pos[k - 1] + min_gap:
+            log_pos[k] = log_pos[k - 1] + min_gap
+    # Center the spread gently back toward the original median log position
+    shift = np.mean([np.log10(v) for v, _ in shin_end]) - np.mean(log_pos)
+    y_targets = {ri: float(10.0 ** (lp + 0.35 * shift)) for (_, ri), lp in zip(shin_end, log_pos)}
+
+    for ri in plotted_ris:
+        mkey, mlbl, mcol, mls = methods[ri]
         vals = [float(idx[(mkey, bk)]["median_ms"]) for bk in benches_all]
         is_main = ri in (1, 8)
         ax_lat.plot(xb, vals, color=mcol, linestyle=mls, lw=(1.8 if is_main else 1.1),
@@ -879,17 +895,21 @@ def plot_figTS3():
     shin_ours = float(idx[("Ours (1-seed, R=15)", "RACIPE Shin")]["median_ms"])
     shin_full = float(idx[("GPU Newton (DAG Full)", "RACIPE Shin")]["median_ms"])
     shin_spd = shin_full / max(shin_ours, 1e-9)
-    ax_lat.annotate("", xy=(4.85, shin_ours * 1.03), xytext=(4.85, shin_full * 0.97),
+    ax_lat.annotate("", xy=(4.85, shin_ours * 1.04), xytext=(4.85, shin_full * 0.96),
                     arrowprops=dict(arrowstyle="<->", color=TEAL, lw=0.95))
     ax_lat.text(4.74, float(np.sqrt(shin_ours * shin_full)), f"{shin_spd:.1f}×\nfaster",
                 fontsize=4.2, fontweight="bold", color=TEAL, ha="right", va="center")
     ax_lat.set_yscale("log")
     ax_lat.set_xlim(-0.25, 7.15)
-    ax_lat.set_ylim(5.5, 780)
+    lo_y = min(min(all_vals), min(y_targets.values())) * 0.68
+    hi_y = max(max(all_vals), max(y_targets.values())) * 1.40
+    ax_lat.set_ylim(lo_y, hi_y)
     ax_lat.set_xticks(xb)
     ax_lat.set_xticklabels(b_short, fontsize=4.55)
-    ax_lat.set_yticks([10, 30, 100, 300])
-    ax_lat.set_yticklabels(["10", "30", "100", "300"], fontsize=4.6)
+    cand_ticks = [10, 30, 100, 300, 1000, 3000]
+    use_ticks = [t for t in cand_ticks if lo_y <= t <= hi_y]
+    ax_lat.set_yticks(use_ticks)
+    ax_lat.set_yticklabels([str(t) for t in use_ticks], fontsize=4.5)
     ax_lat.set_ylabel("Median GPU Latency (ms, log)", fontsize=4.9)
     ax_lat.set_title("Single-Case RTX 4090 Scaling", fontweight="bold", pad=12.5, fontsize=5.55)
 

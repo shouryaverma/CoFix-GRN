@@ -1,0 +1,43 @@
+\documentclass[border=1pt]{standalone}
+\usepackage{ifxetex}
+\ifxetex
+  \usepackage{fontspec}
+  \setsansfont{Nimbus Sans}
+\else
+  \usepackage[scaled=0.92]{helvet}
+\fi
+\usepackage{sansmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, patterns}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\definecolor{pure}{HTML}{9ec9f5}
+\definecolor{gnn}{HTML}{2a7de1}
+\definecolor{rand}{HTML}{c8c8c8}
+\renewcommand{\familydefault}{\sfdefault}
+\definecolor{act}{HTML}{3a3a3a}
+\definecolor{rep}{HTML}{d0453c}
+\tikzset{
+  gene/.style={draw=black!80, fill=white, rounded corners=1.5pt, line width=0.4pt, inner xsep=1.5pt,
+               inner ysep=1.1pt, font=\sansmath\fontsize{5.2}{5.8}\selectfont},
+  act/.style={draw=act, line width=0.45pt, -{Stealth[length=1.55mm, width=1.15mm]}, shorten >=0.6pt, shorten <=0.4pt},
+  rep/.style={draw=rep, line width=0.45pt, -{Bar[width=1.9mm, line width=0.6pt]}, shorten >=0.9pt, shorten <=0.4pt},
+  legend/.style={font=\fontsize{6.3}{7}\selectfont, inner sep=1.5pt},
+  letter/.style={font=\bfseries\fontsize{10}{11}\selectfont, anchor=north west, inner sep=0},
+  rowtitle/.style={font=\fontsize{7.5}{8}\selectfont, anchor=west, inner sep=0, text=black!80},
+}
+
+\begin{document}
+\begin{tikzpicture}[x=1cm, y=1cm]
+\node[letter] at (0,0.000) {a};
+\node[rowtitle, font=\bfseries\fontsize{7.4}{8.4}\selectfont] at (0.50,-0.160) {Controlled SCC size sweep (n = 2-14, 7,800 interval-certified random SCC calls + biological SCCs)};
+\node[anchor=north, inner sep=0] at (8.900,-0.480) {\includegraphics[width=17.200cm]{../../logs/validation/bio_validation_full/size_sweep/fig_size_recall.pdf}};
+\node[letter] at (0,-10.199) {b};
+\node[rowtitle, font=\bfseries\fontsize{7.4}{8.4}\selectfont] at (0.50,-10.359) {Recall by fixed-point multiplicity across small (2-6 genes) vs. large (7+ genes) SCCs};
+\node[anchor=north, inner sep=0] at (8.900,-10.679) {\includegraphics[width=17.200cm]{../../logs/validation/bio_validation_full/size_sweep/fig_size_by_count.pdf}};
+\node[letter] at (0,-18.165) {c};
+\node[rowtitle, font=\bfseries\fontsize{7.4}{8.4}\selectfont] at (0.50,-18.325) {Whole-network recall by Jacobian stability class across 4,000 RACIPE circuits (0.1-decade tolerance)};
+\node[anchor=north, inner sep=0] at (8.900,-18.645) {\includegraphics[width=13.600cm]{../../logs/validation/bio_validation_full/failure_v2/all/tol_0.1/fig_failure_by_class.pdf}};
+\path (0,0.1) -- (17.8,-27.413);
+\end{tikzpicture}
+\end{document}
