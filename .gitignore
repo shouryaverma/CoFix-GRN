@@ -8,6 +8,8 @@
 *.npy
 *.npz
 *.tar.gz
+*.zip
+*.zip.sha256
 *.tmp*
 
 # Python & test caches
