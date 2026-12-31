@@ -1,0 +1,23 @@
+# Heavy data, runtime logs, external tools, and binary checkpoints (hosted on Zenodo)
+/work/
+/logs/
+/tools/
+/release/*.pt
+
+# Binary / archive artifacts
+*.npy
+*.npz
+*.tar.gz
+*.zip
+*.zip.sha256
+*.tmp*
+paper/figures/*.svg
+
+# Python, font & test caches
+paper/.fonts_cache/
+__pycache__/
+*.pyc
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.DS_Store

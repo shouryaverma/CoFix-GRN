@@ -1,0 +1,1059 @@
+\documentclass[9pt, a4paper]{extarticle}
+
+% Unified bioRxiv preprint manuscript (Main Text + Supplementary Information)
+% Template modeled directly on paper/article.tex.
+% Figures live in figures/:
+%   Main:
+%     Fig. 1   figures/regulatory_network_figure.pdf
+%     Fig. 2   figures/sccnet_architecture_figure.pdf
+%     Fig. 3   figures/fig2_compositional_generalization.pdf
+%     Fig. 4   figures/fig3_unseen_scc_scaling.pdf
+%     Fig. 5   figures/fig5_bio_transfer.pdf
+%     Fig. 6   figures/fig6_bio_mechanistic.pdf
+%   Supplementary:
+%     Fig. S1  figures/figS4_benchmark_matrices.pdf
+%     Fig. S2  figures/fig4_ablations_efficiency.pdf
+%     Fig. S3  figures/figS1_training_efficiency.pdf
+%     Fig. S4  figures/figS5_ablations_ops_summary.pdf
+%     Fig. S5  figures/figS2_diagnostics_boundaries.pdf
+%     Fig. S6  figures/figS3_bio_portraits.pdf
+
+\usepackage[a4paper, top=2.0cm, bottom=2.0cm, left=1.5cm, right=1.5cm]{geometry}
+\usepackage{iftex}
+\ifLuaTeX
+  \usepackage{fontspec}
+  \usepackage[english, bidi=basic, provide=*]{babel}
+  \babelprovide[import, onchar=ids fonts]{english}
+  \babelfont{rm}{Noto Sans}
+\else\ifXeTeX
+  \usepackage{fontspec}
+  \usepackage[english]{babel}
+  \setmainfont{NotoSans}[
+    Extension = .ttf,
+    UprightFont = *-Regular,
+    BoldFont = *-Bold,
+    ItalicFont = *-Italic,
+    BoldItalicFont = *-BoldItalic
+  ]
+\else
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage[sfdefault]{noto}
+  \usepackage[english]{babel}
+\fi\fi
+
+\usepackage{graphicx}
+\graphicspath{{../}{./}}
+\usepackage{amsmath, amssymb, amsfonts, amsthm}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{placeins}
+\usepackage{titlesec}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{xcolor}
+\definecolor{ink}{HTML}{111827}
+\definecolor{metaBlue}{HTML}{0064E0}
+\definecolor{muted}{HTML}{525866}
+\definecolor{panelbg}{HTML}{F4F6FA}
+\definecolor{rulecolor}{HTML}{D8DEE9}
+
+\usepackage[font=footnotesize, labelfont=bf, labelsep=period]{caption}
+\usepackage[numbers, sort&compress]{natbib}
+\usepackage[colorlinks=true, linkcolor=metaBlue, citecolor=metaBlue, urlcolor=metaBlue]{hyperref}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.5em}
+\linespread{1.12}
+\raggedbottom
+
+% \titlespacing*{command}{left}{above}{below}
+\titlespacing*{\section}{0pt}{0.9ex plus 0.1ex}{0.9ex plus 0.1ex}
+\titlespacing*{\subsection}{0pt}{0.9ex plus 0.1ex}{0.9ex plus 0.1ex}
+
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.75}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\newcommand{\cofix}{CoFix}
+\newcommand{\sccnet}{SCCNet}
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+\DeclareMathOperator{\sgn}{sgn}
+% \ci{estimate}{lower}{upper}
+\newcommand{\ci}[3]{$#1_{#2}^{#3}$}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\begin{document}
+
+\noindent{\scriptsize\color{muted}\textbf{\color{metaBlue}PREPRINT} \enspace \hfill \today}
+
+\vspace{0.5em}
+
+\begingroup
+\setlength{\fboxsep}{14pt}
+\noindent\colorbox{panelbg}{%
+\parbox{\dimexpr\textwidth-2\fboxsep\relax}{%
+\raggedright
+{\Large\bfseries\color{ink} Learning Fixed Points of Cell-Fate Landscapes by Exact Modular Assembly\par}
+
+\vspace{0.8em}
+
+{\bfseries\color{ink} Shourya Verma\textsuperscript{1,$\dagger$},\enspace Prateek Gupta\textsuperscript{2,$\dagger$},\enspace Mengbo Wang\textsuperscript{1},\enspace Ananth Grama\textsuperscript{1,$\ast$},\enspace Doraiswami Ramkrishna\textsuperscript{2}\par}
+
+\vspace{0.3em}
+
+{\footnotesize\color{muted}
+\textsuperscript{1}Department of Computer Science, Purdue University, West Lafayette, IN 47907, USA \\
+\textsuperscript{2}Davidson School of Chemical Engineering, Purdue University, West Lafayette, IN 47907, USA \\
+\textsuperscript{$\dagger$}These authors contributed equally to this work. \quad
+\textsuperscript{$\ast$}Corresponding author.
+\par}
+
+\vspace{0.9em}
+{\color{rulecolor}\hrule height 0.5pt}
+\vspace{0.8em}
+
+{\small\color{ink}
+Stable fixed points of gene regulatory networks (GRNs) define cellular phenotypes, and unstable fixed points shape the transitions between them. Finding both is generally difficult since algebraic solvers scale exponentially and simulation methods reach only stable states. We show that under multiplicative Hill regulation, upstream feedback modules at steady state affect downstream modules by rescaling production rates only. This means fixed points and their stability compose deterministically across modules. Our method, \cofix{}, applies a graph neural network (GNN) and Newton refinement to each module. Trained only on modules of 2 to 8 genes, it recovers the exact fixed-point set in 88\% of unseen 7- to 12-gene module pairs versus 75\% for Newton's method from 64 random starts per module. In 4,000 randomly parameterized myeloid and colorectal models, our method recovers 50\% and 60\% of unstable fixed points versus 25\% and 55\% for random search. Random search recovers more of the stable states overall, so \cofix{} complements simpler methods rather than replacing them.
+\par}
+
+\vspace{0.7em}
+
+{\footnotesize\color{ink}
+\textbf{\color{metaBlue}Significance:}\enspace Single-cell genomics measures cell states at a scale that mechanistic models of gene regulation cannot yet match. Data-driven methods capture this complexity but do not necessarily explain the mechanisms governing cellular behavior, while equation-based models become computationally intractable for large networks. This reflects a broader challenge across sciences: discovering the complete equilibrium structure of complex dynamical systems. We show that a network's structure can make this problem tractable by enabling the exact assembly of global fixed-point landscapes from smaller feedback modules. A graph neural network trained exclusively on small modules generalizes to larger, unseen networks, illustrating how mathematical structure and deep learning can overcome computational barriers in studying complex systems.
+\par}
+
+\vspace{0.8em}
+
+{\scriptsize\color{muted}
+\textbf{\color{metaBlue}Code \& Data:}\enspace \url{https://github.com/shouryaverma/CoFix-GRN} \enspace\textbar\enspace \url{https://doi.org/10.5281/zenodo.25825933} \\
+\textbf{\color{metaBlue}Keywords:}\enspace gene regulatory networks,\enspace multistability,\enspace fixed points,\enspace graph neural networks,\enspace dynamical systems
+\par}
+}%
+}
+\endgroup
+
+\vspace{1.2em}
+
+\section{Introduction}\label{sec:intro}
+
+Cells of the same genomic origin retain their identity over numerous cell divisions but may alter it on exposure to a transient stimulus. Dynamical models of the gene regulatory networks (GRNs) associated with cell type transitions have stable fixed points (or limit cycles) of gene expression corresponding to the cell types \cite{waddington, huang2005}. Synthetic GRNs containing mutual repressor circuits exhibit bistability \cite{gardner}. Transitions between these stable fixed points are mediated by the GRN's unstable fixed points, with the stable manifolds of the saddle fixed points forming the boundaries between basins of attraction, and the unstable manifolds providing trajectories linking the stable fixed points \cite{rand}. Cells have been maintained by feedback control near an unstable fixed point of a toggle switch GRN in bacteria \cite{lugagne}, and saddle fixed points of GRN models have been invoked to describe intermediate cell states in single-cell gene expression profiles of cell differentiation and of the epithelial-mesenchymal transition \cite{zhou}. We consider fixed points, although some GRNs also oscillate \cite{novak} or are chaotic \cite{zhang}.
+
+Finding every fixed point of a GRN is difficult. If the kinetics are multiplicative Hill type, the steady-state equations can be transformed into polynomials and a homotopy continuation method \cite{hc} can be applied. However, the number of paths grows exponentially in the number of genes, with a median of $4.8\times10^7$ at 12 genes. Integrating forward from a large set of initial conditions, e.g., using random circuit perturbation (RACIPE) \cite{racipe, racipetool}, avoids this exponential growth, but finds only stable attractors. Newton's method can locate saddle fixed points if the initial condition is sufficiently close to the saddle, but may converge many times to a subset of roots and fail to detect others. Interval branch-and-prune algorithms guarantee that no roots have been missed \cite{krawczyk}, but at greater computational cost. Machine learning methods have been used to classify reaction networks according to their potential for multistability \cite{yao}; identify the steady states of a parameterized system, along with their stability \cite{psnn}; perform a Newton step to obtain multiple roots of a system of nonlinear differential equations \cite{hao}; and reach different valid solutions from different initializations \cite{liu}. However, the models in \cite{psnn, hao} were trained for one system at a time and were not tested on larger systems.
+
+The size of a GRN need not determine the difficulty of finding its fixed points, as feedback only occurs within strongly connected components (SCCs), the groups of genes in which every gene can influence every other through directed regulatory paths. We call these groups feedback modules, and contracting each one yields a directed acyclic graph (DAG) \cite{tarjan}. Synchronous Boolean networks can have global attractors built from the attractors of these modules \cite{kadelka}. In monotone continuous systems, bistability can be deduced from the fixed points of a circuit with feedback removed \cite{angeli}, and the stable steady states of genetic networks composed of AND gates can be derived from those of their SCCs \cite{veliz}. Modular structure has also been used in machine learning to recover the input-output functions of genetic circuit components \cite{wang}. However, these methods do not explicitly find all fixed points (including unstable) for general Hill functions. We show that if a GRN is regulated via multiplicative Hill functions, fixing an upstream set of genes to any fixed point simply scales the basal production rates of genes in a downstream set, i.e. $P_i'=P_i u_i$. Thus each SCC is described by equations in the same family, regardless of its position in the GRN, and fixed points and their stability compose exactly. Consequently, a machine learning procedure trained on small SCCs can be reused for each SCC in a GRN.
+
+Here we use this decomposition to ask where in a cell-fate network its stable and unstable states arise, and whether machine learning can find them after training on small modules alone. Our procedure, \cofix{}, works module by module (Fig.~\ref{fig:overview}). Its graph neural network, \sccnet{}, proposes fixed points for each SCC. \cofix{} then refines these via damped Newton iteration in log space and combines them along the DAG to give the fixed points of the whole network. \sccnet{} is trained solely on SCCs of 2--8 genes, some driven by simulated upstream regulators. We tested \cofix{} on unseen SCC pairs, networks of three or four SCCs, single SCCs of 9 to 14 genes, 84 published regulatory topologies with sampled kinetics and 4{,}000 RACIPE models of myeloid differentiation and colorectal tumorigenesis reversion. \cofix{} recovered the exact fixed-point set in 88\% of unseen pairs and 91\% of networks with three or four SCCs, compared with 77\% and 65\% for a GNN trained on whole networks and 75\% and 78\% for Newton's method from 64 random starts per SCC. It performed less well for large multistable SCCs, finding the full fixed-point set for only 36\% of SCCs of 11 to 14 genes with three or more fixed points. On the RACIPE models, most fixed points were unstable. \cofix{} outperformed random search on these, while simulation (myeloid) and random search (colorectal) found more stable attractors.
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=0.90\linewidth]{figures/regulatory_network_figure}
+\caption{\textbf{Fixed points of a regulatory network factor module by module.} (\textbf{a}) Tarjan condensation partitions any regulatory graph into strongly connected components (SCCs) that contain every feedback loop and contracts each SCC into a node of an acyclic condensation graph. (\textbf{b}) Along any fixed upstream state $x^*$, incoming cross-module regulation multiplies the basal production rate $P$ of each downstream target gene by a positive scalar $u$, keeping the downstream module inside the same autonomous ODE family with $P'=Pu$. (\textbf{c}) One shared neural operator (\sccnet{}) proposes candidate equilibria for a module before damped log-space Newton refinement converges roots to relative ODE tolerance and sums Brouwer indices as a necessary parity check. (\textbf{d}) Each upstream equilibrium spawns one forcing branch during topological assembly so the leaves yield the global steady states and stabilities, with four stable fates and three transition saddles. Filled circles show stable attractors and open circles show unstable saddles. All panels are schematic.}
+\label{fig:overview}
+\end{figure}
+
+%======================================================================
+
+\section{Results}\label{sec:results}
+%======================================================================
+
+\subsection{Fixed Points Factor across Modules}
+
+We model $N$ molecular species with expression levels $\mathbf{x}(t)\in\mathbb{R}^N_{\ge 0}$ under multiplicative shifted-Hill kinetics
+\begin{equation}
+\frac{dx_i}{dt}=f_i(\mathbf{x})=P_i\prod_{j\to i}H_{ji}(x_j)-K_i x_i,
+\qquad
+H_{ji}(x_j)=\frac{1+F_{ji}(x_j/T_{ji})^{n_{ji}}}{1+(x_j/T_{ji})^{n_{ji}}},
+\label{eq:hill}
+\end{equation}
+where $P_i>0$ and $K_i>0$ are the basal production and degradation rates of gene $i$. Each edge $j\to i$ has a threshold $T_{ji}>0$, an integer Hill coefficient $n_{ji}\ge 1$, and a fold change $F_{ji}>1$ for activation or $0<F_{ji}<1$ for repression. The product equals one for a gene without regulators. The vector field points strictly inward on the boundary of an analytical forward-invariant box (suppl. Section~\ref{sec:theory}). A fixed point satisfies $\mathbf{f}(\mathbf{x}^*)=\mathbf{0}$ and is locally stable when every eigenvalue of the Jacobian $\mathbf{J}(\mathbf{x}^*)=\partial \mathbf{f}/\partial \mathbf{x}|_{\mathbf{x}^*}$ has negative real part. 
+
+Every feedback loop lies inside one SCC, which we call a module (Fig.~\ref{fig:overview}\textbf{a}). We order the modules $V_1,\dots,V_M$ topologically along the condensation DAG, so edges between modules run only from lower to higher index. For gene $i\in V_m$, all upstream regulation enters as one positive factor
+\begin{equation}
+u_i(\mathbf{x})=\prod_{j\to i,\; j\notin V_m}H_{ji}(x_j),
+\label{eq:forcing}
+\end{equation}
+with $u_i=1$ when gene $i$ has no regulators outside $V_m$. When the upstream modules are at a fixed point, $u_i$ is constant and gene $i$ behaves as in an isolated module with production rate $P_i'=P_i u_i$ (Fig.~\ref{fig:overview}\textbf{b}).
+
+\begin{proposition}
+\label{prop:composition}
+A state $\mathbf{x}$ of the whole network is a fixed point of Eq.~\ref{eq:hill} if and only if, for every $m\in\{1,\dots,M\}$, its restriction to $V_m$ is a fixed point of the isolated module with rescaled production rates $P_i'=P_iu_i(\mathbf{x})$. The spectrum of $\mathbf{J}(\mathbf{x})$ equals the union of the spectra of the module Jacobians, so $\mathbf{x}$ is locally stable if and only if every module is locally stable at its own fixed point.
+\end{proposition}
+
+The first claim holds because genes in $V_m$ depend on other modules only through $u_i(\mathbf{x})$. The second holds because the topological order makes $\mathbf{J}(\mathbf{x})$ block lower triangular, so its eigenvalues are those of its diagonal blocks \cite{horn} (suppl. Section~\ref{sec:theory}). The decomposition is exact, so any error arises in solving a module or is inherited from upstream. As a numerical check, we solved 400 of the cell-fate models described below twice, once as whole networks and once module by module, and obtained identical fixed-point sets (suppl. Section~\ref{sec:bio}).
+
+Stability composes across modules, but fixed-point counts do not. A change in $u_i$ can move a downstream switch through a saddle-node bifurcation, which creates or removes a pair of fixed points. Two bistable switches in series can therefore have two, three, or four stable states, depending on how strongly the first biases the second. Each module must be solved once for every consistent combination of upstream fixed points that regulates it. Learning thus reduces to a single operator $\Psi$ that maps a module with rescaled production rates $(G_m,\theta_m')$ to all of its fixed points and their stability.
+
+\subsection{A Graph Network Proposes Fixed Points}
+
+Within \cofix{}, $\Psi$ is approximated by a graph neural network, \sccnet{}, which proposes up to 16 candidate fixed points for one module in a single forward pass (Fig.~\ref{fig:arch}\textbf{a}). We use \sccnet{} for this network alone and \cofix{} for the full procedure, which assembles its proposals across modules, by default after Newton refinement. Machine-learning terms are defined in suppl. Section~\ref{sec:terms}. As in Eq.~\ref{eq:hill}, the message passing in \sccnet{} balances the degradation of each gene against regulation from its neighbors \cite{gilmer}. Six message-passing rounds and one self-attention layer \cite{vaswani} embed each gene. The weights are shared across module sizes, and predictions do not depend on gene order. Sixteen learned queries read the embeddings through a transformer decoder adapted from set-based object detection \cite{carion}. Each returns the probability that it represents a fixed point, the log expression of every gene, and a stability class. Two theoretical results constrain the predicted count. First, the Brouwer degree \cite{dinca} requires all nondegenerate fixed points inside the invariant box to satisfy
+\begin{equation}
+\sum_{\mathbf{x}^*}\sgn\det\!\big(-\mathbf{J}(\mathbf{x}^*)\big)=1,
+\label{eq:brouwer}
+\end{equation}
+so their number must be odd. A count head therefore chooses among $k\in\{1,3,\dots,15\}$, where the upper limit is a design choice. Second, a module without a positive feedback loop has at most one nondegenerate fixed point \cite{thomas,soule}, so the count head also receives a flag for such loops. Eq.~\ref{eq:brouwer} does not prove completeness, since missing two fixed points of opposite sign leaves the sum unchanged.
+
+We trained \sccnet{} only on single modules of 2 to 8 genes, some with simulated upstream forcing (Fig.~\ref{fig:arch}\textbf{b}). Unless stated otherwise, we report ensembles of three independently trained models. The network alone (NN) returns as many candidates as the count head predicts. With refinement (NN + Newton), all 16 candidates undergo up to 15 damped Newton steps in log space (Fig.~\ref{fig:arch}\textbf{c}). A candidate has converged when its relative ODE residual falls below $10^{-6}$, and the eigenvalues of the analytical Jacobian then give its stability. Refined candidates are decoded in one of two ways. The first (\texttt{All Conv.}) returns every distinct converged fixed point. The second, our default, does so only when the converged set is hyperbolic, odd in number, and consistent with Eq.~\ref{eq:brouwer}. Otherwise, it returns the predicted number of candidates $k^*$, which may include unconverged ones (suppl. Section~\ref{sec:inference}). This parity fallback can correct the count without recovering the set, so our main metric is exact-set recovery.
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=0.90\linewidth]{figures/sccnet_architecture_figure}
+\caption{\textbf{\sccnet{}, the neural network inside \cofix{}, proposes fixed points for one module at a time.} (\textbf{a}) Each input is one module, a strongly connected component (SCC), whose production rates absorb upstream forcing. Encoders, message passing, and self-attention compute gene embeddings and a graph summary, which 16 learned queries read through a four-layer transformer decoder. The count head predicts an odd number of fixed points. (\textbf{b}) In training, Hungarian matching pairs each labeled fixed point with one query. Worst-gene ($L_\infty$) and relative ODE residual losses penalize errors confined to single genes, including strongly repressed ones. (\textbf{c}) At inference, candidates are refined, checked for convergence and stability, and decoded. Ensemble confidence supports deferral to an interval-certified solver, calibrated for each pair shape by Learn then Test. Purple components are learned, and green operations are exact.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Composition Transfers to Unseen Networks}
+
+We then tested whether a model trained on single modules can solve networks assembled from several. The benchmarks join held-out modules into pairs and into networks of three or four modules (Table~\ref{tab:sets} and suppl. Section~\ref{sec:eval}). No module exceeds 6 genes, so these networks test composition, not extrapolation in module size. For comparison, we trained a whole-network GNN, which predicts all fixed points of a network at once, without decomposition. The 6-gene pairs match the size combinations used to train it, whereas the pairs with 7 to 12 genes, which we call unseen pairs, do not. An interval solver provided the reference fixed points, which we treat as complete and call interval-certified (Section~\ref{sec:methods}). Exact-set recovery requires the correct number of fixed points and a match to each within 0.5 decades in every gene. The results depend little on this tolerance after refinement. Tightening it to 0.1 decades changed recall by less than one point on modules of 11 to 14 genes and on the cell-fate models (suppl. Sections~\ref{sec:synth} and \ref{sec:bio}).
+
+Modules solved one at a time assembled into the correct whole network in most cases. \cofix{} recovered the exact set in 88\% of unseen pairs and 91\% of networks with three or four modules (Table~\ref{tab:sets}). As a reference, we ran the same Newton iteration along the same DAG from multiple starts per module, up to half near combinations of regulatory extremes and the rest random inside the invariant box. These random starts reached 75\% and 78\% with 64 starts per module and 54\% and 55\% with 16, the number of \sccnet{} candidates. Random search appears to be limited by where it starts, not by how long it runs, since 200 Newton steps instead of 15 improved its exact-count accuracy by at most 4.8 percentage points (suppl. Section~\ref{sec:synth}). This suggests that \sccnet{} helps mainly by placing candidates from which Newton's method reaches different fixed points. Because 47.3\% and 38.6\% of these networks are monostable, we also examined those with at least three fixed points (Fig.~\ref{fig:composition}\textbf{G}). \cofix{} predicted the correct count in 72\% of 6+6 pairs and 90\% of networks with three or four modules, compared with 36\% and 64\% for 64 random starts and 13\% and 30\% for 16. Accuracy followed the size of the largest module more closely than the number of modules. Exact-set recovery was 80\% on 12-gene 6+6 pairs but 91\% on networks of 9 to 12 genes with three or four modules (Fig.~\ref{fig:composition}\textbf{A}--\textbf{F}).
+
+Solving modules separately also generalized better than learning whole networks. The whole-network GNN has the \sccnet{} architecture with 32 queries and was trained on single modules of up to 6 genes and 1.0 million 6-gene pairs. After 15 Newton steps, its exact-set recovery was 14 points below \cofix{} on 6+6 pairs and 27 points below on networks with three or four modules (Table~\ref{tab:sets}). Without refinement, it predicted too many fixed points on networks larger than those in its training set. Neither ensembling nor the wider range of training sizes explains the gap, and a multilayer perceptron in place of \sccnet{} located few fixed points without refinement (suppl. Section~\ref{sec:synth}).
+
+\begin{table}[!tbp]
+\centering
+\caption{\textbf{Exact-set recovery on interval-certified synthetic networks.} Values are the fraction of networks with the correct number of fixed points, each within 0.5 decades of the reference in every gene. Training shapes are held-out 3+3, 2+4, and 4+2 pairs, the combinations used to train the whole-network GNN. \cofix{} is a three-model ensemble trained only on single SCCs, and the whole-network GNN is a single model. Random starts are per SCC. All methods use up to 15 Newton steps. Monostable is the fraction of networks with one fixed point, which equals the exact-count score of always predicting one. Asterisks mark SCC sizes absent from \cofix{} training ($n>8$), and bold marks the best method. Single-model scores, 95\% bootstrap intervals, and additional metrics are in suppl. Section~\ref{sec:synth}.}
+\label{tab:sets}
+\small
+\begin{tabular}{lrrccccc}
+\toprule
+ & & & & Whole & \multicolumn{2}{c}{Random starts} & \\
+\cmidrule(lr){6-7}
+Benchmark & Genes & Networks & \cofix{} & network & 16 & 64 & Monostable \\
+\midrule
+Pairs, training shapes & 6 & 1{,}500 & \textbf{.95} & .88 & .68 & .87 & .53 \\
+Pairs, unseen shapes ($n\le 6$) & 7--12 & 4{,}000 & \textbf{.88} & .77 & .54 & .75 & .47 \\
+\quad 6+6 only & 12 & 500 & \textbf{.80} & .66 & .42 & .59 & .39 \\
+Three or four SCCs & 9--12 & 3{,}000 & \textbf{.91} & .65 & .55 & .78 & .39 \\
+Pairs with a 7- or 8-gene SCC & 10--12 & 2{,}400 & \textbf{.80} & .63 & .41 & .59 & .40 \\
+Pairs 9+3$^*$ & 12 & 400 & \textbf{.80} & .60 & .38 & .55 & .38 \\
+\midrule
+Single SCCs & 7--8 & 1{,}000 & .89 & \textbf{.90} & .64 & .74 & .69 \\
+Single SCCs$^*$ & 9--10 & 1{,}000 & .83 & \textbf{.84} & .58 & .68 & .65 \\
+Single SCCs$^*$ & 11--14 & 2{,}000 & \textbf{.76} & .74 & .55 & .64 & .64 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=0.90\linewidth]{figures/fig2_compositional_generalization}
+\caption{\textbf{\cofix{} generalizes from single modules to unseen module combinations.} (\textbf{A}--\textbf{C}) Exact count, position recall, and stability accuracy for 6-gene pairs ($n=1{,}500$, shaded as the combinations used to train the whole-network GNN) and for 4+4, 5+5, and 6+6 pairs ($n=500$ each). (\textbf{D}--\textbf{F}) The same metrics pooled over 4{,}000 unseen pairs and 3{,}000 networks with three or four SCCs. Dotted lines in \textbf{D} show the score of always predicting one fixed point. (\textbf{G}) Exact count on networks with at least three fixed points, colored as in \textbf{D}. (\textbf{H}) Error when \cofix{} answers only the networks it is most confident about and passes the rest to the interval solver. The horizontal axis is the fraction of unseen pairs answered, and the vertical axis is the fraction of those with a wrong number of fixed points, so lower curves are better. Parentheses give the area under each curve, the dotted line is a 10\% error target, and markers show the fraction answered when the confidence threshold is calibrated to that target. (\textbf{I}) Fraction of unseen pairs answered at error targets $\alpha$ of 5\% to 20\%. Thresholds were calibrated for each pair shape with Learn then Test, which keeps the error below $\alpha$ with probability at least 0.90 ($\delta=0.10$). The matching tolerance is 0.5 decades in every gene. Error bars show 95\% bootstrap intervals (10{,}000 resamples).}
+\label{fig:composition}
+\end{figure}
+
+\subsection{\cofix{} Extrapolates to Larger Modules}
+
+Decomposition shifts the main difficulty from the size of the network to that of its largest module. We therefore tested \cofix{} on 3{,}000 interval-certified single modules of 9 to 14 genes, all larger than those used in training. Exact-set recovery was 83\% at 9 and 10 genes and 76\% at 11 to 14 genes (Table~\ref{tab:sets} and Fig.~\ref{fig:size}\textbf{A}--\textbf{C}). Monostable modules inflate these averages. They make up about 65\% of the modules, and at 11 to 14 genes 64 random starts did no better than always predicting one fixed point. Among modules with at least three fixed points, \cofix{} recovered the exact set in 53\% of 352 modules with 9 or 10 genes and 36\% of 715 with 11 to 14 genes. Even after 200 Newton steps, 64 random starts reached only 23\% and 15\% (Fig.~\ref{fig:size}\textbf{D}). \cofix{} thus kept its advantage beyond the training sizes but still missed part of the set in most of the largest multistable modules.
+
+Refinement became essential at these sizes. At 11 to 14 genes, the unrefined network placed only 14\% of fixed points within 0.1 decades and 40\% within 0.5 decades, whereas 15 Newton steps raised recall to 64\% at both tolerances (suppl. Section~\ref{sec:synth}). The benefit of \cofix{} over the whole-network GNN came from composition, not from solving large single modules. On single modules of 7 to 10 genes, the refined whole-network GNN was 1 point better (Table~\ref{tab:sets}). When an unseen 9-gene module was paired with a 3-gene module, \cofix{} again led, with 80\% of exact sets compared with 60\% (Fig.~\ref{fig:size}\textbf{G}--\textbf{I}).
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=0.90\linewidth]{figures/fig3_unseen_scc_scaling}
+\caption{\textbf{\cofix{} extrapolates to feedback modules larger than those used in training.} (\textbf{A}--\textbf{C}) Exact count, position recall, and stability accuracy on 4{,}000 interval-certified single SCCs ($n=500$ per size). Sizes 7 and 8 were used in training. Asterisks and light shading mark unseen sizes 9 and 10, and deeper shading marks sizes 11 to 14, which exceed the nominal normalization size $N_{\max}=10$. (\textbf{D}--\textbf{F}) The same metrics on SCCs with at least three fixed points. (\textbf{G}--\textbf{I}) Pairs containing a 7- or 8-gene SCC ($n=2{,}400$, including 800 with the larger SCC downstream) and 9+3 pairs ($n=400$). The whole-network GNN is unrefined in \textbf{A}--\textbf{F} and uses 15 Newton steps in \textbf{G}--\textbf{I}. Random search uses 64 starts and 200 Newton steps. \cofix{} (25\% data) was trained from random initialization on 568{,}490 actively sampled systems. Tolerance and error bars are as in Fig.~\ref{fig:composition}.}
+\label{fig:size}
+\end{figure}
+
+\subsection{\cofix{} Recovers Saddles in Fate Circuits}
+
+We next tested transfer to published regulatory wiring. We used 84 topologies with modules of at most 10 genes from the Biodivine repository \cite{pastva} and textbook circuits, each with 50 parameter sets from the switch-like training distribution. No biological network was used for training, although feedback cores of 2 or 3 genes can coincide with training topologies. \cofix{} recovered the exact set in 89.6\% of the 4{,}200 models, compared with 79.9\% for 64 random starts and 65.5\% for 16 (Fig.~\ref{fig:bio}\textbf{A}--\textbf{C}). On the 15 topologies with a feedback core of 9 or 10 genes, larger than any used in training, recovery was 79.6\% for \cofix{} and 59.9\% for 64 random starts. References here came from two independent multistart runs, not interval certification (suppl. Section~\ref{sec:published}).
+
+We then turned to two cell-fate networks whose parameters differ strongly from the training distribution. The 11-gene myeloid differentiation network \cite{krumsiek} contains an 8-gene module that regulates a 3-gene module. The 15-gene colorectal tumorigenesis reversion network \cite{shin} contains a cascade of 3-, 2-, and 7-gene modules and three single genes. Neither has measured rate constants, so we drew 2{,}000 parameter sets per network with RACIPE \cite{racipe,racipetool}, whose rate law maps onto Eq.~\ref{eq:hill}. Between 57\% and 62\% of the thresholds lie outside the $\pm 0.8$-decade training band. All 90{,}834 fixed points were interval-certified. These benchmarks test transfer to published wiring under a change in kinetics, not agreement with measured expression.
+
+The certified fixed points show how these circuits organize their states. Most are unstable, 61\% in the myeloid and 81\% in the colorectal models, so attractors alone describe a minority of the fixed points. The two circuits also build their states differently. In the myeloid network, the upstream module containing GATA-1 and PU.1 has 5.0 fixed points on average, whereas the downstream module of Gfi-1, EgrNab, and c-Jun has 1.4 per upstream state and so usually adds no further choice. In these models, most of the branching therefore occurs upstream. In the colorectal network, states instead multiply along the cascade, with averages of 2.5 fixed points in the CDX2, MYC, and SMARCA4 module, 1.6 in the SREBF1 and YY1 module, and 4.4 in the 7-gene module. With the single genes, this gives 38.7 fixed points per model, compared with 6.8 in the myeloid network. In the published Boolean model, knockdown of YY1, alone or together with MYC or CDX2, was the most effective at restoring normal-like states \cite{shin}. All three genes lie in the two upstream modules, so by Proposition~\ref{prop:composition} such perturbations reach the 7-gene module only by rescaling its production rates (suppl. Section~\ref{sec:bio}).
+
+Both circuits were much harder than the synthetic networks. At a tolerance of 0.1 decades, \cofix{} recovered the exact set in 40.1\% of myeloid and 36.4\% of colorectal models. These values rose to 58.5\% and 84.0\% for the 299 myeloid and 75 colorectal models whose stable states match the published Boolean attractors. Pooled over both networks at 0.5 decades, exact-set recovery was 38.9\% for \cofix{}, compared with 18.1\% for 64 random starts and 7.5\% for 16 (Fig.~\ref{fig:bio}\textbf{D}).
+
+In proportion, \cofix{} gained most over random search on the unstable fixed points, the candidate transition states between fates (Fig.~\ref{fig:bio}\textbf{H} and \textbf{I}). For saddles with one unstable direction, recall at 0.1 decades was 56.9\% (myeloid) and 71.2\% (colorectal), compared with 11.6\% and 42.1\% for 16 random starts. Fixed points with more unstable directions were harder for both methods (suppl. Section~\ref{sec:bio}). A larger search narrowed the difference unevenly. At 0.5 decades, 64 random starts recovered 24.7\% of unstable myeloid and 54.7\% of unstable colorectal fixed points, compared with 50.3\% and 60.2\% for \cofix{}. Forward integration recovered none, as expected for trajectories that converge to attractors. Simpler methods performed better on stable states alone (Fig.~\ref{fig:bio}\textbf{F}). Pooled recall at 0.5 decades was 83.3\% for \cofix{} and 87.2\% for 64 random starts, and forward integration also exceeded \cofix{} on the myeloid network (suppl. Section~\ref{sec:bio}). Simulation or a wider random search is therefore preferable when only stable states of these circuits are needed.
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=0.90\linewidth]{figures/fig5_bio_transfer}
+\caption{\textbf{\cofix{} transfers to published regulatory wiring and gains most over random search on unstable fixed points.} (\textbf{A}--\textbf{C}) Exact-set recovery, position recall, and stability accuracy on 84 published topologies with 50 parameter sets each, grouped by the size of the largest SCC (57 topologies with 2--6 genes and 27 with 7--10 genes, of which 15 have 9 or 10). (\textbf{D}--\textbf{F}) Exact-set recovery, recall of all fixed points, and recall of stable fixed points at 0.5 decades on RACIPE models ($n=2{,}000$ per network) and on the subsets that match the published Boolean attractors ($n=299$ myeloid and 75 colorectal). (\textbf{G}) Recall at 0.1 decades on random SCCs of 2 to 14 genes under the training and RACIPE parameter distributions ($n=300$ certified SCCs per size and distribution), with the biological SCCs overlaid. (\textbf{H} and \textbf{I}) Whole-network recall at 0.1 decades by number of unstable directions for all myeloid (\textbf{H}) and colorectal (\textbf{I}) models. Error bars and shaded bands are as in Fig.~\ref{fig:composition}.}
+\label{fig:bio}
+\end{figure}
+
+\subsection{Errors Concentrate in Crowded Modules}
+
+Because composition is exact, errors on the cell-fate networks can be traced to individual modules. Across 36{,}460 multi-gene module problems scored at 0.1 decades, the three small modules were solved almost perfectly, with recall of at least 98.2\% (Fig.~\ref{fig:modules}\textbf{C} and \textbf{G}). Errors were concentrated in the two large modules. Recall was 66.0\% for the colorectal 7-gene module and 58.5\% for the myeloid 8-gene module, compared with 43.7\% and 18.1\% for 16 random starts.
+
+The two large modules appear to be hard because they hold many states, not because of their kinetics. RACIPE parameters did not consistently lower refined recall on 7{,}800 interval-certified random modules of 2 to 14 genes (Fig.~\ref{fig:bio}\textbf{G}), whereas the number of fixed points explained more of the difference. Random modules of 7 and 8 genes had 1.7 to 2.1 fixed points on average, whereas the two biological modules had 4.4 and 5.0 (Fig.~\ref{fig:modules}\textbf{B} and \textbf{F}). Among modules of matched size with exactly five fixed points, the biological modules were no longer clearly harder. The confidence intervals are wide, however, so a modest additional effect of the myeloid wiring cannot be excluded (suppl. Section~\ref{sec:bio}). Selected examples show complete recovery. In one myeloid 8-gene problem, no unrefined candidate lay within 0.1 decades of a fixed point, yet refinement recovered all four stable states and three saddles with the correct stability. A search from 16 random starts found one (Fig.~\ref{fig:modules}\textbf{D}). In one two-gene $\{\text{SREBF1},\text{YY1}\}$ problem, \cofix{} recovered all three stable states and the two saddles whose stable manifolds separate their basins (Fig.~\ref{fig:modules}\textbf{H}). This two-gene loop can thus hold three expression states on its own, with the saddles marking the thresholds between them. Such recovery was not typical of the large modules, where exact sets were found in 59.4\% (colorectal) and 40.1\% (myeloid) of problems.
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=0.80\linewidth]{figures/fig6_bio_mechanistic}
+\caption{\textbf{Errors on two cell-fate networks arise in large modules with many fixed points.} Myeloid differentiation (\textbf{A}--\textbf{D}) and colorectal tumorigenesis reversion (\textbf{E}--\textbf{H}) networks, each with $n=2{,}000$ RACIPE models scored at 0.1 decades in every gene. (\textbf{A} and \textbf{E}) Signed interaction graphs with activation as black arrows and repression as red bars. (\textbf{B} and \textbf{F}) Recall over all multi-gene SCC problems, grouped by the true number of fixed points. (\textbf{C} and \textbf{G}) Recall for each SCC and for the composed network. (\textbf{D}) Complete recovery in the myeloid 8-gene SCC (case 822), projected onto a plane through three fixed points. Points off the plane can appear closer than they are in eight dimensions. (\textbf{H}) Phase portrait of the $\{\text{SREBF1},\text{YY1}\}$ SCC (case 986) with separatrices (thick lines), unstable manifolds (thin dark lines), and streamlines of the exact dynamics (gray). Fractions give the number of fixed points matched.}
+\label{fig:modules}
+\end{figure}
+
+\subsection{Refinement Narrows Training Differences}
+
+Changes in training mattered mainly before refinement. Extending training from modules of up to 6 genes to up to 8 genes, together with the worst-gene and relative ODE losses, raised unrefined exact-count accuracy on 9- and 10-gene modules from 54.2\% to 83.1\%. After 15 Newton steps, exact-set recovery was 82.1\% and 82.7\%. The network thus appears to need only to place candidates near the correct fixed points, while Newton's method supplies the precision. A model trained only on actively sampled systems, 4.1-fold fewer than in the uniform corpus, also stayed within 1.5 points of the full model on the synthetic benchmarks (suppl. Section~\ref{sec:ablations}). The choice of decoding trades precision against count accuracy. When all converged candidates were returned, 99.0\% to 100.0\% of them were true fixed points. The parity fallback raised exact-count accuracy by 3.2 to 10.1 points but changed exact-set recovery by at most 1.0 point and lowered precision on the cell-fate networks (suppl. Section~\ref{sec:ablations}). We therefore recommend returning all converged candidates when each reported point must be a true fixed point and using Eq.~\ref{eq:brouwer} only to flag incomplete sets.
+
+\subsection{\cofix{} Is Fast but Not Certified}
+
+Finally, we compared accuracy and runtime on an idle GPU using 100 networks from each of seven architectures, with \cofix{} returning all converged candidates (suppl. Section~\ref{sec:ops}). A single model took a median of 10.5\,ms on 10-gene modules, 19.3\,ms on 6+6 pairs, 39.8\,ms on 12-gene diamond networks, and 34.5\,ms on colorectal models. It recovered 85\%, 85\%, 96\%, and 28\% of exact sets, respectively. The interval solver, which certifies its result, was 1.4- to 5.0-fold slower in median runtime (1.9- to 7.7-fold in mean runtime). The largest ratio was on the colorectal models, where \cofix{} was also least accurate.
+
+A single \cofix{} model lay on the frontier of exact-set recovery against runtime for all seven architectures. It was more accurate than 16 to 256 random starts on 6+6 pairs and diamond networks and matched 512 starts on 10-gene modules. However, increasing the number of starts from 64 to 512 added at most 11.4\,ms, and 512 starts recovered more exact sets than the ensemble on 6+6 pairs (90\%), diamond networks (100\%), and colorectal models (37\%). Neither guarantees a complete set.
+
+Because \cofix{} is faster than the interval solver but not certified, it can be run first and uncertain networks passed to that solver. We ranked networks by the confidence of the ensemble in its count and set the threshold with Learn then Test \cite{ltt}, a calibration procedure that keeps the error among answered networks below a chosen target with high probability, using 500 calibration networks per pair shape and a failure probability of $\delta=0.10$. At a target count error of $\alpha=0.10$, \cofix{} answered 87.1\% of unseen pairs with an observed error of 6.2\%. At $\alpha=0.05$, it answered 63.7\% with an error of 2.0\% (Fig.~\ref{fig:composition}\textbf{H} and \textbf{I}). Refinement improved the ranking, lowering the area under the risk-coverage curve from 0.050 to 0.021. The guarantee covers the number of fixed points, not their positions, and holds only for networks drawn from the calibration distribution. Ensembles such as RACIPE would require their own calibration.
+
+%======================================================================
+\section{Discussion}\label{sec:discussion}
+%======================================================================
+
+The fixed points of a gene regulatory network with multiplicative Hill regulation can be found sequentially, one feedback module at a time. An upstream module at its fixed point simply rescales the production rates of the downstream modules. This sequential solution is exact for the stable as well as the unstable fixed points of the network, and a single learned model serves every module. Analogous results exist for the composition of attractors in synchronous Boolean networks \cite{kadelka}, which Kadelka \textit{et al.} expected to extend to differential equations, and for the organization of stable states in AND gate networks \cite{veliz}. Proposition~\ref{prop:composition} states the analogous result for all fixed points of the multiplicative Hill model with general parameters and shows that their stability also composes. We could therefore train a graph network on small modules alone and apply it to larger networks, larger modules, and published regulatory wiring.
+
+Decomposition keeps each prediction close to the problems seen in training, which helps \cofix{} generalize to composed networks better than a GNN trained on whole networks. A large single module offers nothing to decompose, and there the two perform similarly. The improvement over random starts is greatest at small search budgets and for unstable fixed points. Large batches of random starts on a GPU can match or outperform \cofix{} when more time is available. The learned model is therefore most useful when many parameter sets must be screened quickly and unstable states matter.
+
+Most of the error on the cell-fate networks came from the two largest modules. These modules have many more fixed points than random modules of the same size, but they were not clearly more difficult once size and number of fixed points were matched. Training on more modules that contain many fixed points may therefore prove beneficial, though we have not tested this. Such modules are likely to be of interest in practice, since the ability to hold several states is what makes a circuit a candidate for controlling cell fate.
+
+The modular form has a number of practical consequences. If production rates are rescaled, as might follow from knockdown or overexpression, then only the affected modules and those downstream need to be solved again. An external signal with a multiplicative effect on production could be treated as upstream regulation, and a circuit explored over a range of signal levels without retraining, provided that the rescaled rates stay near the range used for training. Similarly, one could discriminate between candidate wiring diagrams by their ability to support a set of observed cell states. The fixed points show which states a given model is capable of supporting and the saddles between them, but not the probability or rate of transitions between such states, which also depend on the geometry of the basins and the level of noise. As the kinetics of the cell-fate models were sampled, application of our conclusions to living cells would require experimentally constrained parameter values.
+
+There are four main limitations to the method. First, accuracy decreases for large modules that have many fixed points, and our implementation proposes at most 16 candidates and predicts a count of at most 15 fixed points per module. Most of the published Boolean models that we surveyed include a module with more than 10 genes, so applying our approach more widely will require larger training modules and more learned queries. The number of module problems can also grow exponentially with the number of upstream multistable modules. Second, \cofix{} does not guarantee a complete list of fixed points. Although Eq.~\ref{eq:brouwer} may reveal that fixed points are missing, it can never demonstrate completeness, and it was the only condition that we used to check the completeness of our training labels. Third, the reuse of one model relies on the regulation being multiplicative. Cells may respond to pairs of signals both additively and multiplicatively \cite{sanford}, and this choice can change which perturbations are predicted to trigger the epithelial to mesenchymal transition \cite{dey}. Networks with additive or competitive inputs can still be decomposed into modules, but upstream regulation will not reduce to a simple rescaling and the model would require further inputs. Fourth, we only consider fixed points and therefore do not account for time-varying input from, for example, an oscillating upstream module.
+
+The most direct extensions are to allow additive regulation and to train on more modules containing many fixed points. Since proposed solutions can always be checked against the equations of the model, a learned proposal need not be trusted to be useful. In the two cell-fate networks, unstable states outnumbered attractors, and decomposition showed which modules the states came from. By making such states accessible across large parameter screens, learned models can help extend the study of cell fate from the states themselves to the transitions between them.
+
+%======================================================================
+\section{Methods}\label{sec:methods}
+%======================================================================
+
+\subsection{Synthetic Modules}
+Module topologies are strongly connected directed graphs where each edge has a sign and genes may regulate themselves; they represent regulatory modules. We enumerated all 21 graphs with two genes and 1{,}934 with three genes up to isomorphism. For 4 to 14 genes, we sampled topologies by a random ear decomposition procedure, ensuring a distribution of edge densities and of topologies containing only positive, only negative, or both types of feedback loops; topologies isomorphic to each other were identified by computing a Weisfeiler–Lehman graph hash and collapsed (see suppl. Section~\ref{sec:data}). We divided topologies of each size up to 10 genes into three sets (70/15/15) for training, validation and testing. Topologies in the test sets were not included in the training sets nor in the sets from which we actively sampled. Production rates $P_i$ were chosen from a log-uniform distribution over $[0.01,100]$ and degradation rates $K_i$ from $[0.01,10]$. The other parameters were drawn from one of three distributions. The ‘broad’ distribution (30\% of systems) had log-uniformly distributed thresholds over $[0.1,10]$, Hill coefficients from 1 to 5 and fold changes for activation from 2 to 100 and repression from 0.01 to 0.5. The ‘switch-like’ distribution (50\%) had Hill coefficients from 2 to 5, fold changes from 10 to 100 or 0.01 to 0.2 and thresholds within 0.8 decades of the geometric midpoint of the regulator’s expression range. Finally, for the ‘near-bifurcation’ distribution (20\%), we varied one parameter (fold change, threshold or production rate) of a switch-like system until the number of fixed points changed and sampled systems on either side of that parameter change (suppl. Section~\ref{sec:data}).
+
+\subsection{Training Corpora and Labels}
+The base corpus contained 2.31 million systems comprising 2--6 genes. Through a process of active sampling 395{,}000 systems of 3--6 genes and then, in two further rounds, 410{,}000 systems of 3--8 genes were added, giving a total of 3.12 million systems. A separate set of 60{,}000 systems, sampled uniformly, was set aside for calibration purposes. One half of the systems obtained by active sampling had their production rates perturbed by rescaling, as in Eq.~\ref{eq:forcing}, using simulated upstream regulators. Of the candidates for active sampling, 25\% were drawn from the broad and 75\% from the switch-like distribution. In each sampling round between 30\% and 35\% of systems were selected uniformly, and the remainder by stochastic batch acquisition \cite{kirsch} based on steady-state residuals, count entropy, ensemble disagreement and Eq.~\ref{eq:brouwer} violations. Fixed points for training sets were obtained by multistart Newton iteration; up to five rounds of 60 steps were used, with iteration terminating if all fixed points found were hyperbolic, their indices satisfied Eq.~\ref{eq:brouwer}, and a further round of searches found no additional fixed points. Only systems with between 1 and 16 fixed points were retained. The index check cannot detect a missing pair of fixed points of opposite sign so some labels may be incomplete. A more extensive multistart search with 10 rounds on 21{,}800 evaluation and calibration networks with interval-certified references missed at least one fixed point in 5.5\% of networks (suppl. Section~\ref{sec:data}).
+
+\subsection{Network Architecture}
+\sccnet{} has 10.43 million parameters and a hidden width of 256. There are eleven features per gene, corresponding to production and degradation rates, the upper bound on expression, numbers of activating and repressing inputs and outputs, self-loops, and module size divided by $N_{\max}=10$. Similarly, there are eleven features per edge, corresponding to sign, threshold, fold change and Hill coefficient. The upper bound on expression is $x_i^{\max}=1.05\,(P_i'/K_i)\prod_{j\to i}\max(1,F_{ji})$, where the product is over all regulators of gene $i$ within the module. Following \cite{gilmer}, message passing aggregates information over incoming and outgoing edges, and the self-attention layer has eight heads \cite{vaswani}. The transformer decoder has four layers \cite{carion} and attends to the gene embeddings and a pooled summary of the module. Each query outputs a logit for whether the fixed point exists, a stability class, the coefficients of the characteristic polynomial of the Jacobian at the fixed point, and one position per gene, defined as $\log(x_i/x_i^{\max}+10^{-6})$ scaled to $[0,1]$. The count head takes the sorted existence probabilities, the pooled summary, and the positive-feedback flag and is restricted to odd counts at inference.
+
+\subsection{Training}
+Each labeled fixed point, stable or unstable, was matched to one of the queries using Hungarian matching \cite{kuhn} based on its position, characteristic polynomial, existence and stability. The losses for the different outputs of each fixed point query were combined: binary cross-entropy for existence, the Huber loss for positions and the characteristic polynomial and the steady-state residual of matched fixed points, cross-entropy for stability, the focal loss for the total number of fixed points and a further loss on the number of stable fixed points. There were also losses to penalize the difference between the sum of the existence probabilities and the number of fixed points, and to penalize the prediction of more than one stable fixed point in a module with no positive feedback. The count losses were applied only to systems whose labels satisfied the Brouwer condition, Eq.~\ref{eq:brouwer}. Later in training, the worst-gene ($L_\infty$) loss on the positions of the fixed points and the relative ODE residual $|f_i|/(P_i'R_i+K_ix_i)$, where $R_i$ is the product of Hill factors from regulators of gene $i$ in the module, were also included (suppl. Section~\ref{sec:arch}).
+
+Models were trained three times, each with a different seed. We used the AdamW optimizer with batch size 256 and weight decay 0.05. An exponential moving average of the weights (decay 0.999) was also applied. Base training ran for 120{,}000 steps with a peak learning rate of $3\times10^{-4}$, followed by two fine-tuning stages with InfoBatch pruning \cite{infobatch}. The first used the base and active data of 2 to 6 genes for 28{,}562 steps on average. The second used all four corpora of 2 to 8 genes for 30 epochs with a peak learning rate of $7\times10^{-5}$, a weight decay of 0.01, and larger weights on the position and residual losses. It ended with a calibration phase of 3{,}200 steps at $8\times10^{-6}$, drawing equally from the base corpus and the uniformly sampled calibration set, for 38{,}708 steps on average in total. Validation accuracy selected the weights from before the calibration phase for all three models.
+
+\subsection{Inference and Refinement}
+Modules are solved in topological order, with all consistent combinations of upstream fixed points evaluated in one batch per module (suppl. Section~\ref{sec:inference}). Modules of size one are solved without the network, in closed form (if the gene does not regulate itself) or by bisection on a log grid (if the gene regulates itself). For ensembles, the queries of each model are matched to those of the first model by the Hungarian algorithm, and coordinates, existence logits, and count and stability probabilities are averaged. Newton refinement is performed in double precision on variables $y_i=\log x_i$. Fixed points are deemed hyperbolic if the real parts of all eigenvalues are larger in magnitude than $10^{-9}$ times the spectral radius.
+
+\subsection{Benchmarks and Reference Solutions}
+Networks composed of these modules join test-set modules by two edges per connected module pair, each activating or repressing with equal probability and with switch-like parameters. For the 84 published networks, edge signs were assigned based on the network's Boolean function(s) using a majority rule for nonmonotonic edges; external inputs were randomly switched on or off. We kept only networks with at most 200 genes and a largest module of 2 to 10 genes (suppl. Section~\ref{sec:published}). Interval branch and prune with the Krawczyk operator \cite{krawczyk} provided references for the 23{,}800 synthetic networks (15{,}300 for evaluation and 8{,}500 for calibration), the 4{,}000 RACIPE models, and the 7{,}800 random modules in the size sweep. For each module problem, the search began with a box in $\log x$ containing all fixed points. Boxes were discarded when interval bounds excluded a fixed point and otherwise contracted or split until narrower than $10^{-7}$, with double-precision bounds widened by $10^{-10}$ in log expression to absorb rounding error. A network is interval-certified when every box is resolved, all fixed points are hyperbolic, and their indices satisfy Eq.~\ref{eq:brouwer}, and all networks in these sets met this criterion. For the published topologies, the second of the two multistart searches used four times as many random starts. Homotopy path counts are mixed volumes computed with Homotopy Continuation \cite{hc} for 100 networks per size, with a median of $4.8\times10^7$ at 12 genes.
+
+\subsection{Comparison Methods}
+The whole-network GNN was trained on the base corpus and on 6-gene networks composed from training-set modules in 3+3, 2+4, and 4+2 combinations. The multilayer perceptron has four residual layers and approximately the same number of parameters as \sccnet{}, which it replaces within the same composition procedure. Random search uses the same Newton iteration, convergence criterion, and merging tolerance as \cofix{}. For a budget of $B$ starts per module, up to $B/2$ are placed near combinations of the lowest and highest regulated expression level of each gene. Half of the rest are uniform within the invariant box, and half are log-uniform over seven decades below its upper bound. Forward integration used an adaptive exponential Runge–Kutta scheme \cite{coxmatthews} from 32 initial conditions per network, placed as for random search but on the whole network. Trajectories ran for up to 50 time units of the slowest degradation rate, and end points with a relative residual below $10^{-4}$ were kept (suppl. Section~\ref{sec:si-baselines}).
+
+\subsection{Cell-Fate Models}
+We selected the myeloid \cite{krumsiek} and colorectal \cite{shin} networks as transcriptional networks containing at least two multi-gene modules in series, with no module exceeding 8 genes. The colorectal network was trimmed by removing KLF4 and MAFF, which do not regulate any other gene in the network. We employed the parameter ranges for RACIPE \cite{racipe, racipetool} (modified to limit Hill coefficients to 5 and to require a minimum fold change of 2), and brought production rates within the range covered by our training set by changing the units of concentration for the corresponding gene(s), which leaves the dynamics unchanged (suppl. Section~\ref{sec:bio}). To compare with the published Boolean attractors, we binarized each stable RACIPE state by setting each gene to ‘on’ or ‘off’ depending on whether its expression was above or below the median RACIPE expression level for that gene; a RACIPE model matches if all of its binarized stable states are fixed points of the Boolean rules.
+
+\subsection{Evaluation Metrics}
+Pairs of predicted and reference fixed points were matched using minimum-cost assignment, and considered matched if the difference in $\log_{10}x$ for each gene was within the specified tolerance. Exact count requires a solution to contain the correct number of fixed points; exact-set recovery also requires every fixed point in the reference and predicted sets to be matched. Recall and precision are pooled over networks by dividing the number of matched pairs by the number of reference and predicted fixed points respectively. Stability accuracy is computed for each network as the number of matched fixed points for which stability was correctly predicted divided by the larger of the number of predicted and reference fixed points, and averaged over networks.
+
+\subsection{Selective Prediction, Runtime, and Statistics}
+The confidence of a predicted network is given by the product of the ensemble probabilities of the counts returned for each module problem, normalized over odd counts, and is zero if an even count is returned. For each pair shape, Learn then Test \cite{ltt} used the independent calibration set to choose a threshold out of 20 possible values, using exact binomial tests with a Bonferroni correction. The controlled risk is the proportion of accepted networks (i.e., those passing the threshold) whose count is incorrect. Runtimes are medians over networks solved one at a time, with the compared methods interleaved, on one NVIDIA RTX 4090 GPU (see suppl. Section~\ref{sec:ops}). Uncertainty is reported as 95\% percentile bootstrap intervals from 10{,}000 resamples of networks for the synthetic benchmarks, models for the RACIPE ensembles, and individual parameter sets for the 84 published topologies. Parameter sets sharing a topology are not independent and so the bootstrap intervals for that benchmark are likely too narrow (see suppl. Section~\ref{sec:si-baselines}).
+
+\section*{Data, Materials, and Software Availability}
+All code (including that used to train and evaluate models, and generate figures) and tests are available at \url{https://github.com/shouryaverma/CoFix-GRN} under the MIT license. Pretrained model weights, the certified synthetic benchmark networks, and the RACIPE models of the two cell-fate networks are available on Zenodo (\url{https://doi.org/10.5281/zenodo.25825933}). Boolean models previously published can be found in the Biodivine repository \cite{pastva}.
+
+\FloatBarrier
+\clearpage
+{\footnotesize
+\begin{thebibliography}{99}
+\setlength{\itemsep}{1.5pt}
+
+\bibitem{waddington} C.~H. Waddington, \textit{The Strategy of the Genes} (Allen \& Unwin, London, 1957).
+\bibitem{huang2005} S. Huang, G. Eichler, Y. Bar-Yam, D.~E. Ingber, Cell fates as high-dimensional attractor states of a complex gene regulatory network. \textit{Phys. Rev. Lett.} \textbf{94}, 128701 (2005).
+\bibitem{gardner} T.~S. Gardner, C.~R. Cantor, J.~J. Collins, Construction of a genetic toggle switch in \textit{Escherichia coli}. \textit{Nature} \textbf{403}, 339--342 (2000).
+\bibitem{rand} D.~A. Rand, A. Raju, M. S\'aez, F. Corson, E.~D. Siggia, Geometry of gene regulatory dynamics. \textit{Proc. Natl. Acad. Sci. U.S.A.} \textbf{118}, e2109729118 (2021).
+\bibitem{lugagne} J.-B. Lugagne \textit{et al.}, Balancing a genetic toggle switch by real-time feedback control and periodic forcing. \textit{Nat. Commun.} \textbf{8}, 1671 (2017).
+\bibitem{zhou} P. Zhou, S. Wang, T. Li, Q. Nie, Dissecting transition cells from single-cell transcriptome data through multiscale stochastic dynamics. \textit{Nat. Commun.} \textbf{12}, 5609 (2021).
+\bibitem{novak} B. Nov\'ak, J.~J. Tyson, Design principles of biochemical oscillators. \textit{Nat. Rev. Mol. Cell Biol.} \textbf{9}, 981--991 (2008).
+\bibitem{zhang} Z. Zhang, W. Ye, Y. Qian, Z. Zheng, X. Huang, G. Hu, Chaotic motifs in gene regulatory networks. \textit{PLoS One} \textbf{7}, e39355 (2012).
+\bibitem{hc} P. Breiding, S. Timme, ``HomotopyContinuation.jl: A package for homotopy continuation in Julia'' in \textit{International Congress on Mathematical Software} (Springer, 2018).
+\bibitem{racipe} B. Huang \textit{et al.}, Interrogating the topological robustness of gene regulatory circuits by randomization. \textit{PLoS Comput. Biol.} \textbf{13}, e1005456 (2017).
+\bibitem{racipetool} B. Huang \textit{et al.}, RACIPE: A computational tool for modeling gene regulatory circuits using randomization. \textit{BMC Syst. Biol.} \textbf{12}, 74 (2018).
+\bibitem{krawczyk} R. Krawczyk, Newton-Algorithmen zur Bestimmung von Nullstellen mit Fehlerschranken. \textit{Computing} \textbf{4}, 187--201 (1969).
+\bibitem{yao} S. Yao, A. Sadeghimanesh, M. England, Understanding multistationarity of fully open reaction networks. \textit{Bull. Math. Biol.} \textbf{87}, 176 (2025).
+\bibitem{psnn} Y. Zhang, A. Cloninger, B. Li, X. Tian, A neural network kernel decomposition for learning multiple steady states in parameterized dynamical systems. arXiv:2312.10315 (2023).
+\bibitem{hao} W. Hao, X. Liu, Y. Yang, Newton informed neural operator for solving nonlinear partial differential equations. \textit{Adv. Neural Inf. Process. Syst.} \textbf{37} (2024).
+\bibitem{liu} J. Liu, Multi-attractor GNNs: Set-valued expressivity beyond unique equilibria. arXiv:2609.35274 (2026).
+\bibitem{tarjan} R. Tarjan, Depth-first search and linear graph algorithms. \textit{SIAM J. Comput.} \textbf{1}, 146--160 (1972).
+\bibitem{kadelka} C. Kadelka, M. Wheeler, A. Veliz-Cuba, D. Murrugarra, R. Laubenbacher, Modularity of biological systems: a link between structure and function. \textit{J. R. Soc. Interface} \textbf{20}, 20230505 (2023).
+\bibitem{angeli} D. Angeli, J.~E. Ferrell, E.~D. Sontag, Detection of multistability, bifurcations, and hysteresis in a large class of biological positive-feedback systems. \textit{Proc. Natl. Acad. Sci. U.S.A.} \textbf{101}, 1822--1827 (2004).
+\bibitem{veliz} A. Veliz-Cuba, Z. Wang, A modular approach to achieve multistationarity using AND-gates. arXiv:2604.07124 (2026).
+\bibitem{wang} J. Wang, E.~D. Sontag, D. Del~Vecchio, Modular machine learning with applications to genetic circuit composition. arXiv:2509.19601 (2025).
+\bibitem{horn} R.~A. Horn, C.~R. Johnson, \textit{Matrix Analysis} (Cambridge University Press, ed. 2, 2013).
+\bibitem{gilmer} J. Gilmer \textit{et al.}, ``Neural message passing for quantum chemistry'' in \textit{International Conference on Machine Learning} (PMLR, 2017).
+\bibitem{vaswani} A. Vaswani \textit{et al.}, Attention is all you need. \textit{Adv. Neural Inf. Process. Syst.} \textbf{30} (2017).
+\bibitem{carion} N. Carion \textit{et al.}, ``End-to-end object detection with transformers'' in \textit{European Conference on Computer Vision} (Springer, 2020).
+\bibitem{dinca} G. Dinca, J. Mawhin, \textit{Brouwer Degree: The Core of Nonlinear Analysis} (Birkh\"auser, 2021).
+\bibitem{thomas} R. Thomas, ``On the relation between the logical structure of systems and their ability to generate multiple steady states or sustained oscillations'' in \textit{Numerical Methods in the Study of Critical Phenomena} (Springer, 1981).
+\bibitem{soule} C. Soul\'e, Graphic requirements for multistationarity. \textit{ComPlexUs} \textbf{1}, 123--133 (2003).
+\bibitem{pastva} S. Pastva \textit{et al.}, Repository of logically consistent real-world Boolean network models. bioRxiv (2023).
+\bibitem{krumsiek} J. Krumsiek \textit{et al.}, Hierarchical differentiation of myeloid progenitors is encoded in the transcription factor network. \textit{PLoS One} \textbf{6}, e22649 (2011).
+\bibitem{shin} D. Shin \textit{et al.}, Attractor landscape analysis reveals a reversion switch in the transition of colorectal tumorigenesis. \textit{Adv. Sci.} \textbf{12}, 2412503 (2025).
+\bibitem{ltt} A.~N. Angelopoulos, S. Bates, E.~J. Cand\`es, M.~I. Jordan, L. Lei, Learn then Test: Calibrating predictive algorithms to achieve risk control. \textit{Ann. Appl. Stat.} \textbf{19}, 1641--1662 (2025).
+\bibitem{sanford} E.~M. Sanford, B.~L. Emert, A. Cot\'e, A. Raj, Gene regulation gravitates toward either addition or multiplication when combining the effects of two signals. \textit{eLife} \textbf{9}, e59388 (2020).
+\bibitem{dey} A. Dey, A.~L. MacLean, Transition paths across the epithelial-mesenchymal transition landscape are dictated by network logic. \textit{Development} \textbf{152}, dev204583 (2025).
+\bibitem{kirsch} A. Kirsch \textit{et al.}, Stochastic batch acquisition: A simple baseline for deep active learning. \textit{Trans. Mach. Learn. Res.} (2023).
+\bibitem{kuhn} H.~W. Kuhn, The Hungarian method for the assignment problem. \textit{Nav. Res. Logist. Q.} \textbf{2}, 83--97 (1955).
+\bibitem{infobatch} Z. Qin \textit{et al.}, ``InfoBatch: Lossless training speed up by unbiased dynamic data pruning'' in \textit{International Conference on Learning Representations} (2024).
+\bibitem{coxmatthews} S.~M. Cox, P.~C. Matthews, Exponential time differencing for stiff systems. \textit{J. Comput. Phys.} \textbf{176}, 430--455 (2002).
+\bibitem{bangjensen} J. Bang-Jensen, G.~Z. Gutin, \textit{Digraphs: Theory, Algorithms and Applications} (Springer, ed. 2, 2009).
+\bibitem{wl} B. Weisfeiler, A.~A. Leman, The reduction of a graph to canonical form and the algebra which appears therein. \textit{Nauchno-Tech. Inf.} \textbf{2}, 12--16 (1968).
+\bibitem{gumbel} W. Kool, H. van Hoof, M. Welling, ``Stochastic beams and where to find them: The Gumbel-top-$k$ trick for sampling sequences without replacement'' in \textit{International Conference on Machine Learning} (PMLR, 2019).
+\bibitem{cellcollective} T. Helikar \textit{et al.}, The Cell Collective: Toward an open and collaborative approach to systems biology. \textit{BMC Syst. Biol.} \textbf{6}, 96 (2012).
+\bibitem{biomodels} C. Li \textit{et al.}, BioModels Database: An enhanced, curated and annotated resource for published quantitative kinetic models. \textit{BMC Syst. Biol.} \textbf{4}, 92 (2010).
+
+\end{thebibliography}
+}
+
+\clearpage
+\FloatBarrier
+
+\noindent{\scriptsize\color{muted}\textbf{\color{metaBlue}SUPPLEMENTARY INFORMATION} \enspace\textbar\enspace BIORXIV MANUSCRIPT \hfill \today}
+
+\vspace{0.5em}
+
+\begingroup
+\setlength{\fboxsep}{12pt}
+\noindent\colorbox{panelbg}{%
+\parbox{\dimexpr\textwidth-2\fboxsep\relax}{%
+\raggedright
+{\large\bfseries\color{ink} Supplementary Information\par}
+\vspace{0.45em}
+{\color{rulecolor}\hrule height 0.5pt}
+\vspace{0.5em}
+{\footnotesize\color{muted}
+\begin{tabular}{@{}p{0.48\linewidth}@{\hspace{1.2em}}p{0.48\linewidth}@{}}
+\ref{sec:theory}\enspace Model and Theory & \ref{sec:synth}\enspace Synthetic Benchmarks \\
+\ref{sec:data}\enspace Synthetic Data & \ref{sec:ablations}\enspace Ablations and Training Cost \\
+\ref{sec:arch}\enspace Architecture and Training & \ref{sec:ops}\enspace Runtime, Deferral, and Scope \\
+\ref{sec:inference}\enspace Inference and Decoding & \ref{sec:published}\enspace Published Regulatory Topologies \\
+\ref{sec:si-baselines}\enspace Baselines, Metrics, and Statistics & \ref{sec:bio}\enspace Cell-Fate Networks with RACIPE Kinetics \\
+\end{tabular}
+\par}
+}%
+}
+\endgroup
+
+\vspace{0.8em}
+
+\appendix
+\renewcommand{\thesection}{S\arabic{section}}
+\renewcommand{\thesubsection}{S\arabic{section}.\arabic{subsection}}
+\renewcommand{\theequation}{S\arabic{equation}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\thealgorithm}{S\arabic{algorithm}}
+\renewcommand{\thetheorem}{S\arabic{theorem}}
+\renewcommand{\theHsection}{S\arabic{section}}
+\renewcommand{\theHsubsection}{S\arabic{section}.\arabic{subsection}}
+\renewcommand{\theHequation}{S\arabic{equation}}
+\renewcommand{\theHtable}{S\arabic{table}}
+\renewcommand{\theHfigure}{S\arabic{figure}}
+\providecommand{\theHalgorithm}{}
+\providecommand{\theHtheorem}{}
+\renewcommand{\theHalgorithm}{S\arabic{algorithm}}
+\renewcommand{\theHtheorem}{S\arabic{theorem}}
+\setcounter{section}{0}
+\setcounter{subsection}{0}
+\setcounter{equation}{0}
+\setcounter{table}{0}
+\setcounter{figure}{0}
+\setcounter{algorithm}{0}
+\setcounter{theorem}{0}
+
+\setlength{\parskip}{0.38em}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+
+%======================================================================
+\section{Model and Theory}\label{sec:theory}
+%======================================================================
+
+\subsection{Dynamics and Bounding Region}
+Strongly connected components (SCCs) are the modules of the main text. Every network follows
+\begin{equation}
+\dot x_i=P_i\prod_{j\to i}H_{ji}(x_j)-K_ix_i,\qquad
+H_{ji}(x_j)=\frac{1+F_{ji}r_{ji}}{1+r_{ji}},\qquad
+r_{ji}=\left(\frac{x_j}{T_{ji}}\right)^{n_{ji}},
+\label{eq:si_hill}
+\end{equation}
+with $P_i,K_i,T_{ji},F_{ji}>0$, integer $n_{ji}\ge 1$, and empty products equal to one. Each $H_{ji}$ is monotone and lies between $\min(F_{ji},1)$ and $\max(F_{ji},1)$, so all fixed points lie in $\Omega=\prod_i[0,x_i^{\max}]$ with $x_i^{\max}=(1+\varepsilon)(P_i/K_i)\prod_{j\to i}\max(F_{ji},1)$ and $\varepsilon=0.05$. Production makes $\dot x_i>0$ at $x_i=0$, and degradation exceeds the largest production at $x_i^{\max}$. The field thus points into $\Omega$ on its boundary, and trajectories starting in $\Omega$ stay there.
+
+\subsection{Index Condition}
+\begin{lemma}\label{lem:index}
+If all fixed points of Eq.~\ref{eq:si_hill} are nondegenerate, their number is odd and
+\begin{equation}
+\sum_{\mathbf{x}^*\in\Omega}\sgn\det\!\big(-\mathbf{J}(\mathbf{x}^*)\big)=1.
+\label{eq:index}
+\end{equation}
+\end{lemma}
+\begin{proof}
+For an interior point $\mathbf{c}$ of $\Omega$ and $s\in[0,1]$, let $h_s(\mathbf{x})=-(1-s)\mathbf{f}(\mathbf{x})+s(\mathbf{x}-\mathbf{c})$. The $i$-th components of $-\mathbf{f}$ and $\mathbf{x}-\mathbf{c}$ are both negative on $x_i=0$ and both positive on $x_i=x_i^{\max}$, so $h_s$ has no boundary zero. The Brouwer degree is invariant under this homotopy \cite{dinca} and equals 1 at $s=1$ and the sum at $s=0$. Each term is $\pm1$, so their number is odd.
+\end{proof}
+Each term is $(-1)^q$, where $q$ counts positive real eigenvalues of $\mathbf{J}$ with multiplicity, because complex ones occur in conjugate pairs. Stable points contribute $+1$. Equation~\ref{eq:index} is necessary for completeness but not sufficient, since omitting two points of opposite index, such as a node and a saddle from one bifurcation, preserves the sum.
+
+\subsection{Proof of the Composition Result}
+\begin{proof}[Proof of Proposition~\ref{prop:composition}]
+Let $V_1,\dots,V_M$ be the SCCs in topological order. Regulators of $i\in V_m$ lie in $V_m$ or in earlier SCCs, whose factors form $u_i(\mathbf{x})$. Then $f_i=P_iu_i\prod_{j\to i,\,j\in V_m}H_{ji}(x_j)-K_ix_i$, and $f_i=0$ for all $i\in V_m$ is the fixed-point condition of the isolated SCC with $P_i'=P_iu_i(\mathbf{x})$. Collecting these over $m$ gives the first statement. For the second, $\partial f_i/\partial x_j=0$ for $i\in V_m$, $j\in V_l$, $l>m$, so $\mathbf{J}$ is block lower triangular and its spectrum is the union of those of its diagonal blocks \cite{horn}. As $u_i$ does not depend on genes in $V_m$, block $m$ is the Jacobian of the isolated SCC with rates $P_i'$. All eigenvalues of $\mathbf{J}$ have negative real parts exactly when this holds for every block.
+\end{proof}
+
+
+\subsection{Feedback Rules}
+A feedback loop is positive when it has an even number of repressing edges and negative otherwise. Monotone $H_{ji}$ give edges between distinct genes constant sign, so results for Jacobian interaction graphs apply to the regulatory graph.
+\begin{theorem}[Soul\'e \cite{soule}]\label{thm:soule}
+If $\mathbf{f}$ is differentiable on a product of intervals $\Omega\subset\mathbb{R}^N$ and has two or more nondegenerate zeros there, the interaction graph of $\mathbf{J}(\mathbf{a})$ contains a positive feedback loop for some $\mathbf{a}\in\Omega$.
+\end{theorem}
+An SCC without a positive loop has at most one nondegenerate fixed point (Theorem~\ref{thm:soule}) and at least one by the degree argument of Lemma~\ref{lem:index}. A positive loop permits several but does not ensure them. Loop signs stratified the training topologies and set the structural flag given to the model.
+
+%======================================================================
+\section{Synthetic Data}\label{sec:data}
+%======================================================================
+
+\subsection{Topologies and Splits}\label{sec:topo}
+SCCs are strongly connected signed directed graphs with self-loops allowed. Random ear decomposition, which can produce every strongly connected directed graph \cite{bangjensen}, gave 10{,}000, 15{,}000, and 12{,}000 graphs of 4, 5, and 6 genes and separate topologies of 7 to 14 genes, stratified by feedback class and mean in-degree (Table~\ref{tab:sampling}). Positive-only graphs give each gene a hidden sign $s_i$ and each edge the sign $s_is_j$. One graph was kept per Weisfeiler--Lehman key \cite{wl}. Isomorphic graphs always share a key and cannot appear in two splits, while a few nonisomorphic graphs may also have been merged. Topologies of each size up to 10 genes were split 70/15/15 into training, validation, and test sets, and parameter draws inherit the split. Training data and candidate pools use training topologies, and evaluation and calibration sets use test topologies. Those of 11 to 14 genes serve evaluation only. No synthetic evaluation SCC is thus isomorphic to a training SCC, and training contains no SCC of 9 or more genes.
+
+\subsection{Kinetic Parameters}\label{sec:params}
+Base topologies received 240, 200, 160, 60, or 50 draws for 2, 3, 4, 5, or 6 genes, about 3.5 million systems. The 2.31 million with training topologies form the base corpus. Under broad sampling, thresholds often lie outside the reach of the regulator, and the edge never switches. Switch-like sampling places them near the geometric middle of the source range, $T_{ji}=(P_j/K_j)\big(\prod_{k\to j}F_{kj}\big)^{1/2}10^{\,U(-0.8,\,0.8)}$, clipped to $[10^{-3},10^{9}]$. Near-bifurcation sampling varies one production rate, threshold, or fold change of a switch-like system 5- to 8-fold in each direction, bisects to a change in the number of fixed points, and places two systems near it, each on a random side at 1\% to 50\% of the scan half-width.
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{Sampling of the base corpus.} LU, log-uniform. The last row gives the probabilities of $n_{ji}=1$ to 5.}
+\label{tab:sampling}
+\small
+\begin{tabular}{lll}
+\toprule
+Feedback class & \multicolumn{2}{l}{15\% negative only, 25\% positive only, 60\% both} \\
+Mean in-degree & \multicolumn{2}{l}{40\% $\le1.5$, 35\% $\le3.5$, 25\% $\le5$; repression probability 0.4} \\
+\midrule
+ & Broad (30\%) & Switch-like (50\%), near-bifurcation (20\%) \\
+\midrule
+$P_i$; $K_i$ & LU $[0.01,100]$; LU $[0.01,10]$ & same \\
+$F_{ji}$, activation; repression & LU $[2,100]$; LU $[0.01,0.5]$ & LU $[10,100]$; LU $[0.01,0.2]$ \\
+$T_{ji}$ & LU $[0.1,10]$ & centered on the range of the source gene \\
+$n_{ji}$ & $0.10,0.20,0.30,0.25,0.15$ & $0,0.10,0.30,0.35,0.25$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Training Labels}\label{sec:labels}
+Labels came from the Newton iteration of Section~\ref{sec:newton} with up to 60 steps, keeping points with largest scaled residual below $10^{-9}$. Starts were the $2^n$ combinations of low and high regulated levels, at most 64, and random points, half uniform in $\Omega$ and half log-uniform over seven decades. Rounds of random starts, at most five and doubling in size from the third, continued until one found no further point and the set passed the index check. A system is \emph{index-checked} when all points found are hyperbolic and satisfy Eq.~\ref{eq:index}. Base systems that failed trained positions and stability but not counts. On 45 of the evaluation and calibration sets of Section~\ref{sec:eval} (21{,}800 networks, excluding single SCCs of 11 to 14 genes), multistart with a larger budget of up to 10 rounds of 200 steps missed 4{,}062 certified fixed points in 1{,}193 networks (5.5\%) and was inconclusive on 112, all resolved by the interval solver (Section~\ref{sec:interval}). Training labels used the smaller budget without certification, so their incomplete share is unknown and may be higher at equal size.
+
+\subsection{Forced Corpus and Active Selection}\label{sec:active}
+By Proposition~\ref{prop:composition}, forcing only rescales production to $P_iu_i$, so the active corpora hold single SCCs of 3 to 8 genes with 25\% broad and 75\% switch-like parameters and no near-bifurcation scans. Half were forced by one or two simulated parents, each sending one to three switch-like edges to random genes at $\log_{10}(x/T)\sim U(-1.5,1.5)$. The three base models scored candidates with
+\begin{equation}
+S = g_{\mathrm{tract}}\!\left[\overline{\log\!\left(1 + \frac{r}{0.05}\right)} + H(\bar p_{\mathrm{odd}}) + 2\,\mathrm{JSD}(p_{\mathrm{odd}}) + 0.25\,\mathrm{std}\!\left(\sum_{k=1}^{16}\hat e_k\right) + 0.5\,\overline{\mathbb{I}[\mathrm{index\ sum}\neq 1]}\right].
+\label{eq:sbal}
+\end{equation}
+Overbars denote means across models, $r$ is the mean steady-state residual of one model's predicted points, $H$ and $\mathrm{JSD}$ are the entropy and Jensen--Shannon disagreement of the ensemble probabilities over odd counts, and $\hat e_k$ is the existence probability of query $k$. The index term was used for $n\le 6$ in the first 3- to 8-gene round and $n\le 8$ in the second. The factor $g_{\mathrm{tract}}=\mathrm{clip}(1-\bar p_{\mathrm{nonhyp}},0.1,1)\,\mathrm{clip}(1-0.5\,\bar p_{\mathrm{overflow}},0.5,1)$ penalizes candidates likely to be nonhyperbolic or to exceed 16 fixed points. A first set drew 400{,}000 candidates of 3 to 6 genes, of which 394{,}682 passed the index check with 1 to 16 fixed points. Two rounds then drew 320{,}000 systems of 3 to 8 genes and 100{,}000 of 6 to 8 genes from 8- and 10-fold pools, 35\% and 30\% uniformly and the rest with probability proportional to $S^2$ \cite{kirsch,gumbel}, and kept 313{,}369 and 96{,}794 (410{,}163 in total). At equal size, active selection raised the share of systems with three or more fixed points 1.4- to 2.2-fold over random selection. The full models trained on 3.12 million systems, base corpus included, and calibration used 59{,}528 separate, uniformly sampled systems of 3 to 8 genes.
+
+\subsection{Whole-Network Corpus and Evaluation Sets}\label{sec:eval}
+The whole-network baseline trained on the base corpus and 1.0 million 6-gene networks, each joining two SCCs with training topologies as 3+3, 2+4, or 4+2 (4 to 1 to 1) through two switch-like edges. Evaluation sets were built likewise from test topologies, with 500 networks per shape or size unless noted.
+\begin{itemize}\setlength{\itemsep}{0pt}
+\item Training shapes 3+3, 2+4, and 4+2, seen by the whole-network baseline with other topologies. \cofix{} was not trained on pairs.
+\item Unseen pairs 3+4, 4+3, 3+5, 5+3, 4+4, 4+5, 5+5, and 6+6.
+\item Three or four SCCs in six arrangements, namely chains of three SCCs with 3 or 4 genes each, a chain of four, a fan-in and a fan-out of three, and a diamond of four 3-gene SCCs.
+\item Single SCCs of 7 to 14 genes.
+\item Pairs 7+3, 7+4, 7+5, 8+4, 3+7, and 4+8 and pairs in which a 9-gene SCC drives a 3-gene SCC (400 each).
+\end{itemize}
+The first three groups also have separately drawn calibration sets of the same shapes and sizes. All 23{,}800 networks (15{,}300 evaluation, 8{,}500 calibration) were certified by the interval solver one SCC at a time, which by Proposition~\ref{prop:composition} gives a complete network set when every SCC set is complete.
+
+%======================================================================
+\section{Architecture and Training}\label{sec:arch}
+%======================================================================
+\subsection{Machine-Learning Terms}\label{sec:terms}
+\begin{description}\setlength{\itemsep}{0pt}
+\item[Embedding.] A vector of learned numbers that describes a gene or an edge inside the network.
+\item[Message passing.] Repeated updates in which each gene revises its embedding using those of the genes it regulates and is regulated by.
+\item[Self-attention layer.] A layer in which every gene draws information from every other gene, whether or not an edge connects them.
+\item[Learned queries.] Sixteen trained vectors, called slots in the figures, each of which can hold one proposed fixed point.
+\item[Transformer decoder.] The layers through which the queries read the gene embeddings and each other to form proposals.
+\item[Count head.] A small output network that predicts how many fixed points the module has.
+\item[Ensemble.] Three models trained from different random seeds, whose predictions are averaged.
+\end{description}
+
+\subsection{Inputs}
+Each gene has 11 features, $\log P_i'$, $\log K_i$, $\log x_i^{\max}$, $\log(P_i'/K_i)$, four counts of incoming and outgoing activating and repressing edges, two indicators for activating and repressing self-loops, and $n/N_{\max}$ with $N_{\max}=10$. Each edge has 11, indicators for activation and repression, $\log T_{ji}$, $\log(T_{ji}/x_j^{\max})$, $\log F_{ji}$, $n_{ji}/5$, and a five-element one-hot code of $n_{ji}$. Logarithms are divided by fixed constants, and two-layer perceptrons embed each description in width 256.
+
+\subsection{Encoder}
+In each of six rounds, a perceptron forms a message from an edge and its two genes, every gene sums incoming and outgoing messages separately and updates residually, and edge embeddings are updated. Summation suits the steady state, which is additive in logarithms, $\log x_i=\log(P_i'/K_i)+\sum_{j\to i}\log H_{ji}(x_j)$. One layer of eight-head self-attention \cite{vaswani} then connects all genes, including pairs more than six edges apart. The mean and maximum gene embeddings and the SCC size form a summary vector $\mathbf{g}$.
+
+\subsection{Decoder}
+Sixteen learned queries pass through a four-layer transformer decoder attending to the gene embeddings, $\mathbf{g}$, and each other \cite{carion}. Each yields one candidate with an existence probability, a stability class (stable node, stable spiral, unstable node, unstable spiral, saddle, nonhyperbolic, or a seventh reserved for unknown labels), and for each gene a fraction $z_i\in[0,1]$ decoded as $x_i=x_i^{\max}\max(10^{-6(1-z_i)}-10^{-6},\,10^{-9})$. Coefficients of the characteristic polynomial of the Jacobian are predicted for training only. The count head reads the sorted existence probabilities, $\mathbf{g}$, and the positive-loop flag, which does not force the output to one. It assigns probabilities to counts 0 to 16, and inference takes the most probable odd count, at most 15. A second head predicts the number of stable points as an auxiliary target.
+
+\subsection{Training Objective}
+The Hungarian algorithm \cite{kuhn} matched labeled points to queries with cost weights 1.0 for existence, 5.0 for position, 2.0 for the characteristic polynomial, and 1.0 for stability. The losses in Table~\ref{tab:losses} include the relative residual
+\begin{equation}
+r_i(\hat{\mathbf{x}})=\frac{P_i'R_i(\hat{\mathbf{x}})-K_i\hat x_i}{P_i'R_i(\hat{\mathbf{x}})+K_i\hat x_i}
+=\tanh\!\left(\frac12\log\frac{P_i'R_i(\hat{\mathbf{x}})}{K_i\hat x_i}\right),
+\qquad R_i(\hat{\mathbf{x}})=\prod_{j\to i}H_{ji}(\hat x_j).
+\label{eq:relres}
+\end{equation}
+It depends only on the ratio of production to degradation and gives repressed and active genes the same scale, whereas a residual scaled by $K_ix_i^{\max}$ is small for a strongly repressed gene even at large relative error.
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{Loss terms.} Candidate terms apply to matched queries unless stated otherwise. Huber losses use $\beta=0.05$ and are averaged over genes (mean) or taken at the gene with the largest loss (worst). $^*$Full and 25\% regimes only. $^\dagger$Index-checked systems only. Second weights apply to the final stage of the full regime.}
+\label{tab:losses}
+\small
+\begin{tabular}{L{0.26\linewidth}L{0.11\linewidth}L{0.55\linewidth}}
+\toprule
+Term & Weight & Definition \\
+\midrule
+Existence & 1.0 & Binary cross-entropy, target 1 if matched and 0 if not (unmatched coefficient 0.5). In systems that failed the index check, unmatched queries are penalized only if they duplicate a labeled point or violate the steady-state equations. \\
+Position, mean; worst$^*$ & 5.0 / 10.0; 4.0 & Huber on logarithmic coordinates $z_i$. \\
+Characteristic polynomial & 2.0 & Huber on symlog-scaled coefficients normalized by the geometric-mean degradation rate. \\
+Stability class & 1.0 & Cross-entropy. \\
+Count and stable count$^\dagger$ & 3.0 & Focal cross-entropy ($\gamma=2$) on $k$ plus cross-entropy on the stable count. \\
+Count consistency$^\dagger$ & 0.5 & Squared difference between summed existence probabilities and count. \\
+Steady-state residual & 1.0 / 2.0 & Huber on the residual relative to $K_ix_i^{\max}$. \\
+Relative residual, mean$^*$; worst$^*$ & 1.5; 0.5 & Huber on Eq.~\ref{eq:relres}. \\
+Feedback rule & 0.5 & $\mathrm{ReLU}(\mathbb{E}[\text{stable}]-1)$ on SCCs without a positive loop. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Optimization and Training Regimes}\label{sec:regimes}
+All regimes (Table~\ref{tab:regimes}) used AdamW with weight decay 0.05 unless noted, linear warmup and cosine decay, gradient clip 1.0, an exponential moving average with decay 0.999, dropout 0.1, batches of 256, and three seeds on NVIDIA RTX 4090 GPUs. We kept the weights with the highest sum of exact count and recall on validation topologies. Fine-tuning and training on 25\% of the data used InfoBatch \cite{infobatch}, which for the first 87.5\% of epochs skips below-average-loss samples with probability 0.5 and doubles the loss of retained ones, leaving the expected gradient unchanged. 
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{Training regimes.} Steps are means over three seeds, including any final calibration phase. LR, learning rate.}
+\label{tab:regimes}
+\footnotesize
+\begin{tabular}{L{0.10\linewidth}L{0.13\linewidth}L{0.16\linewidth}L{0.51\linewidth}}
+\toprule
+Regime & Systems & Steps per seed & Description \\
+\midrule
+Base uniform & 2.31M & 120{,}000 & 2 to 6 genes, random initialization, 60 epochs $\times$ 2{,}000 steps, peak LR $3\times10^{-4}$. \\
+\addlinespace[2pt]
+Full \cofix{} & 3.12M (+60k calibration) & 28{,}562 + 38{,}708 after the base & Fine-tuning of the base model with InfoBatch. Stage 1, base corpus and the 395k active systems of 3 to 6 genes. Stage 2, all four corpora of 2 to 8 genes (sampling weights 0.28, 0.20, 0.18, 0.34), 30 epochs of at most 1{,}500 steps at LR $7\times10^{-5}$, weight decay 0.01, position weight 10, steady-state residual weight 2. Then 4 calibration epochs $\times$ 800 steps at $8\times10^{-6}$. Validation selected epoch 30, before calibration, for all seeds. \\
+\addlinespace[2pt]
+25\% active & 568{,}490 & 87{,}634 + 30{,}000 for scoring models & 2 to 8 genes, random initialization, three selection rounds. The first is uniform (30\% of systems), and two add 35\% each from 8-fold pools, 25\% of each uniformly. 60 epochs $\times$ 2{,}000 steps at $3\times10^{-4}$ before pruning, 5-epoch warmup of auxiliary losses, 5 calibration epochs $\times$ 800 steps at $1.5\times10^{-5}$ on first-round systems. Validation selected epochs 65, 61, and 64, during calibration. \\
+\addlinespace[2pt]
+25\% random & 572{,}381 & 84{,}461 & Same schedule on randomly sampled systems of 2 to 8 genes. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%======================================================================
+\section{Inference and Decoding}\label{sec:inference}
+%======================================================================
+
+\subsection{Assembly along the Condensation Graph}
+In Algorithm~\ref{alg:compose}, parent SCCs that share an ancestor, as in a diamond, combine only states descending from the same ancestor state. Ensemble queries are aligned to the first member by Hungarian matching on mean $|z_a-z_b|$ plus $|e_a-e_b|$, with $e$ the existence probability. Coordinates $z$ and existence logits are averaged, and counts and stability come from mean probabilities.
+
+\begin{algorithm}[!htbp]
+\caption{Compositional fixed-point prediction}
+\label{alg:compose}
+\begin{algorithmic}[1]
+\STATE \textbf{Input:} network $(V,E,\theta)$, trained solver $\Psi$, number of Newton steps $R$
+\STATE Compute the SCCs $V_1,\dots,V_M$ in topological order \cite{tarjan} and set $\mathcal{B}\leftarrow\{\emptyset\}$
+\FOR{$m=1$ to $M$}
+\STATE Collect the distinct states $c$ of the parents of $V_m$ consistent with $\mathcal{B}$ and set $P_i'=P_iu_i(c)$ for all $i\in V_m$ and $c$
+\IF{$|V_m|=1$}
+\STATE Set $x^*=P'/K$, or with self-regulation solve by bisection on a logarithmic grid
+\ELSE
+\STATE Apply $\Psi$ to all instances in one batch. If $R>0$, refine and decode as in Section~\ref{sec:newton}
+\ENDIF
+\STATE Extend each state in $\mathcal{B}$ by the fixed points of $V_m$ under its forcing
+\ENDFOR
+\STATE \textbf{Output:} $\mathcal{B}$ with confidence, each state stable if it is stable in every SCC
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Newton Refinement and Decoding}\label{sec:newton}
+With $y_i=\log x_i$, $s_i=P_i'R_i+K_ix_i$, and $\tilde f_i=f_i/s_i$, each step solves $\sum_j(J_{ij}x_j/s_i)\,\Delta y_j=-\tilde f_i$ in double precision and clips $\Delta y_j$ to $[-2,2]$. It takes the fraction among 1, 0.5, 0.2, and 0.05 with the smallest residual and stops when none reduces it. Points stay within $[10^{-12}x_i^{\max},x_i^{\max}]$. The default, parity-checked decoding, has four steps.
+\begin{enumerate}\setlength{\itemsep}{0pt}
+\item Refine all 16 candidates for up to 15 steps.
+\item Accept those with $\max_i|\tilde f_i|<10^{-6}$ as converged, merge those within 0.01 decades in every gene, and compute stability and index from the analytical Jacobian.
+\item Return the converged points if they are hyperbolic, odd in number, and satisfy Eq.~\ref{eq:index}.
+\item Otherwise return $k^*$ points, the predicted count, taking distinct converged points and then distinct unconverged candidates (current positions, predicted stability), each by existence probability. Fill any remainder with duplicates.
+\end{enumerate}
+The alternative, \texttt{All Conv.}, returns every distinct point from step 2 and uses step 4 only when none converged. Without refinement, the output is the $k^*$ most probable candidates more than 0.01 decades apart. Refinement cannot add a point that no candidate approaches. Step 4 can return points that are not fixed points and omits converged points beyond $k^*$ (Section~\ref{sec:decoding}).
+
+%======================================================================
+\section{Baselines, Metrics, and Statistics}\label{sec:si-baselines}
+%======================================================================
+
+\subsection{Interval Certification}\label{sec:interval}
+The interval solver searches each SCC in $y=\log x$ by the branch-and-prune procedure of Section~\ref{sec:methods}. Bounds are in double precision, widened by $10^{-10}$ instead of directed rounding, so exclusion holds up to this treatment. The solver does not prove that each remaining box contains a fixed point, for which the index condition is an independent check. An SCC is certified when all boxes are resolved within 5 million boxes, all points are hyperbolic, and Eq.~\ref{eq:index} holds. A network is certified when all its SCC instances are, and its set is then odd by Lemma~\ref{lem:index}.
+
+\subsection{Methods Compared}
+\begin{description}\setlength{\itemsep}{0pt}
+\item[\cofix{} (NN), \cofix{} (NN + Newton)] Three \sccnet{} models composed along the condensation graph, without and with the refinement and parity-checked decoding of Section~\ref{sec:newton}.
+\item[Whole-network GNN] One \sccnet{} with 32 queries trained for 180{,}000 steps on the data of Section~\ref{sec:eval} and applied to the whole network as one graph, optionally with the same refinement and decoding.
+\item[Compositional MLP] \sccnet{} replaced by a residual perceptron on a vector padded to 10 genes, its maximum SCC size, with the same outputs, candidates, and base training budget. Evaluated without refinement only.
+\item[Random Newton (random starts in the main text)] The iteration of Section~\ref{sec:newton} from 16 or 64 points per SCC instance with 15 to 200 steps, and in the runtime benchmark also 128, 256, and 512 starts with 15 and 60 steps. Up to half of the starts are jittered combinations of the lowest and highest regulated levels, all $2^n$ if they fit within half the budget and random ones otherwise. The rest are half uniform in $\Omega$ and half log-uniform. All distinct converged points are returned. A variant starts 16 times on the whole network.
+\item[ODE integration (forward integration in the main text)] Double-precision adaptive exponential Runge--Kutta integration \cite{coxmatthews} of the whole network from 32 initial conditions to $t=50/\min_iK_i$, keeping endpoints with relative residual below $10^{-4}$.
+\item[Always one] A constant prediction of one fixed point.
+\item[Multi-round Newton] The heuristic, uncertified multistart of Section~\ref{sec:labels} on each SCC with up to 10 rounds of 200 steps.
+\item[Interval solver] Section~\ref{sec:interval} along the condensation graph. It provides the reference sets, so its exact-set recovery is 100\% by definition.
+\end{description}
+
+\subsection{Metrics}
+All metrics are defined in Section~\ref{sec:methods}, and recall is also called position recall here. Unless stated otherwise, the tolerance is 0.5 decades for synthetic networks and 0.1 for RACIPE models. Asterisks after benchmark names mark SCCs larger than any in \cofix{} training.
+
+\subsection{Statistics}
+Method differences used the same resampled networks, without correction for multiple comparisons.
+
+%======================================================================
+\section{Synthetic Benchmarks}\label{sec:synth}
+%======================================================================
+
+\subsection{Full Results}
+Table~\ref{tab:ci} gives ensemble results. Table~\ref{tab:variants} compares exact counts with \cofix{} variants and with methods absent from Table~\ref{tab:sets}, Table~\ref{tab:all} covers the other metrics, and Fig.~\ref{fig:matrices} adds the biological benchmarks. After refinement, the \cofix{} exact set stayed within 5 points of its exact count on every benchmark, so a correct count usually came with correct coordinates. A single model performed as well as the ensemble, so ensembling does not explain the difference from the whole-network GNN, evaluated as a single model. The other methods failed in different ways.
+\begin{description}\setlength{\itemsep}{0pt}
+\item[Whole-network GNN.] Unrefined, it counted correctly in 79\% of 6-gene pairs but only 1.6\% of 5+5 pairs, 0.2\% of 6+6 pairs, and 6.4\% of networks with three or four SCCs, because it predicted too many points. Correct counts often had wrong positions.
+\item[ODE integration.] It cannot reach unstable points and never counted correctly on networks with three or more fixed points.
+\item[Compositional MLP.] It counted better than the constant prediction on composed networks, but its position recall was 0.08 on unseen pairs and at most 0.10 outside the training shapes. Its value as a source of Newton starts is untested.
+\item[Random Newton.] It returns only converged points without a learned count, so exact count and exact set agree to two decimals at 15 steps. 
+\end{description}
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=0.90\linewidth]{figures/figS4_benchmark_matrices}
+\caption{\textbf{All methods on composed and published networks.} (\textbf{A}--\textbf{C}) Exact count, exact set, and stability accuracy on composed synthetic benchmarks. Lines aid comparison and do not indicate a continuous variable. Shading, pairs with an SCC of 7 or more genes. (\textbf{D}) Gain in exact count (percentage points) of \cofix{} over random Newton with 16 starts. (\textbf{E}) The same over the refined whole-network model and random Newton with 64 starts. (\textbf{F}) Exact count with three or more fixed points (symbols, top legend). (\textbf{G}--\textbf{I}) 84 published topologies, by largest SCC, and RACIPE models. \textbf{H}, position recall and recall of all fixed points, respectively. \textbf{I}, stability accuracy and recall of stable fixed points, respectively. Tolerance, 0.5 decades.}
+\label{fig:matrices}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{\cofix{} on the synthetic benchmarks.} Subscripts and superscripts give the lower and upper 95\% bootstrap limits. +N, with Newton refinement.}
+\label{tab:ci}
+\footnotesize
+\renewcommand{\arraystretch}{1.25}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lrcccccccc}
+\toprule
+ & & \multicolumn{2}{c}{Exact count} & \multicolumn{2}{c}{Exact set} & \multicolumn{2}{c}{Position recall} & \multicolumn{2}{c}{Stability} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(lr){9-10}
+Benchmark & Networks & NN & +N & NN & +N & NN & +N & NN & +N \\
+\midrule
+Training shapes & 1{,}500 & \ci{.86}{.84}{.88} & \ci{.96}{.95}{.97} & \ci{.81}{.79}{.83} & \ci{.95}{.93}{.96} & \ci{.86}{.84}{.87} & \ci{.95}{.94}{.96} & \ci{.89}{.87}{.90} & \ci{.98}{.98}{.98} \\
+Unseen pairs & 4{,}000 & \ci{.79}{.78}{.80} & \ci{.90}{.89}{.91} & \ci{.70}{.68}{.71} & \ci{.88}{.87}{.89} & \ci{.71}{.69}{.72} & \ci{.87}{.85}{.88} & \ci{.81}{.80}{.82} & \ci{.95}{.94}{.95} \\
+\quad 4+4 & 500 & \ci{.80}{.77}{.84} & \ci{.90}{.88}{.93} & \ci{.71}{.67}{.75} & \ci{.88}{.85}{.90} & \ci{.69}{.64}{.75} & \ci{.84}{.80}{.89} & \ci{.81}{.78}{.84} & \ci{.95}{.93}{.96} \\
+\quad 5+5 & 500 & \ci{.76}{.72}{.80} & \ci{.88}{.85}{.90} & \ci{.65}{.60}{.69} & \ci{.84}{.81}{.87} & \ci{.66}{.61}{.70} & \ci{.86}{.83}{.89} & \ci{.77}{.74}{.80} & \ci{.93}{.92}{.95} \\
+\quad 6+6 & 500 & \ci{.71}{.67}{.75} & \ci{.83}{.80}{.86} & \ci{.56}{.52}{.60} & \ci{.80}{.77}{.84} & \ci{.57}{.52}{.61} & \ci{.77}{.72}{.81} & \ci{.72}{.69}{.75} & \ci{.91}{.89}{.92} \\
+Three or four SCCs & 3{,}000 & \ci{.78}{.77}{.80} & \ci{.94}{.93}{.94} & \ci{.72}{.70}{.73} & \ci{.91}{.90}{.92} & \ci{.75}{.70}{.78} & \ci{.90}{.87}{.93} & \ci{.84}{.83}{.85} & \ci{.97}{.96}{.97} \\
+SCCs 7--8 & 1{,}000 & \ci{.87}{.85}{.89} & \ci{.92}{.90}{.94} & \ci{.75}{.72}{.78} & \ci{.89}{.87}{.91} & \ci{.70}{.67}{.73} & \ci{.86}{.83}{.88} & \ci{.82}{.80}{.84} & \ci{.95}{.94}{.96} \\
+Pairs, 7--8-gene SCC & 2{,}400 & \ci{.74}{.72}{.76} & \ci{.85}{.83}{.86} & \ci{.57}{.55}{.59} & \ci{.80}{.79}{.82} & \ci{.58}{.56}{.60} & \ci{.81}{.79}{.83} & \ci{.71}{.70}{.73} & \ci{.91}{.90}{.92} \\
+SCCs 9--10$^*$ & 1{,}000 & \ci{.83}{.81}{.85} & \ci{.87}{.85}{.89} & \ci{.66}{.63}{.69} & \ci{.83}{.80}{.85} & \ci{.56}{.53}{.60} & \ci{.76}{.73}{.80} & \ci{.74}{.71}{.76} & \ci{.90}{.89}{.92} \\
+Pairs 9+3$^*$ & 400 & \ci{.71}{.66}{.75} & \ci{.83}{.80}{.87} & \ci{.51}{.46}{.56} & \ci{.80}{.76}{.84} & \ci{.55}{.50}{.59} & \ci{.79}{.75}{.83} & \ci{.65}{.61}{.69} & \ci{.89}{.86}{.91} \\
+SCCs 11--14$^*$ & 2{,}000 & \ci{.71}{.69}{.73} & \ci{.79}{.77}{.81} & \ci{.53}{.51}{.55} & \ci{.76}{.74}{.78} & \ci{.40}{.38}{.42} & \ci{.64}{.62}{.66} & \ci{.59}{.57}{.61} & \ci{.84}{.82}{.85} \\
+\quad 11--12$^*$ & 1{,}000 & \ci{.77}{.75}{.80} & \ci{.82}{.80}{.84} & \ci{.58}{.54}{.61} & \ci{.78}{.76}{.81} & \ci{.45}{.42}{.48} & \ci{.69}{.66}{.72} & \ci{.64}{.62}{.67} & \ci{.86}{.84}{.88} \\
+\quad 13--14$^*$ & 1{,}000 & \ci{.65}{.62}{.68} & \ci{.76}{.73}{.79} & \ci{.48}{.45}{.51} & \ci{.73}{.70}{.76} & \ci{.35}{.33}{.39} & \ci{.59}{.56}{.63} & \ci{.54}{.51}{.57} & \ci{.81}{.80}{.83} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% Merges four former tables (single model, additional methods, Newton steps,
+% largest training SCC). Their labels are kept as aliases.
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{Exact count of \cofix{} variants and other methods.} Set and Rec.\ columns give exact set and position recall. NN, unrefined; +N, up to 15 Newton steps. Full, ensemble trained on up to 8 genes; Single, one such model with +N; Base, ensemble trained on up to 6 genes; Whole, whole-network model; Rand., random Newton with 16 or 64 starts and up to 15 or 200 steps; Net, 16 starts on the whole network without decomposition. Last three columns, networks with three or more fixed points, where Whole is unrefined and ODE integration scored .00 throughout. Dashes, not evaluated or not reported.}
+\label{tab:variants}\label{tab:single}\label{tab:extra}\label{tab:steps}\label{tab:nsix}
+\footnotesize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{l*{18}{c}}
+\toprule
+ & Full & \multicolumn{2}{c}{Single} & \multicolumn{3}{c}{Base, $n\le6$} & \multicolumn{2}{c}{Whole} & \multicolumn{2}{c}{Rand.\ 16} & \multicolumn{2}{c}{Rand.\ 64} & & & & \multicolumn{3}{c}{$\ge3$ fixed points} \\
+\cmidrule(lr){2-2}\cmidrule(lr){3-4}\cmidrule(lr){5-7}\cmidrule(lr){8-9}\cmidrule(lr){10-11}\cmidrule(lr){12-13}\cmidrule(lr){17-19}
+Benchmark & +N & +N & Set & NN & +N & Rec. & NN & +N & 15 & 200 & 15 & 200 & Net & ODE & MLP & Whole & MLP & Net \\
+\midrule
+Training shapes & .96 & .97 & .95 & .86 & .97 & .96 & .79 & .91 & -- & -- & -- & -- & .54 & .30 & .64 & .61 & .37 & .13 \\
+Unseen pairs & .90 & .90 & .88 & .78 & .91 & .87 & .40 & .79 & .54 & .55 & .75 & .76 & .44 & .28 & .58 & .26 & .34 & .08 \\
+\quad 6+6 & .83 & .84 & .80 & .72 & .84 & .77 & .00 & .66 & .42 & .43 & .59 & .63 & .35 & .27 & .47 & .00 & .28 & .05 \\
+Three or four SCCs & .94 & .94 & .92 & .77 & .93 & .90 & .06 & .65 & .55 & .56 & .78 & .78 & .30 & .13 & .50 & .09 & .31 & .04 \\
+SCCs 7--8 & .92 & .92 & .89 & -- & -- & -- & .71 & -- & .64 & .65 & .74 & .77 & .65 & .56 & .72 & .49 & .38 & .10 \\
+Pairs, 7--8-gene SCC & .85 & .85 & .80 & .72 & .84 & .79 & .01 & .64 & .41 & .42 & .59 & .61 & .33 & .21 & .48 & .01 & .29 & .04 \\
+SCCs 9--10$^*$ & .87 & .86 & .83 & .54 & .85 & .76 & .02 & .84 & .58 & .60 & .68 & .71 & .57 & .53 & .69 & .02 & .29 & .03 \\
+Pairs 9+3$^*$ & .83 & .83 & .78 & .52 & .82 & .79 & .00 & .61 & .38 & .38 & .55 & .60 & .30 & .17 & .46 & .00 & .26 & .03 \\
+SCCs 11--14$^*$ & .79 & -- & -- & -- & -- & -- & .00 & .74 & .55 & .56 & .64 & .67 & -- & .52 & -- & .00 & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{All methods on the synthetic benchmarks.} C, refined \cofix{} (unrefined in Table~\ref{tab:ci}); W and W$'$, unrefined and refined whole-network model; R16 and R64, random Newton with 16 and 64 starts; O, ODE integration; M, compositional MLP (dashes above 10 genes). Newton-based methods use up to 15 steps.}
+\label{tab:all}
+\footnotesize
+\setlength{\tabcolsep}{1.8pt}
+\begin{tabular}{l*{7}{c}@{\hspace{6pt}}*{7}{c}@{\hspace{6pt}}*{7}{c}}
+\toprule
+ & \multicolumn{7}{c}{Exact set} & \multicolumn{7}{c}{Position recall} & \multicolumn{7}{c}{Stability accuracy} \\
+\cmidrule(lr){2-8}\cmidrule(lr){9-15}\cmidrule(lr){16-22}
+Benchmark & C & W & W$'$ & R16 & R64 & O & M & C & W & W$'$ & R16 & R64 & O & M & C & W & W$'$ & R16 & R64 & O & M \\
+\midrule
+Training shapes & .95 & .62 & .88 & .68 & .87 & .30 & .25 & .95 & .61 & .85 & .74 & .91 & .36 & .25 & .98 & .73 & .94 & .86 & .96 & .46 & .31 \\
+Unseen pairs & .88 & .28 & .77 & .54 & .75 & .28 & .09 & .87 & .41 & .70 & .54 & .79 & .30 & .08 & .95 & .38 & .86 & .74 & .90 & .44 & .12 \\
+\quad 4+4 & .88 & .36 & .78 & .57 & .77 & .26 & .10 & .84 & .39 & .68 & .54 & .79 & .26 & .09 & .95 & .46 & .88 & .76 & .91 & .39 & .13 \\
+\quad 5+5 & .84 & .00 & .70 & .46 & .69 & .30 & .04 & .86 & .39 & .68 & .46 & .77 & .33 & .03 & .93 & .06 & .79 & .66 & .88 & .49 & .05 \\
+\quad 6+6 & .80 & .00 & .66 & .42 & .59 & .27 & .01 & .77 & .28 & .62 & .39 & .61 & .31 & .01 & .91 & .04 & .73 & .61 & .79 & .48 & .01 \\
+Three or four SCCs & .91 & .02 & .65 & .55 & .78 & .13 & .11 & .90 & .29 & .53 & .60 & .83 & .13 & .10 & .97 & .10 & .75 & .80 & .93 & .23 & .17 \\
+SCCs 7--8 & .89 & .55 & .90 & .64 & .74 & .56 & .00 & .86 & .59 & .87 & .54 & .72 & .55 & .00 & .95 & .62 & .94 & .74 & .86 & .70 & .00 \\
+Pairs, 7--8-gene SCC & .80 & .00 & .63 & .41 & .59 & .21 & .00 & .81 & .29 & .63 & .39 & .64 & .28 & .00 & .91 & .04 & .72 & .59 & .79 & .39 & .00 \\
+SCCs 9--10$^*$ & .83 & .01 & .84 & .58 & .68 & .53 & .00 & .76 & .51 & .82 & .44 & .59 & .50 & .00 & .90 & .06 & .88 & .66 & .79 & .67 & .00 \\
+Pairs 9+3$^*$ & .80 & .00 & .60 & .38 & .55 & .17 & .00 & .79 & .28 & .67 & .39 & .60 & .27 & .00 & .89 & .04 & .69 & .55 & .74 & .35 & .00 \\
+SCCs 11--14$^*$ & .76 & .00 & .74 & .55 & .64 & .52 & -- & .64 & .32 & .69 & .36 & .50 & .45 & -- & .84 & .03 & .79 & .61 & .74 & .65 & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Number of Newton Steps}
+Too few steps from distant starts is not the main reason that random Newton trails \cofix{} (Table~\ref{tab:variants}). Going from 15 to 200 steps raised its exact count by at most 2.4 points with 16 starts and 4.8 with 64. On SCCs with three or more fixed points, the count rose from 4\% to 5\% with 16 starts, both at 9 and 10 genes and at 11 to 14. With 64 starts, it rose from 20\% to 23\% and from 14\% to 15\%, compared with 62\% and 42\% for \cofix{} at 15 steps.
+
+\subsection{Training on SCCs of up to Six Genes}\label{sec:nsix}
+\cofix{} trained on SCCs of up to 8 genes and the whole-network model on at most 6. The base models, trained on 2 to 6 genes, remove this difference (Table~\ref{tab:variants}). Refined, they stayed within 2 points of the full model in exact count and recall and beat the refined whole-network model by 18 to 28 points in exact count on 6+6 pairs, three or four SCCs, and 9+3 pairs. On single SCCs of 9 and 10 genes, counts were nearly equal and the whole-network model had higher recall. Larger training SCCs mattered mainly without refinement. 
+
+\subsection{Single SCCs beyond the Training Size}
+Of the 2{,}000 SCCs of 11 to 14 genes, 715 have three or more fixed points. Refined exact counts were 0.84, 0.80, 0.76, and 0.75 at 11, 12, 13, and 14 genes. Recall was 39.8\% within 0.5 decades and 14.1\% within 0.1 without refinement, possibly because the size feature, scaled by a nominal maximum of 10 genes, leaves its intended range. Refinement gave recalls of 63.9\% and 63.6\% and exact sets of 75.7\% and 75.3\%. The refined whole-network model is a strong solver for single SCCs. At 9 and 10 genes and at 11 to 14, it had lower exact counts than \cofix{} (Table~\ref{tab:variants}) but higher recall (Table~\ref{tab:all}). With three or more fixed points, its exact counts were 0.57 and 0.34 compared with 0.62 and 0.42. Its recall may reflect refining twice as many candidates. We did not test \cofix{} with 32 queries.
+
+%======================================================================
+\section{Ablations and Training Cost}\label{sec:ablations}
+%======================================================================
+
+\subsection{Model Components}
+All comparisons use three-seed ensembles (Fig.~\ref{fig:ablations}\textbf{A}--\textbf{E} and Fig.~\ref{fig:opsummary}\textbf{A} and \textbf{B}).
+
+\paragraph{Count head.} Replacing it by a threshold on existence probabilities lowered the unrefined exact count from 78.1\% to 72.6\% on unseen pairs, 76.8\% to 71.9\% on three or four SCCs, and 71.8\% to 64.4\% on 6+6 pairs.
+
+\paragraph{Worst-gene and relative-residual losses.} Without them, genes below 1\% of their maximum had 14 to 23 times the median error of active genes, and a single gene caused 81.0\% to 86.2\% of match failures on 6+6 pairs and SCCs of 7 to 10 genes. The losses raised unrefined recall by 6.1 points on 6+6 pairs, 3.4 on unseen pairs, 2.9 on three or four SCCs, and 6.4 on SCCs of 9 and 10 genes.
+
+\paragraph{InfoBatch.} Pruning cut fine-tuning from 41{,}600 steps to 32{,}842 (up to 6 genes) and 33{,}075 (up to 8 genes), about 21\%. Intervals for its effect on accuracy included zero in the comparisons of Fig.~\ref{fig:ablations}\textbf{E}.
+
+
+
+\subsection{Effect of Active Selection}
+Active selection had a small effect once training covered SCCs of the same sizes. In fine-tuning, most intervals for its difference from random selection included zero (Fig.~\ref{fig:ablations}\textbf{D}). The large unrefined gain in exact count at 9 and 10 genes came from including 7- and 8-gene SCCs, which gave 82.2\% with random and 82.5\% with active selection (Fig.~\ref{fig:opsummary}\textbf{A}). It helped more from random initialization on 25\% of the data, raising refined exact count and recall by up to about 3 points (Fig.~\ref{fig:opsummary}\textbf{F}), with intervals including zero for the exact count on 6+6 pairs and both metrics on the published topologies. The 25\% active model used 4.1-fold fewer solved systems than the base corpus and stayed within 0.3 to 1.5 points of the full model in synthetic exact count. This saves solved systems, not computation. Its final training took slightly more steps than the random one, so its shorter wall-clock time in Fig.~\ref{fig:training}\textbf{B} does not reflect less computation, and the scoring models add 30{,}000 steps.
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=0.90\linewidth]{figures/fig4_ablations_efficiency}
+\caption{\textbf{Ablations, data efficiency, and accuracy against runtime.} (\textbf{A}) Unrefined exact count as components are added. (\textbf{B}) Paired gain from the worst-gene and relative-residual losses. (\textbf{C}) Exact set (solid) and exact count (dashed) for five decoding modes on the same models, for 6+6 pairs and myeloid RACIPE models. (\textbf{D}) Paired difference between active and random selection, unrefined. (\textbf{E}) Paired difference with and without InfoBatch. (\textbf{F}) Refined exact count after training on the base corpus, 25\% of the data, and the full data. Vertical axes in \textbf{A}, \textbf{C}, and \textbf{F} do not start at zero. (\textbf{G}--\textbf{I}) Exact set against median runtime per network on one RTX 4090 GPU for 6+6 pairs, 10-gene SCCs (larger than any in training), and 15-gene colorectal RACIPE models, 100 networks each. Dotted, random Newton with 16, 64, 128, 256, and 512 starts (hollow triangle, 512 starts with 60 steps). Dashed, Pareto front. Markers include single and three-model \cofix{} (\texttt{All Conv.}), multi-round Newton (not certified), and the interval solver.}
+\label{fig:ablations}
+\end{figure}
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=0.90\linewidth]{figures/figS1_training_efficiency}
+\caption{\textbf{Training budgets and accuracy of each training regime.} (\textbf{A}) Solved systems in the base and 25\% regimes (full regime not shown, Table~\ref{tab:regimes}). (\textbf{B}) Optimizer steps per seed. Lighter segment, scoring models; times in parentheses, final training only. (\textbf{C}) Share of systems with three or more fixed points under random and active selection. (\textbf{D}--\textbf{F}) Exact count, position recall, and stability accuracy on synthetic benchmarks. (\textbf{G}--\textbf{I}) 84 published topologies and RACIPE models. Bars, unrefined; diamonds, refined. Vertical axes in \textbf{D}--\textbf{I} do not start at zero.}
+\label{fig:training}
+\end{figure}
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=0.90\linewidth]{figures/figS5_ablations_ops_summary}
+\caption{\textbf{Training variants, decoding, runtime, and selective deferral.} (\textbf{A}) Unrefined exact count of twelve training variants on unseen pairs (diamonds) and SCCs of 9 and 10 genes (circles). FT, fine-tuned from the base model. (\textbf{B}) Unrefined recall before and after the additional losses (circles) and without and with InfoBatch (squares). (\textbf{C}) Precision against exact set (solid) and exact count (dashed) on the RACIPE models for (1) no refinement, (2) Newton in $x$, (3) Newton in $\log x$, (4) \texttt{All Conv.}, and (5) parity check with fallback. (\textbf{D} and \textbf{E}) Exact count of the training regimes on synthetic and biological benchmarks. (\textbf{F}) Paired difference between 25\% active and 25\% random data, refined. (\textbf{G}) Speedup in median runtime over the interval solver on one RTX 4090 GPU for seven architectures (logarithmic scale). (\textbf{H}) Exact set on the same 100 networks per architecture. (\textbf{I}) Share of unseen pairs answered at target risks 0.05 and 0.10 before (hollow) and after (filled) refinement. AURC, area under the risk--coverage curve.}
+\label{fig:opsummary}
+\end{figure}
+
+\subsection{Decoding}\label{sec:decoding}
+In Table~\ref{tab:decode}, refinement raised recall but left the count nearly unchanged while the count head selected candidates. \texttt{All Conv.} gave the highest recall on all three benchmarks. Its exact set was 81.2\% on 10-gene SCCs, and its precision was 99.0\% to 100.0\% across all four. The parity check with fallback raised the exact count by 3.2 to 10.1 points but moved the exact set by at most 1.0. It lowered recall by 2 to 3 points by omitting converged points beyond $k^*$, and it lowered precision by returning unconverged candidates. Most of its gain in count thus comes from networks with the right number of points but at least one wrong point. 
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{Effect of decoding steps at 0.5 decades.} Exact set / exact count / recall, and precision on myeloid / colorectal models.}
+\label{tab:decode}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}
+\toprule
+Decoding & 6+6 & Myeloid RACIPE & Colorectal RACIPE & Precision \\
+\midrule
+No refinement & .56 / .71 / .57 & .13 / .41 / .29 & .18 / .34 / .49 & .392 / .679 \\
+Newton in $x$ & .67 / .71 / .70 & .28 / .43 / .55 & .28 / .35 / .60 & .763 / .838 \\
+Newton in $\log x$, stability from Jacobian & .68 / .71 / .71 & .30 / .43 / .57 & .28 / .35 / .61 & .785 / .850 \\
+All converged points (\texttt{All Conv.}) & .798 / .80 / .80 & .401 / .404 / .62 & .364 / .364 / .67 & .995 / 1.000 \\
+Parity check with fallback (default) & .80 / .83 / .77 & .404 / .505 / .60 & .374 / .448 / .65 & .870 / .921 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%======================================================================
+\section{Runtime, Deferral, and Scope}\label{sec:ops}
+%======================================================================
+
+\subsection{Runtime}
+Networks were timed one at a time on an idle NVIDIA RTX 4090 GPU. All 17 solver configurations ran on the same 100 networks, in rotated order, for each of seven architectures (3+3, 4+4, 5+5, and 6+6 pairs, 12-gene diamonds, 10-gene SCCs, and 15-gene colorectal RACIPE models). Table~\ref{tab:time} gives the main results, and the rest are in the code repository.
+
+\paragraph{\cofix{}.} A single model with \texttt{All Conv.} lay on the Pareto front of exact set against runtime for every architecture. It was 1.4- to 5.0-fold faster in median runtime (1.9- to 7.7-fold in mean runtime) than the interval solver and 2.6- to 10.2-fold faster than multi-round Newton, while the three-model ensemble ranged from 0.9- to 3.2-fold relative to the interval solver. It recovered more exact sets than 16 to 256 random starts on 6+6 pairs and diamonds and matched 512 starts on 10-gene SCCs at lower runtime, with 46.4\% on those with three or more fixed points. On the colorectal models, it recovered 72.4\% of fixed points.
+
+\paragraph{Other solvers.} Random Newton became competitive at larger budgets because the GPU runs starts in parallel. Multi-round Newton nearly matched the reference except on colorectal models. There the interval solver averaged 273.4\,ms, reflecting a heavy tail above its 171.1\,ms median.
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{Median runtime per network in milliseconds (exact set on the same 100 networks).} Random Newton uses up to 15 steps unless stated otherwise. The interval solver defines the reference sets.}
+\label{tab:time}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccccc}
+\toprule
+Method & 3+3 & 6+6 & Diamond & SCC 10$^*$ & Colorectal \\
+\midrule
+\cofix{} (NN), single & 7.6 (.77) & 7.7 (.63) & 15.4 (.65) & 4.0 (.68) & 12.7 (.16) \\
+\cofix{} (\texttt{All Conv.}), single & 17.9 (.97) & 19.3 (.85) & 39.8 (.96) & 10.5 (.85) & 34.5 (.28) \\
+\cofix{} (parity), single & 17.9 (.97) & 19.1 (.86) & 40.5 (.96) & 10.5 (.85) & 34.5 (.31) \\
+\cofix{} (\texttt{All Conv.}), ensemble & 30.8 (.93) & 33.0 (.84) & 66.5 (.96) & 16.7 (.85) & 53.7 (.34) \\
+\cofix{} (parity), ensemble & 30.7 (.93) & 32.7 (.84) & 66.0 (.96) & 16.6 (.85) & 53.3 (.36) \\
+\midrule
+Random Newton, 16 starts & 19.7 (.68) & 22.1 (.44) & 42.5 (.58) & 11.3 (.64) & 33.1 (.08) \\
+Random Newton, 64 starts & 22.5 (.87) & 24.1 (.63) & 49.1 (.74) & 12.3 (.73) & 36.4 (.16) \\
+Random Newton, 128 starts & 23.5 (.95) & 24.8 (.77) & 50.6 (.91) & 12.5 (.77) & 38.1 (.20) \\
+Random Newton, 256 starts & 24.6 (.95) & 25.4 (.83) & 55.4 (.93) & 12.7 (.79) & 40.8 (.33) \\
+Random Newton, 512 starts & 26.1 (.99) & 26.3 (.90) & 60.0 (1.00) & 12.9 (.85) & 47.8 (.37) \\
+Random Newton, 512 starts, 60 steps & 28.1 (.99) & 32.3 (.92) & 68.1 (1.00) & 15.9 (.87) & 55.2 (.38) \\
+ODE integration, 32 starts & 207.6 (.28) & 197.6 (.33) & 536.5 (.07) & 135.8 (.58) & 123.5 (.06) \\
+Multi-round Newton & 46.9 (.99) & 62.4 (.99) & 185.9 (.98) & 29.7 (.94) & 350.6 (.64) \\
+Interval solver & 27.6 (1.00) & 41.1 (1.00) & 89.3 (1.00) & 15.1 (1.00) & 171.1 (1.00) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Homotopy continuation.} We ran polyhedral homotopy continuation (HomotopyContinuation.jl \cite{hc}) on one CPU thread for 100 networks per size, so times are not directly comparable with Table~\ref{tab:time}. At 6 genes (median $2.19\times10^4$ paths), all networks were solved in a median of 104.5\,s. At 12 genes (median $4.75\times10^7$ paths), 3 of 100 were solved within the path limit, with a projected median of 3.5 days.
+
+\subsection{Selective Deferral}
+Learn then Test \cite{ltt} selects a confidence threshold on calibration networks so that the count error among answered networks stays below $\alpha$ with probability at least $1-\delta$.  For each of the 11 pair shapes, twenty thresholds from 0 to 0.95 were tested on 500 calibration networks of that shape with exact binomial $p$-values and Bonferroni correction at $\delta=0.10$, and the lowest accepted one was used. The guarantee holds per shape, and the results pool the eight unseen shapes. Refined \cofix{} answered 63.7\%, 87.1\%, 97.7\%, and 100.0\% of unseen pairs at $\alpha=0.05$, 0.10, 0.15, and 0.20, with observed errors of 2.0\%, 6.2\%, 8.7\%, and 9.6\% (Fig.~\ref{fig:diagnostics}\textbf{G}). Refinement lowered the area under the risk--coverage curve from 0.050 to 0.021. The base model reached the same area, so larger training SCCs did not improve deferral here. 
+
+\subsection{Scope}
+Unrefined predictions were less accurate for strongly repressed genes and densely connected SCCs (Fig.~\ref{fig:diagnostics}). On 12 threshold-logic circuits near the Boolean limit, recall was close to zero at a mean of 48 to 59 fixed points, and one SCC had 165, more than 16 queries can represent. Some circuits with fewer than 16 also had low recall, so the number of queries is not the only cause. Of 284 Biodivine models with at most 200 genes, the largest SCC has at most 10 genes in 93 (32.7\%), 11 to 15 in 35, and more in 156. The 11- to 14-gene results thus cover only part of the 191 (67.3\%) beyond 10 genes.
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=0.90\linewidth]{figures/figS2_diagnostics_boundaries}
+\caption{\textbf{Error sources, scope, and runtime.} (\textbf{A}) Median unrefined error by expression relative to the maximum of each gene. (\textbf{B}) Unrefined share of true points matched by in-degree of the SCC. The vertical axis starts at 0.2. (\textbf{C}) Unrefined recall on 12 threshold-logic circuits against mean number of fixed points. Dashed line, 16 queries. (\textbf{D}) Largest SCC in 284 Biodivine models. (\textbf{E}) Exact count of random Newton by number of steps with 16 (dotted) and 64 (solid) starts. Dashed lines, refined \cofix{} on unseen pairs, SCCs of 9 and 10 genes, and 6+6 pairs from top to bottom. (\textbf{F}) Median runtime per network on one RTX 4090 GPU across seven architectures for \cofix{} (\texttt{All Conv.}), random Newton with 512 starts, multi-round Newton, and the interval solver. (\textbf{G}) Observed count error among answered unseen pairs against the target. (\textbf{H}) Unrefined recall on random SCCs of 2 to 14 genes with training and RACIPE parameters ($n=300$ per size and distribution). (\textbf{I}) Refined recall by number of true fixed points for SCCs of 2--6 and of 7 or more genes with training (solid) and RACIPE parameters (dashed) and for biological SCCs (dotted). Tolerance in \textbf{H} and \textbf{I}, 0.1 decades.}
+\label{fig:diagnostics}
+\end{figure}
+
+%======================================================================
+\section{Published Regulatory Topologies}\label{sec:published}
+%======================================================================
+
+\subsection{Selection and Parameters}
+Candidates were all Boolean models of the Biodivine repository \cite{pastva} and six textbook circuits (toggle switch, repressilator, GATA1--PU.1, p53--Mdm2, phage lambda switch, and a core circuit of the epithelial--mesenchymal transition). Edge signs came from the truth table of the target, by majority effect if nonmonotone, and edges without effect were dropped. Keeping networks with at most 200 genes and a largest SCC of 2 to 10 genes and removing isomorphic copies left 84 topologies. Each received 50 switch-like parameter sets (Table~\ref{tab:sampling}), 4{,}200 models in total. External inputs were randomly on or off, with outgoing thresholds that made regulation fully on or fully off. Reference sets are the union per SCC of two independent multi-round multistart runs, the second with four times as many random starts. They were not certified and may lack fixed points. Because 70\% of all 2- and 3-gene graphs are training topologies, small SCCs of the published networks can coincide with them.
+
+\subsection{Results}
+Refined \cofix{} exceeded random Newton with 64 starts in exact set, recall, and stability accuracy, with the widest exact-set margin at large SCCs (Table~\ref{tab:published}). A single model reached an exact set of 89.4\% and an exact count of 91.5\% overall. With 200 steps, 64 starts gave exact sets of 80.7\% overall and 61.5\% at 9 or 10 genes. The lead needed refinement. Unrefined, \cofix{} exceeded 64 starts in exact count (86.7\% compared with 79.9\%) but not in exact set, recall (68.7\% compared with 72.7\%), or stability accuracy (85.6\% compared with 89.9\%).
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{Results on 84 published regulatory topologies with sampled parameters.} Percentages over all 50 draws per topology. Set, exact set; count, exact count; recall, position recall. Tolerance, 0.5 decades.}
+\label{tab:published}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrcccccccc}
+\toprule
+ & & \multicolumn{4}{c}{\cofix{} (NN + Newton)} & \cofix{} (NN) & Random, 16 & \multicolumn{2}{c}{Random, 64} \\
+\cmidrule(lr){3-6}\cmidrule(lr){7-7}\cmidrule(lr){8-8}\cmidrule(lr){9-10}
+Largest SCC & Topologies & Set & Count & Recall & Stability & Set / Count & Set & Set & Recall \\
+\midrule
+All & 84 & 89.6 & 91.6 & 80.9 & 94.6 & 77.8 / 86.7 & 65.5 & 79.9 & 72.7 \\
+2--6 genes & 57 & 97.3 & 97.9 & 96.5 & 98.9 & 91.3 / 93.8 & 78.9 & 92.3 & 94.7 \\
+7--10 genes & 27 & 73.3 & 78.4 & 66.5 & 85.6 & 49.4 / 71.7 & 37.2 & 53.7 & 52.5 \\
+\quad 9--10 genes$^*$ & 15 & 79.6 & 83.2 & 60.0 & 87.0 & 52.7 / 76.8 & 42.7 & 59.9 & 46.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%======================================================================
+\section{Cell-Fate Networks with RACIPE Kinetics}\label{sec:bio}
+%======================================================================
+
+\subsection{Network Selection}
+We screened the Cell Collective \cite{cellcollective}, BioModels \cite{biomodels}, Biodivine \cite{pastva}, and the literature for networks with at least two multi-gene SCCs in sequence and none above 8 genes, using functional edges, whose regulator can change the update rule of the target. Most continuous models failed because global feedback joined all genes into one SCC, and most Boolean networks that passed were signaling or disease maps. Two transcriptional networks remained. The myeloid differentiation network \cite{krumsiek} has 11 genes and 30 signed edges, with an upstream SCC of GATA-1, GATA-2, FOG-1, EKLF, Fli-1, SCL, C/EBP$\alpha$, and PU.1 and a downstream SCC of Gfi-1, EgrNab, and c-Jun. The colorectal tumorigenesis network \cite{shin} was inferred from single-cell RNA sequencing of paired tumor and normal organoids from one patient. In the 17-gene Biodivine version, three edges cannot change their targets (MAFF to KLF6, SREBF1 to NFIA, and NFIL3 to DDIT3) and are marked nonessential. KLF4 and MAFF then regulate nothing and were omitted, leaving 15 genes and 36 signed edges with SCCs $\{$CDX2, MYC, SMARCA4$\}$, $\{$SREBF1, YY1$\}$, and $\{$DDIT3, FOSL2, FOXO3, JUN, KLF5, NFIL3, RELB$\}$. Both Boolean versions have 31 fixed points.
+
+\subsection{Kinetic Parameters}
+With $H^S_{ji}$ the Hill factor of Eq.~\ref{eq:si_hill} at $F=\lambda$, RACIPE \cite{racipe,racipetool} uses
+\begin{equation}
+\dot x_i=G_i\prod_{j\,\mathrm{act}}\frac{H^S_{ji}(x_j)}{\lambda_{ji}}\prod_{j\,\mathrm{inh}}H^S_{ji}(x_j)-k_ix_i.
+\end{equation}
+This is Eq.~\ref{eq:si_hill} with $K=k$ and $P_i=G_i/\prod_{j\,\mathrm{act}}\lambda_{ji}$, so solver and neural network receive the same system. We drew 2{,}000 parameter sets per network from the default ranges ($G\in[1,100]$, $k\in[0.1,1]$, fold changes up to 100), but with Hill coefficients at most 5 instead of 6 and fold changes at least 2 instead of 1, applied to $1/\lambda$ for repression. Thresholds followed the half-functional rule. When a production rate left the training range, the concentration unit of that gene was rescaled, which shifts its coordinate but not the dynamics. RACIPE systems are out of distribution. Hill coefficients are uniform on 1 to 5, whereas switch-like training data have none equal to 1. Median thresholds relative to the middle of the source range are 0.91 to 0.99 decades higher, and 57.3\% to 61.5\% of edges fall outside the $\pm0.8$-decade switch-like band.
+
+\subsection{Reference Sets and Matched Models}
+The interval solver certified every SCC instance. The myeloid models have 13{,}526 fixed points, 5{,}279 stable, 4{,}998 with one unstable direction, and 3{,}249 with two or more. The colorectal models have 77{,}308, with 14{,}442, 26{,}298, and 36{,}568. Solving 400 models as whole networks gave the same sets. A model is phenotype-matched when each of its stable states, binarized at the RACIPE median expression of every gene, is a fixed point of the published Boolean network (299 myeloid and 75 colorectal models). 
+
+\subsection{Whole-Network Results}
+Refined recall changed by less than one point between 0.1 and 0.5 decades (Table~\ref{tab:bio}) because refined points either lie on a fixed point or miss it widely, whereas unrefined recall rose from between 0.010 and 0.190 to between 0.288 and 0.576. The two tolerances come from runs with different random Newton seeds, which contributes to the differences in its recall with 16 starts, largest for the 75 matched colorectal models (.455 and .565).
+
+% Merges the former tables at 0.1 and 0.5 decades. Both labels are kept.
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{RACIPE models at 0.1 and 0.5 decades.} Recall of all / stable fixed points, with exact set and exact count where marked. NN, unrefined \cofix{}; NN + Newton, refined with parity-checked decoding; Random, 16 or 64 starts per SCC. Bold, highest stable recall per row at 0.5 decades. Dashes, not reported.}
+\label{tab:bio}\label{tab:tol}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llcccccccc}
+\toprule
+ & & & & & & & \multicolumn{2}{c}{NN + Newton} & Random, 16 \\
+\cmidrule(lr){8-9}\cmidrule(lr){10-10}
+Network & Models (fixed points) & NN & NN + Newton & Random, 16 & Random, 64 & ODE & Set & Count & Set \\
+\midrule
+\multicolumn{10}{l}{\textit{0.1 decades}} \\
+Myeloid & all, 2{,}000 (13{,}526) & .010 / -- & .590 / .738 & .184 / .324 & -- & -- & .401 & .505 & .068 \\
+ & matched, 299 (1{,}257) & .018 / -- & .645 / .856 & .201 / .384 & -- & -- & .585 & .676 & .171 \\
+Colorectal & all, 2{,}000 (77{,}308) & .113 / -- & .645 / .867 & .362 / .723 & -- & -- & .364 & .448 & .086 \\
+ & matched, 75 (363) & .190 / -- & .747 / .963 & .455 / .882 & -- & -- & .840 & .867 & .613 \\
+\midrule
+\multicolumn{10}{l}{\textit{0.5 decades}} \\
+Myeloid & all & .288 / .411 & .595 / .740 & .182 / .318 & .431 / .718 & .336 / \textbf{.861} & -- & -- & -- \\
+ & matched & .348 / .612 & .652 / .860 & .205 / .377 & .452 / .814 & .319 / \textbf{.889} & -- & -- & -- \\
+Colorectal & all & .492 / .752 & .651 / .867 & .362 / .721 & .618 / \textbf{.928} & .142 / .761 & -- & -- & -- \\
+ & matched & .576 / .919 & .747 / .963 & .565 / .859 & .661 / \textbf{.993} & .366 / .985 & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Over all 4{,}000 models at 0.5 decades, the exact set was 38.9\% for the ensemble and 37.6\% for a single model. In every group, \cofix{} had the highest recall of all fixed points, but ODE integration (myeloid) or 64 random starts (colorectal) had the highest recall of stable ones. The recalls of unstable points in the main text were calculated from these recalls and the class sizes above.
+
+\subsection{Recall by Stability Class}
+At 0.1 decades, refined \cofix{} recalled 73.8\%, 56.9\%, and 38.4\% of myeloid points with zero, one, and two or more unstable directions, compared with 32.4\%, 11.6\%, and 6.2\% for 16 random starts. The colorectal values were 86.7\%, 71.2\%, and 50.9\% compared with 72.3\%, 42.1\%, and 17.8\%. Recall fell with this number for both methods, while the ratio of \cofix{} to random Newton rose. Newton's method ignores the dynamics and can converge to unstable points, so instability alone does not explain the trend.
+
+\subsection{Results for Each SCC}
+A call, or module problem in the main text, is one SCC under one combination of upstream fixed points. Of the 36{,}460 multi-gene calls (Table~\ref{tab:scc}), those to the three small SCCs were solved almost completely. Whole-network errors came mainly from the 7- and 8-gene SCCs, where the nearest unrefined candidate was typically 0.4 to 0.8 decades from a true point. A call acts as a switch when its input supports at least two stable states of the whole network. The refined exact set was 100\% in 940 switching calls to $\{$SREBF1, YY1$\}$ (85.1\% unrefined), 42.4\% in 4{,}954 to the 7-gene SCC, and 34.5\% in the 84 to the 8-gene SCC of the phenotype-matched models. In Fig.~\ref{fig:modules}\textbf{H} (parameter set 986), the unrefined model also recovered all five fixed points.
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{Results for each multi-gene SCC at 0.1 decades.} Raw error, median distance from a true fixed point to the nearest unrefined candidate.}
+\label{tab:scc}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llcccccc}
+\toprule
+ & & & Fixed points & Raw error & \multicolumn{2}{c}{NN + Newton} & Random, 16 \\
+\cmidrule(lr){6-7}
+Network & SCC & Calls & per call & (decades) & Recall & Exact set & Recall \\
+\midrule
+Myeloid & $\{$Gfi-1, EgrNab, c-Jun$\}$ & 9{,}941 & 1.4 & 0.020 & 1.000 & 1.000 & .979 \\
+ & 8-gene SCC & 2{,}000 & 5.0 & 0.804 & .585 & .401 & .181 \\
+Colorectal & $\{$CDX2, MYC, SMARCA4$\}$ & 2{,}000 & 2.5 & 0.041 & .982 & .972 & .881 \\
+ & $\{$SREBF1, YY1$\}$ & 5{,}000 & 1.6 & 0.023 & 1.000 & 1.000 & .952 \\
+ & 7-gene SCC & 17{,}519 & 4.4 & 0.438 & .660 & .594 & .437 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Size, Parameters, and Number of Fixed Points}
+To find why the two large biological SCCs were harder than random ones, we certified 7{,}800 systems, 60 random SCCs with 5 parameter sets each per size from 2 to 14 genes, with training and with RACIPE parameters. With training and RACIPE parameters, refined recall fell from 99.6\% and 99.1\% at 2 genes to 81.5\% and 83.6\% at 8 genes and ranged over 58.9\% to 67.0\% and 62.2\% to 69.9\% at 11 to 14 genes. The biological SCCs lay below random ones of the same size (Table~\ref{tab:scc}). RACIPE parameters lowered unrefined recall (Fig.~\ref{fig:diagnostics}\textbf{H}) but not refined recall consistently.
+
+\paragraph{Number of fixed points.}  Five or more occurred in 44.8\% of calls to the 7-gene and 52.2\% to the 8-gene SCC. Among SCCs with exactly five, recall on the 7-gene SCC was 75.9\% (3{,}387 calls), compared with 72.0\% and 71.8\% for random SCCs with training and RACIPE parameters. On the 8-gene SCC, it was 66.4\% (450 calls), within the random intervals for training (71.8\%, 61.2\% to 82.4\%) and RACIPE parameters (63.5\%, 52.9\% to 75.3\%). Most of the recall difference is therefore associated with the number of fixed points. 
+
+\subsection{Phase Portraits}
+Figure~\ref{fig:portraits} shows four calls selected as successes, and the exact-set rates above show how often such results occur. The 14-gene example is one system from a signaling network of acute myeloid leukemia and does not measure performance on clinical networks. Trajectories are projected onto a plane through three fixed points, so distances and crossings do not represent the full state space, and unmatched predictions can appear on top of true points.
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=0.90\linewidth]{figures/figS3_bio_portraits}
+\caption{\textbf{Selected successes on large biological SCCs.} Rows show the SCC interactions, the true fixed points, and the results of 16-start random Newton, unrefined \cofix{}, and refined \cofix{}, with recoveries listed in this order. Filled circles, stable; open circles, unstable; crosses, unmatched predictions; pale circles, missed true points. (\textbf{A}) Colorectal 7-gene SCC, parameter set 273, four stable and five unstable points, recovery 3, 1, and 9 of 9. (\textbf{B}) The same SCC, set 1249, four stable and three unstable, recovery 2, 3, and 7 of 7. (\textbf{C}) Myeloid 8-gene SCC, set 1415, three stable and four unstable, recovery 1, 0, and 7 of 7. (\textbf{D}) A 14-gene SCC from a model of FLT3-ITD acute myeloid leukemia signaling (Biodivine bbm272), three stable and two unstable, recovery 2, 0, and 5 of 5. Refined \cofix{} assigned the correct stability to every point shown. Tolerance, 0.1 decades in every gene.}
+\label{fig:portraits}
+\end{figure}
+
+\FloatBarrier
+\end{document}
